@@ -1,0 +1,58 @@
+feature:
+  id: stage-flow
+  name: ステージの進行
+  description: 開場前に配置を計画し、開場後は限られた手数で介入しながら群衆をさばく
+scenarios:
+  - id: stage-flow-start-in-planning
+    name: ステージは計画フェーズから始まる
+    status: draft
+    given:
+      - プレイヤーがステージを選んでいる
+    when: ステージを開始する
+    then:
+      - 計画フェーズになる
+      - 会場の見取り図が表示される
+      - 来場者はまだ動き出さない
+  - id: stage-flow-place-in-planning
+    name: 計画フェーズで柵や警備員を配置する
+    status: draft
+    given:
+      - 計画フェーズである
+    when: 配置できる場所に柵または警備員を置く
+    then:
+      - 置いたものが見取り図に表示される
+  - id: stage-flow-open
+    name: 開場すると群衆が流れ始める
+    status: draft
+    given:
+      - 計画フェーズである
+    when: 開場する
+    then:
+      - 実行フェーズになる
+      - 計画した配置のまま来場者が動き始める
+  - id: stage-flow-intervene
+    name: 実行フェーズで介入すると残り手数が減る
+    status: draft
+    given:
+      - 実行フェーズである
+      - 介入の残り手数が 1 以上ある
+    when: 介入を 1 回行う
+    then:
+      - 介入の効果が会場に反映される
+      - 残り手数が 1 減る
+  - id: stage-flow-no-intervention-left
+    name: 手数を使い切ると介入できない
+    status: draft
+    given:
+      - 実行フェーズである
+      - 介入の残り手数が 0 である
+    when: 介入を行おうとする
+    then:
+      - 会場の状態は変わらない
+      - 手数が残っていないことがプレイヤーに伝わる
+open_questions:
+  - 介入の種類は何か (警備員の移動、通路の規制、入場の一時停止、誘導の放送など)
+  - 手数は使い切りか、時間で回復するか
+  - 配置できる数の上限は個数で決めるか、予算で決めるか
+  - 実行中に一時停止や早送りができるか
+  - 1 ステージの長さはどのくらいか

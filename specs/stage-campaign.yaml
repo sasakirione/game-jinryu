@@ -1,0 +1,35 @@
+feature:
+  id: stage-campaign
+  name: ステージの構成
+  description: 舞台の異なるステージを順に攻略し、舞台ごとに違う群衆の流れを楽しむ
+scenarios:
+  - id: stage-campaign-different-venues
+    name: ステージごとに舞台が違う
+    status: draft
+    given:
+      - 複数のステージがある
+    when: 別のステージを開始する
+    then:
+      - 前のステージとは違う会場になる
+      - 来場者の現れ方と流れ方も会場に応じて変わる
+  - id: stage-campaign-unlock-next
+    name: クリアすると次のステージに進める
+    status: draft
+    given:
+      - 次のステージがまだ遊べない
+    when: 今のステージをクリアする
+    then:
+      - 次のステージが遊べるようになる
+  - id: stage-campaign-failure-keeps-locked
+    name: 失敗しても同じステージに再挑戦できる
+    status: draft
+    given:
+      - 次のステージがまだ遊べない
+    when: 今のステージに失敗する
+    then:
+      - 同じステージに再挑戦できる
+      - 次のステージは遊べないままである
+open_questions:
+  - 最初に作るステージの舞台はどれか (花火大会・祭り、駅・ターミナル、同人誌即売会・ライブ)
+  - ステージはいくつ用意し、どの順に並べるか
+  - 進み具合や評価を保存するか。保存するなら端末内か、サーバーか
