@@ -1,0 +1,5 @@
+# postinstall でネイティブバイナリを用意するパッケージだけ許可する
+allowBuilds:
+  esbuild: true
+  sharp: true
+  workerd: true
