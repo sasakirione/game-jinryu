@@ -6,17 +6,10 @@ import { rules, stageOf } from "./fixtures";
 import { distanceBetween, neighbors } from "./grid";
 import { drawAt } from "./hazard";
 import { paceOf } from "./pedestrian";
-import {
-  CELL_UNITS,
-  densityOf,
-  openVenue,
-  outcomeOf,
-  routesFor,
-  type Person,
-  type SimState,
-  step,
-  capacityAt,
-} from "./simulation";
+import { CELL_UNITS, densityOf, type Person } from "./crowd";
+import { openVenue, outcomeOf, type SimState, step } from "./simulation";
+import { routesFor } from "./routes";
+import { capacityAt } from "./supervision";
 import { emptyLayout, type Stage } from "./stage";
 
 const int = (minimum: number, maximum: number) =>

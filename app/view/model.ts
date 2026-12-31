@@ -1,7 +1,7 @@
 import { Data } from "effect";
 import { type Cell, distanceBetween, type Grid, xOf, yOf } from "../domain/grid";
 import { Command, Intervention, type Rejection, type Session } from "../domain/session";
-import { CELL_UNITS, type Person } from "../domain/simulation";
+import { CELL_UNITS, type Person } from "../domain/crowd";
 import type { Point } from "./projection";
 
 export type Tool = Data.TaggedEnum<{

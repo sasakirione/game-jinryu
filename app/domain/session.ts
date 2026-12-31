@@ -2,7 +2,9 @@ import { Data, Result } from "effect";
 import { evaluate, type Score } from "./evaluation";
 import { type Cell, sizeOf } from "./grid";
 import { UNREACHABLE } from "./navigation";
-import { occupiedBy, openVenue, outcomeOf, routesFor, type Routes, type SimState, step } from "./simulation";
+import { occupiedBy } from "./crowd";
+import { openVenue, outcomeOf, type SimState, step } from "./simulation";
+import { routesFor, type Routes } from "./routes";
 import { emptyLayout, type Layout, type Stage } from "./stage";
 
 export type PieceKind = "fence" | "guard";
