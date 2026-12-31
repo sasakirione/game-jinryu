@@ -5,7 +5,7 @@ feature:
 scenarios:
   - id: crowd-movement-individual
     name: 来場者は一人ずつ目的地へ向かう
-    status: draft
+    status: agreed
     given:
       - 実行フェーズである
       - 目的地までの通れる道がある
@@ -15,7 +15,7 @@ scenarios:
       - 一人ひとりの位置が見下ろし視点で見える
   - id: crowd-movement-blocked-by-fence
     name: 来場者は柵を通り抜けない
-    status: draft
+    status: agreed
     given:
       - 来場者の進む先に柵がある
       - 柵を避けて目的地へ行ける道がある
@@ -24,15 +24,23 @@ scenarios:
       - 来場者は柵を避けて目的地へ向かう
   - id: crowd-movement-slow-in-dense-area
     name: 混んだ場所では歩みが遅くなる
-    status: draft
+    status: agreed
     given:
       - 空いた場所と混んだ場所にそれぞれ来場者がいる
     when: 同じだけ時間が進む
     then:
       - 混んだ場所の来場者のほうが進む距離が短い
+  - id: crowd-movement-reproducible
+    name: 同じ配置と同じ操作なら同じ結果になる
+    status: agreed
+    given:
+      - 同じステージを同じ配置で開場した 2 回のプレイがある
+    when: どちらのプレイでも同じ時点に同じ介入を行う
+    then:
+      - 来場者の動きが 2 回とも同じになる
+      - ステージの成否と評価も 2 回とも同じになる
 open_questions:
   - 同時に動く人数の上限はどのくらいか (性能の検証が必要)
   - 警備員は周囲の来場者にどう影響するか
   - 来場者に種類の違いを持たせるか (子ども連れ、急いでいる人など)
-  - 同じ配置と同じ操作なら、毎回同じ結果になるようにするか
   - 目的地への道が完全に塞がれたとき、来場者はどうするか

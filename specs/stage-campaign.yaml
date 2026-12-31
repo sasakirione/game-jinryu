@@ -5,7 +5,7 @@ feature:
 scenarios:
   - id: stage-campaign-different-venues
     name: ステージごとに舞台が違う
-    status: draft
+    status: agreed
     given:
       - 複数のステージがある
     when: 別のステージを開始する
@@ -14,7 +14,7 @@ scenarios:
       - 来場者の現れ方と流れ方も会場に応じて変わる
   - id: stage-campaign-unlock-next
     name: クリアすると次のステージに進める
-    status: draft
+    status: agreed
     given:
       - 次のステージがまだ遊べない
     when: 今のステージをクリアする
@@ -22,14 +22,30 @@ scenarios:
       - 次のステージが遊べるようになる
   - id: stage-campaign-failure-keeps-locked
     name: 失敗しても同じステージに再挑戦できる
-    status: draft
+    status: agreed
     given:
       - 次のステージがまだ遊べない
     when: 今のステージに失敗する
     then:
       - 同じステージに再挑戦できる
       - 次のステージは遊べないままである
+  - id: stage-campaign-first-is-fireworks
+    name: 最初のステージは花火大会である
+    status: agreed
+    given:
+      - まだどのステージもクリアしていない
+    when: 遊べるステージを確認する
+    then:
+      - 花火大会のステージが遊べる
+  - id: stage-campaign-fireworks-exodus
+    name: 花火が終わると観客が一斉に駅へ向かう
+    status: agreed
+    given:
+      - 花火大会のステージの実行フェーズである
+      - 観客が花火を見ている
+    when: 花火の打ち上げが終わる
+    then:
+      - 会場にいる観客が一斉に駅へ向かい始める
 open_questions:
-  - 最初に作るステージの舞台はどれか (花火大会・祭り、駅・ターミナル、同人誌即売会・ライブ)
-  - ステージはいくつ用意し、どの順に並べるか
+  - 花火大会の次にどの舞台を、いくつ、どの順に並べるか
   - 進み具合や評価を保存するか。保存するなら端末内か、サーバーか

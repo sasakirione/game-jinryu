@@ -5,7 +5,7 @@ feature:
 scenarios:
   - id: stage-flow-start-in-planning
     name: ステージは計画フェーズから始まる
-    status: draft
+    status: agreed
     given:
       - プレイヤーがステージを選んでいる
     when: ステージを開始する
@@ -15,7 +15,7 @@ scenarios:
       - 来場者はまだ動き出さない
   - id: stage-flow-place-in-planning
     name: 計画フェーズで柵や警備員を配置する
-    status: draft
+    status: agreed
     given:
       - 計画フェーズである
     when: 配置できる場所に柵または警備員を置く
@@ -23,7 +23,7 @@ scenarios:
       - 置いたものが見取り図に表示される
   - id: stage-flow-open
     name: 開場すると群衆が流れ始める
-    status: draft
+    status: agreed
     given:
       - 計画フェーズである
     when: 開場する
@@ -32,7 +32,7 @@ scenarios:
       - 計画した配置のまま来場者が動き始める
   - id: stage-flow-intervene
     name: 実行フェーズで介入すると残り手数が減る
-    status: draft
+    status: agreed
     given:
       - 実行フェーズである
       - 介入の残り手数が 1 以上ある
@@ -42,7 +42,7 @@ scenarios:
       - 残り手数が 1 減る
   - id: stage-flow-no-intervention-left
     name: 手数を使い切ると介入できない
-    status: draft
+    status: agreed
     given:
       - 実行フェーズである
       - 介入の残り手数が 0 である
@@ -50,9 +50,49 @@ scenarios:
     then:
       - 会場の状態は変わらない
       - 手数が残っていないことがプレイヤーに伝わる
+  - id: stage-flow-move-guard
+    name: 介入で警備員を移動させる
+    status: agreed
+    given:
+      - 実行フェーズである
+      - 介入の残り手数が 1 以上ある
+      - 会場に警備員がいる
+    when: 警備員に別の場所への移動を指示する
+    then:
+      - 警備員が指示した場所へ移る
+  - id: stage-flow-restrict-passage
+    name: 介入で通路を規制する
+    status: agreed
+    given:
+      - 実行フェーズである
+      - 介入の残り手数が 1 以上ある
+      - 来場者が通れる通路がある
+    when: その通路を規制する
+    then:
+      - 来場者はその通路に新しく入れなくなる
+  - id: stage-flow-pause-entry
+    name: 介入で入場を一時停止する
+    status: agreed
+    given:
+      - 実行フェーズである
+      - 介入の残り手数が 1 以上ある
+      - 会場の外から来場者が入ってきている
+    when: 入場を一時停止する
+    then:
+      - 新しい来場者が会場に入らなくなる
+      - すでに会場にいる来場者は動き続ける
+  - id: stage-flow-no-recovery
+    name: 手数は時間がたっても回復しない
+    status: agreed
+    given:
+      - 実行フェーズである
+      - 介入の手数を 1 以上使っている
+    when: 介入せずに時間が進む
+    then:
+      - 残り手数は増えない
 open_questions:
-  - 介入の種類は何か (警備員の移動、通路の規制、入場の一時停止、誘導の放送など)
-  - 手数は使い切りか、時間で回復するか
+  - 通路の規制や入場の一時停止を解除できるか。解除にも手数を使うか
+  - 1 ステージで使える手数はいくつか
   - 配置できる数の上限は個数で決めるか、予算で決めるか
   - 実行中に一時停止や早送りができるか
   - 1 ステージの長さはどのくらいか

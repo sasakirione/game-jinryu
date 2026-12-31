@@ -5,7 +5,7 @@ feature:
 scenarios:
   - id: stage-result-accident
     name: 危険な密度が続くと事故になり失敗する
-    status: draft
+    status: agreed
     given:
       - 実行フェーズである
       - 会場のある場所が危険な密度になっている
@@ -15,7 +15,7 @@ scenarios:
       - ステージは失敗で終わる
   - id: stage-result-recover-from-danger
     name: 事故になる前に密度を下げれば続けられる
-    status: draft
+    status: agreed
     given:
       - 会場のある場所が危険な密度になっている
       - 事故になるまでの時間がまだ残っている
@@ -25,7 +25,7 @@ scenarios:
       - ステージが続く
   - id: stage-result-clear
     name: 事故なく終えるとクリアになり採点される
-    status: draft
+    status: agreed
     given:
       - 実行フェーズである
       - 事故が起きていない
