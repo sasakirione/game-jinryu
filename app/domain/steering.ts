@@ -35,11 +35,13 @@ const estimator = (around: Surroundings) => {
     const memo = new Map<Cell, number>();
     /** cell から先の、いちばんすいた道の遅れ */
     const restFrom = (cell: Cell, depth: number): number => {
-      const here = field[cell] as number;
-      const onward = neighbors(grid, cell)
-        .filter((n) => field[n] === here - 1 && canStep(cell, n))
-        .map((n) => delayFrom(n, depth - 1));
-      return onward.length === 0 ? 0 : Math.min(...onward);
+      const nearer = (field[cell] as number) - 1;
+      const least = neighbors(grid, cell).reduce(
+        (best, n) => (field[n] === nearer && canStep(cell, n) ? Math.min(best, delayFrom(n, depth - 1)) : best),
+        Number.POSITIVE_INFINITY,
+      );
+      // 先が無ければ遅れは足さない
+      return least === Number.POSITIVE_INFINITY ? 0 : least;
     };
     const delayFrom = (cell: Cell, depth: number): number => {
       const known = memo.get(cell);

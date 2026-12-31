@@ -25,6 +25,21 @@ const build = (w: { width: number; height: number; walls: readonly number[]; goa
 };
 
 describe("grid", () => {
+  it.prop(
+    "隣は距離 1 のセルすべてで、番号の小さい順に並ぶ (同じ舞台は何度聞いても同じ)",
+    { width: int(1, 6), height: int(1, 6), pick: int(0, 35) },
+    ({ width, height, pick }) => {
+      const grid = { width, height };
+      const cell = pick % (width * height);
+      const expected = Array.from({ length: width * height }, (_, c) => c).filter(
+        (c) => distanceBetween(grid, cell, c) === 1,
+      );
+      expect(neighbors(grid, cell)).toEqual(expected);
+      expect(neighbors(grid, cell)).toEqual(expected);
+      expect(neighbors({ ...grid }, cell)).toEqual(expected);
+    },
+  );
+
   it("中央のセルは上下左右の 4 つに隣り合う", () => {
     expect([...neighbors({ width: 3, height: 3 }, 4)].sort()).toEqual([1, 3, 5, 7]);
   });

@@ -2,7 +2,8 @@ import { type Cell, distanceBetween, type Grid, neighbors, xOf, yOf } from "./gr
 import { drawAt, hazardOf, pressureOf, type Velocity } from "./hazard";
 import { type CanStep, distanceField, type Field } from "./navigation";
 import { paceOf, speedAt } from "./pedestrian";
-import { canSee } from "./sight";
+import { sightOf } from "./sight";
+import { memoByRef } from "./memo";
 import { chooseStep } from "./steering";
 import type { Layout, Stage } from "./stage";
 
@@ -131,6 +132,10 @@ const roomierViewing = (
 const emptiest = (cells: ReadonlyArray<Cell>, taken: ReadonlyMap<Cell, number>): Cell | null =>
   [...cells].sort((a, b) => (taken.get(a) ?? 0) - (taken.get(b) ?? 0))[0] ?? null;
 
+const sightFor = memoByRef((stage: Stage) =>
+  sightOf(stage.venue.grid, stage.venue.walls, stage.rules.sightRadius),
+);
+
 /** 見える混雑を避けながら目的地へ向かう */
 const towardGoal = (
   stage: Stage,
@@ -139,17 +144,17 @@ const towardGoal = (
   field: Field,
   person: Person,
 ): Cell | null => {
-  const { grid, walls } = stage.venue;
-  const radius = stage.rules.sightRadius;
+  const { grid } = stage.venue;
+  const sees = sightFor(stage);
   return chooseStep(
     {
       grid,
       canStep: state.routes.canStep,
       field,
-      sees: (cell) => canSee(grid, walls, person.at, cell, radius),
+      sees: (cell) => sees(person.at, cell),
       crowd: (cell) => (taken.get(cell) ?? 0) - (cell === person.at ? 1 : 0),
       full: (cell) => (taken.get(cell) ?? 0) >= capacityAt(stage, state, cell),
-      horizon: radius,
+      horizon: stage.rules.sightRadius,
       preference: person.id,
       came: person.came,
     },

@@ -1,3 +1,5 @@
+import { memoByRef } from "./memo";
+
 /** セルは行優先の通し番号 */
 export type Cell = number;
 
@@ -11,8 +13,7 @@ export const cellAt = (grid: Grid, x: number, y: number): Cell => y * grid.width
 export const xOf = (grid: Grid, cell: Cell): number => cell % grid.width;
 export const yOf = (grid: Grid, cell: Cell): number => Math.floor(cell / grid.width);
 
-/** 上下左右の隣。斜めは柵の角をすり抜けるので含めない */
-export const neighbors = (grid: Grid, cell: Cell): ReadonlyArray<Cell> => {
+const adjacentTo = (grid: Grid, cell: Cell): ReadonlyArray<Cell> => {
   const x = xOf(grid, cell);
   const y = yOf(grid, cell);
   return [
@@ -22,6 +23,13 @@ export const neighbors = (grid: Grid, cell: Cell): ReadonlyArray<Cell> => {
     ...(y < grid.height - 1 ? [cell + grid.width] : []),
   ];
 };
+
+const adjacencyOf = memoByRef((grid: Grid) =>
+  Array.from({ length: sizeOf(grid) }, (_, cell) => adjacentTo(grid, cell)),
+);
+
+/** 上下左右の隣。斜めは柵の角をすり抜けるので含めない */
+export const neighbors = (grid: Grid, cell: Cell): ReadonlyArray<Cell> => adjacencyOf(grid)[cell] as ReadonlyArray<Cell>;
 
 /** 2 点間のマンハッタン距離 */
 export const distanceBetween = (grid: Grid, a: Cell, b: Cell): number =>
