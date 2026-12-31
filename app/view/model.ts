@@ -59,7 +59,7 @@ export const headline = (session: Session): { readonly title: string; readonly s
   if (session._tag === "Finished") {
     return { title: name, sub: session.outcome._tag === "Accident" ? "事故が発生した" : "全員が無事に帰った" };
   }
-  const watching = session.sim.tick < session.stage.fireworksEndTick;
+  const watching = session.sim.tick < session.stage.dismissalTick;
   return { title: name, sub: watching ? "打ち上げ中" : "打ち上げ終了、駅への帰宅が始まった" };
 };
 

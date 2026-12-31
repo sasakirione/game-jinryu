@@ -71,7 +71,7 @@ const arrivalsAt = (stage: Stage, state: SimState, tick: number): ReadonlyArray<
 
 export const step = (stage: Stage, state: SimState): SimState => {
   const atExit = state.people
-    .filter((p) => p.toward === null && state.routes.toExit[p.at] === 0 && state.tick >= stage.fireworksEndTick)
+    .filter((p) => p.toward === null && state.routes.toExit[p.at] === 0 && state.tick >= stage.dismissalTick)
     .slice(0, stage.rules.exitPerTick);
   const leaving = new Set(atExit.map((p) => p.id));
   const moved = walkAll(stage, state, state.people.filter((p) => !leaving.has(p.id)));

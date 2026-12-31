@@ -46,7 +46,7 @@ export const fireworks: Stage = {
   venue,
   audience: 500,
   arrivals: { everyTicks: 2, total: 100 },
-  fireworksEndTick: 100,
+  dismissalTick: 100,
   interventions: 3,
   limits: { fences: 24, guards: 6 },
   rules: {

@@ -25,7 +25,7 @@ const street = ["vvvv....", "vvvv....", "####.###", "........", "SS......"];
 const Crowd = {
   audience: int(0, 40),
   total: int(0, 10),
-  fireworksEndTick: int(0, 20),
+  dismissalTick: int(0, 20),
   ticks: int(0, 40),
 };
 
@@ -34,7 +34,7 @@ describe("simulation", () => {
     const stage = stageOf(["E.vv....", "..vv....", "####.###", "........", "SS......"], {
       audience: c.audience,
       arrivals: { everyTicks: 2, total: c.total },
-      fireworksEndTick: c.fireworksEndTick,
+      dismissalTick: c.dismissalTick,
     });
     const state = times(stage, openVenue(stage, emptyLayout), c.ticks);
     expect(state.people.length + state.left).toBe(c.audience + state.entered);
@@ -84,7 +84,7 @@ describe("simulation", () => {
   });
 
   it.prop("crowd-movement-reproducible: 同じ配置なら同じ結果になる", Crowd, (c) => {
-    const stage = stageOf(street, { audience: c.audience, fireworksEndTick: c.fireworksEndTick });
+    const stage = stageOf(street, { audience: c.audience, dismissalTick: c.dismissalTick });
     // 経路の canStep は関数なので、データだけを比べる
     const run = () => {
       const { routes, ...data } = times(stage, openVenue(stage, emptyLayout), c.ticks);
@@ -94,7 +94,7 @@ describe("simulation", () => {
   });
 
   it("stage-campaign-fireworks-exodus: 打ち上げ中は観客はとどまり、終わると駅へ向かう", () => {
-    const stage = stageOf(["vv....S"], { audience: 2, fireworksEndTick: 10 });
+    const stage = stageOf(["vv....S"], { audience: 2, dismissalTick: 10 });
     const during = times(stage, openVenue(stage, emptyLayout), 10);
     expect(during.people.map((p) => p.at)).toEqual([0, 1]);
     const after = times(stage, during, 8);
@@ -102,7 +102,7 @@ describe("simulation", () => {
   });
 
   it("観覧場所が混みすぎると空いた観覧場所へ移る", () => {
-    const stage = stageOf(["vv..S"], { audience: 0, fireworksEndTick: 100 });
+    const stage = stageOf(["vv..S"], { audience: 0, dismissalTick: 100 });
     const base = openVenue(stage, emptyLayout);
     const people = [0, 1, 2, 3].map((id) => person(id, 0, CELL_UNITS * 10));
     const state = step(stage, { ...base, people });
@@ -173,7 +173,7 @@ describe("simulation", () => {
       // 0 1 2 3 は一本道、右端が出口。打ち上げ中にして誰も動かさない
       const lane = stageOf(["vvvS"], {
         audience: 0,
-        fireworksEndTick: 100,
+        dismissalTick: 100,
         rules: { ...rules, capacity: 100, hazard: { ...rules.hazard, ratePerTick: 0.001, collapseDensity: 50 } },
       });
       const moving = (id: number, at: number, toward: number): Person => ({ ...person(id, at, 1), toward, progress: 1 });
@@ -264,7 +264,7 @@ describe("simulation", () => {
 
   describe("観覧中の移動", () => {
     // 1 は上 0 / 左 3 / 右 5 / 下 7 と接する。下は観覧場所ではない
-    const stage = stageOf([".v.", "vvv", "..."], { audience: 0, fireworksEndTick: 100 });
+    const stage = stageOf([".v.", "vvv", "..."], { audience: 0, dismissalTick: 100 });
     const at = (cells: ReadonlyArray<number>): SimState => ({
       ...openVenue(stage, emptyLayout),
       people: cells.map((cell, id) => person(id, cell, CELL_UNITS * 10)),
@@ -311,7 +311,7 @@ describe("simulation", () => {
   });
 
   it("打ち上げ中や、踏み出した後の人は出口から退場しない", () => {
-    const show = stageOf(["S.v"], { audience: 0, fireworksEndTick: 5 });
+    const show = stageOf(["S.v"], { audience: 0, dismissalTick: 5 });
     const waiting = step(show, { ...openVenue(show, emptyLayout), people: [person(0, 0)] });
     expect(waiting.left).toBe(0);
     const stage = stageOf(["S.."], { audience: 0 });
@@ -390,7 +390,7 @@ describe("simulation", () => {
       const open = stageOf(["E.......", "........", "vvvv....", "........", "...SS..."], {
         audience: c.audience,
         arrivals: { everyTicks: 3, total: c.total },
-        fireworksEndTick: c.fireworksEndTick,
+        dismissalTick: c.dismissalTick,
       });
       let state = openVenue(open, { fences: new Set(), guards: [35] });
       const initial = densityOf(state.people);

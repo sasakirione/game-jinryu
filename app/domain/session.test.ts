@@ -20,7 +20,7 @@ const west = { id: "west", name: "西", cells: new Set([10, 15]) };
 const east = { id: "east", name: "東", cells: new Set([14]) };
 const stage = stageOf(
   rows,
-  { audience: 2, arrivals: { everyTicks: 2, total: 6 }, fireworksEndTick: 4, interventions: 2 },
+  { audience: 2, arrivals: { everyTicks: 2, total: 6 }, dismissalTick: 4, interventions: 2 },
   [west, east],
 );
 

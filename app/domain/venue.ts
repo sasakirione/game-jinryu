@@ -16,7 +16,7 @@ export interface Venue {
   readonly passages: ReadonlyArray<Passage>;
 }
 
-/** 文字の地図。'#' 建物、'S' 出口 (駅)、'v' 観覧場所、'E' 入口、その他は道 */
+/** 文字の地図。'#' 建物、'S' 出口、'v' 観覧場所、'E' 入口、その他は道 */
 export const parseMap = (
   rows: ReadonlyArray<string>,
   passages: ReadonlyArray<Passage> = [],

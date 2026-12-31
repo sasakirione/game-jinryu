@@ -11,7 +11,7 @@ const int = (minimum: number, maximum: number) =>
   Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
 const passages = [{ id: "a", name: "西通り", cells: new Set([2]) }];
-const stage = stageOf(["vv...", "E...S"], { fireworksEndTick: 10, arrivals: { everyTicks: 2, total: 6 } }, passages);
+const stage = stageOf(["vv...", "E...S"], { dismissalTick: 10, arrivals: { everyTicks: 2, total: 6 } }, passages);
 const planning = start(stage) as Extract<Session, { _tag: "Planning" }>;
 const running = Result.getOrThrow(apply(planning, Command.Open())) as Extract<Session, { _tag: "Running" }>;
 const withSim = (sim: Partial<typeof running.sim>) => Session.Running({ ...running, sim: { ...running.sim, ...sim } });

@@ -112,7 +112,7 @@ export const drawModel = (g: G, camera: Camera, { session, tool }: Screen, time:
   box(g, camera, station.x, station.y, station.x + station.width, station.y + station.height, 0.6, "#cbbd9f", "#41658a");
   label(g, camera, "駅", station.x + station.width / 2, station.y + 1.5, 1.4, "#fff", INK);
 
-  if (session._tag === "Running" && sim.tick < stage.fireworksEndTick) drawFireworks(g, camera, time);
+  if (session._tag === "Running" && sim.tick < stage.dismissalTick) drawFireworks(g, camera, time);
 
   // 事故の予兆は建物の陰でも見えるよう最前面に置く
   hotspots(venue.grid, sim.risk, rules.hazard.alarmRisk).forEach(({ cell, level }) => {

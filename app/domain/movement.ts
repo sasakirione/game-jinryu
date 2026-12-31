@@ -75,7 +75,7 @@ const choose = (
   taken: ReadonlyMap<Cell, number>,
   person: Person,
 ): Cell | null => {
-  const watching = state.tick < stage.fireworksEndTick;
+  const watching = state.tick < stage.dismissalTick;
   const field = watching ? state.routes.toViewing : state.routes.toExit;
   return watching && field[person.at] === 0
     ? roomierViewing(stage, state, taken, person.at)

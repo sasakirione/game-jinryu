@@ -27,11 +27,12 @@ export interface Stage {
   /** 事故の抽選の種。同じ舞台で同じ操作なら同じ結果になる */
   readonly seed: number;
   readonly venue: Venue;
-  /** 開場時点で花火を見ている人数 */
+  /** 開場時点で観覧場所にいる人数 */
   readonly audience: number;
   /** 入口ごとに everyTicks 刻おきに 1 人、合計 total 人が来る */
   readonly arrivals: { readonly everyTicks: number; readonly total: number };
-  readonly fireworksEndTick: number;
+  /** 催しが終わり、観客が一斉に帰り始める刻。それまで出口は使われない */
+  readonly dismissalTick: number;
   readonly interventions: number;
   readonly limits: { readonly fences: number; readonly guards: number };
   readonly rules: Rules;

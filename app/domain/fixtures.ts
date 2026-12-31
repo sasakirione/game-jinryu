@@ -33,7 +33,7 @@ export const stageOf = (
   venue: parseMap(rows, passages),
   audience: 4,
   arrivals: { everyTicks: 3, total: 0 },
-  fireworksEndTick: 0,
+  dismissalTick: 0,
   interventions: 3,
   limits: { fences: 4, guards: 2 },
   rules,

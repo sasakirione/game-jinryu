@@ -58,7 +58,7 @@ export interface Progress {
 }
 
 export const progressOf = ({ stage, sim }: Opened): Progress => ({
-  fireworks: sim.tick >= stage.fireworksEndTick ? 1 : sim.tick / stage.fireworksEndTick,
+  fireworks: sim.tick >= stage.dismissalTick ? 1 : sim.tick / stage.dismissalTick,
   present: sim.people.length,
   home: sim.left,
   expected: sim.left + sim.people.length + pendingOf(stage, sim),

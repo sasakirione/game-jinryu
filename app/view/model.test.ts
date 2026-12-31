@@ -9,7 +9,7 @@ import { click, headline, hotspots, personPosition, rejectionMessage, Tool } fro
 const int = (minimum: number, maximum: number) =>
   Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
-const stage = stageOf(["vv...", "....S"], { fireworksEndTick: 5 });
+const stage = stageOf(["vv...", "....S"], { dismissalTick: 5 });
 const planning = start(stage);
 const running = Result.getOrThrow(apply(planning, Command.Open())) as Extract<Session, { _tag: "Running" }>;
 const at = (tick: number, people = running.sim.people) =>
