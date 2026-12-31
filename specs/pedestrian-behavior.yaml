@@ -1,4 +1,5 @@
 # 出典の ID は docs/research/crowd-management.md を参照
+# [仮定] 1 セルは約 1 m 四方、1 刻は 0.25 秒
 feature:
   id: pedestrian-behavior
   name: 来場者一人ひとりの行動
@@ -7,7 +8,7 @@ scenarios:
   # 根拠: MOUSSAID11
   - id: pedestrian-behavior-own-pace
     name: 歩く速さは一人ずつ違う
-    status: draft
+    status: agreed
     given:
       - 空いた道に複数の来場者がいる
     when: 同じだけ時間が進む
@@ -17,7 +18,7 @@ scenarios:
   # 根拠: SEYFRIED05
   - id: pedestrian-behavior-density-bands
     name: 少しの混雑では歩け、混むほど急に進めなくなる
-    status: draft
+    status: agreed
     given:
       - 空いた道、混み始めた道、身動きが取りにくい道にそれぞれ来場者がいる
     when: 同じだけ時間が進む
@@ -28,7 +29,7 @@ scenarios:
   # 根拠: MOUSSAID11
   - id: pedestrian-behavior-see-and-steer
     name: 見える範囲で、目的地へまっすぐ行ける方向を選ぶ
-    status: draft
+    status: agreed
     given:
       - 来場者の正面に人の塊があり、斜め前は空いている
     when: 時間が進む
@@ -37,7 +38,7 @@ scenarios:
   # 根拠: MOUSSAID11
   - id: pedestrian-behavior-blind-behind
     name: 見えない場所の混雑には反応しない
-    status: draft
+    status: agreed
     given:
       - 曲がり角の先が混んでいて、来場者からは見えない
     when: 来場者が曲がり角へ向かう
@@ -157,14 +158,13 @@ scenarios:
       - 子どもと高齢者は、大人より早く具合が悪くなる
   - id: pedestrian-behavior-reproducible
     name: 個人差があっても同じ操作なら同じ結果になる
-    status: draft
+    status: agreed
     given:
       - 速さ、連れ、土地勘の違う来場者がいるステージを、同じ配置で 2 回開場する
     when: 同じ時点に同じ介入を行う
     then:
       - 一人ひとりの判断と動きが 2 回とも同じになる
 open_questions:
-  - 1 セルは何 m か。1 刻は何秒か。文献の数値を使う前に決める必要がある
   - 来場者の種類の割合 (一人、連れ、子ども、高齢者、土地勘の有無) はいくつか
   - 立ち止まって見る人の割合と、花火が終わった後にどのくらい残るか
   - 来場者の特徴をプレイヤーにどう見せるか

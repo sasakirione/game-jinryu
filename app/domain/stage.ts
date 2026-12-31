@@ -7,8 +7,8 @@ export interface Rules {
   readonly hazard: Hazard;
   /** 観覧中にこれより混んだら空いた隣へ移る */
   readonly comfortDensity: number;
-  /** この人数で歩みが最も遅くなる */
-  readonly jamDensity: number;
+  /** 来場者が混雑を見通せる距離 (セル) */
+  readonly sightRadius: number;
   /** 出口が 1 刻に通せる人数 */
   readonly exitPerTick: number;
   /** 警備員の整理が届く歩数 */

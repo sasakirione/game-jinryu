@@ -1,8 +1,10 @@
-import { Option } from "effect";
 import { type Cell, distanceBetween, type Grid, neighbors, xOf, yOf } from "./grid";
 import { drawAt, hazardOf, pressureOf, type Velocity } from "./hazard";
-import { type CanStep, distanceField, type Field, nextStep, UNREACHABLE } from "./navigation";
-import type { Layout, Rules, Stage } from "./stage";
+import { type CanStep, distanceField, type Field } from "./navigation";
+import { paceOf, speedAt } from "./pedestrian";
+import { canSee } from "./sight";
+import { chooseStep } from "./steering";
+import type { Layout, Stage } from "./stage";
 
 /** 1 セルを渡りきる歩みの量。整数で数えて再現性を保つ */
 export const CELL_UNITS = 100;
@@ -15,6 +17,8 @@ export interface Person {
   readonly progress: number;
   /** 空いた道で 1 刻に進む量 */
   readonly pace: number;
+  /** 直前にいたセル */
+  readonly came: Cell | null;
 }
 
 export interface Routes {
@@ -62,15 +66,20 @@ export const routesFor = (stage: Stage, layout: Layout, restricted: ReadonlySet<
   };
 };
 
-const paceOf = (id: number): number => 28 + (id % 5) * 3;
-
-const spawn = (id: number, at: Cell): Person => ({ id, at, toward: null, progress: 0, pace: paceOf(id) });
+const spawn = (stage: Stage, id: number, at: Cell): Person => ({
+  id,
+  at,
+  toward: null,
+  progress: 0,
+  pace: paceOf(stage.seed, id),
+  came: null,
+});
 
 export const openVenue = (stage: Stage, layout: Layout): SimState => {
   const open = stage.venue.viewing.filter((cell) => !layout.fences.has(cell));
   return {
     tick: 0,
-    people: Array.from({ length: stage.audience }, (_, id) => spawn(id, open[id % open.length] as Cell)),
+    people: Array.from({ length: stage.audience }, (_, id) => spawn(stage, id, open[id % open.length] as Cell)),
     entered: 0,
     left: 0,
     layout,
@@ -95,13 +104,6 @@ export const densityOf = (people: ReadonlyArray<Person>): ReadonlyMap<Cell, numb
     new Map<Cell, number>(),
   );
 
-/** 一人なら pace のまま、jamDensity で 1 割まで落ちる */
-export const speedAt = (rules: Rules, pace: number, density: number): number => {
-  const others = Math.max(0, density - 1);
-  const room = Math.max(0, rules.jamDensity - others);
-  return Math.max(Math.ceil(pace / 10), Math.floor((pace * room) / rules.jamDensity));
-};
-
 const isGuarded = (stage: Stage, layout: Layout, cell: Cell): boolean =>
   layout.guards.some((guard) => distanceBetween(stage.venue.grid, guard, cell) <= stage.rules.guardRadius);
 
@@ -120,13 +122,16 @@ const roomierViewing = (
   const candidates = neighbors(stage.venue.grid, at).filter(
     (n) => state.routes.toViewing[n] === 0 && state.routes.canStep(at, n),
   );
-  return emptiest(candidates.filter((n) => (taken.get(n) ?? 0) < here - 1), taken);
+  const roomier = candidates.filter(
+    (n) => (taken.get(n) ?? 0) < Math.min(here - 1, capacityAt(stage, state, n)),
+  );
+  return emptiest(roomier, taken);
 };
 
 const emptiest = (cells: ReadonlyArray<Cell>, taken: ReadonlyMap<Cell, number>): Cell | null =>
   [...cells].sort((a, b) => (taken.get(a) ?? 0) - (taken.get(b) ?? 0))[0] ?? null;
 
-/** 目的地へ近づく隣を選ぶ。混んでいれば同じ近さの空いた隣へ寄る */
+/** 見える混雑を避けながら目的地へ向かう */
 const towardGoal = (
   stage: Stage,
   state: SimState,
@@ -134,18 +139,22 @@ const towardGoal = (
   field: Field,
   person: Person,
 ): Cell | null => {
-  const { grid } = stage.venue;
-  const ahead = Option.getOrNull(nextStep(grid, state.routes.canStep, field, person.at, person.id));
-  const here = taken.get(person.at) ?? 0;
-  if (field[person.at] === UNREACHABLE) return null;
-  if (ahead !== null && (taken.get(ahead) ?? 0) <= stage.rules.comfortDensity) return ahead;
-  const aside = neighbors(grid, person.at).filter(
-    (n) =>
-      field[n] === field[person.at] &&
-      state.routes.canStep(person.at, n) &&
-      (taken.get(n) ?? 0) < here - 1,
+  const { grid, walls } = stage.venue;
+  const radius = stage.rules.sightRadius;
+  return chooseStep(
+    {
+      grid,
+      canStep: state.routes.canStep,
+      field,
+      sees: (cell) => canSee(grid, walls, person.at, cell, radius),
+      crowd: (cell) => (taken.get(cell) ?? 0) - (cell === person.at ? 1 : 0),
+      full: (cell) => (taken.get(cell) ?? 0) >= capacityAt(stage, state, cell),
+      horizon: radius,
+      preference: person.id,
+      came: person.came,
+    },
+    person.at,
   );
-  return emptiest(aside, taken) ?? ahead;
 };
 
 /** 踏み出すかどうかを決める。taken は踏み出した先も数えた人数 */
@@ -157,24 +166,20 @@ const choose = (
 ): Cell | null => {
   const watching = state.tick < stage.fireworksEndTick;
   const field = watching ? state.routes.toViewing : state.routes.toExit;
-  const toward =
-    watching && field[person.at] === 0
-      ? roomierViewing(stage, state, taken, person.at)
-      : towardGoal(stage, state, taken, field, person);
-  // Stryker disable next-line ConditionalExpression: 等価。null は定員判定を通っても null が返る
-  if (toward === null) return null;
-  return (taken.get(toward) ?? 0) < capacityAt(stage, state, toward) ? toward : null;
+  return watching && field[person.at] === 0
+    ? roomierViewing(stage, state, taken, person.at)
+    : towardGoal(stage, state, taken, field, person);
 };
 
 type Walking = Person & { readonly toward: Cell };
 
 const isWalking = (person: Person): person is Walking => person.toward !== null;
 
-const advance = (rules: Rules, density: ReadonlyMap<Cell, number>, person: Walking): Person => {
+const advance = (density: ReadonlyMap<Cell, number>, person: Walking): Person => {
   const crowd = Math.max(density.get(person.at) ?? 0, density.get(person.toward) ?? 0);
-  const progress = person.progress + speedAt(rules, person.pace, crowd);
+  const progress = person.progress + speedAt(person.pace, crowd);
   return progress >= CELL_UNITS
-    ? { ...person, at: person.toward, toward: null, progress: 0 }
+    ? { ...person, at: person.toward, toward: null, progress: 0, came: person.at }
     : { ...person, progress };
 };
 
@@ -187,12 +192,12 @@ const walkAll = (stage: Stage, state: SimState, people: ReadonlyArray<Person>): 
   const taken = new Map<Cell, number>();
   for (const p of state.people) claim(taken, occupiedBy(p), 1);
   return people.map((person) => {
-    if (isWalking(person)) return advance(stage.rules, density, person);
+    if (isWalking(person)) return advance(density, person);
     const toward = choose(stage, state, taken, person);
     if (toward === null) return person;
     claim(taken, person.at, -1);
     claim(taken, toward, 1);
-    return advance(stage.rules, density, { ...person, toward });
+    return advance(density, { ...person, toward });
   });
 };
 
@@ -201,7 +206,7 @@ const arrivalsAt = (stage: Stage, state: SimState, tick: number): ReadonlyArray<
   if (state.entryPaused || tick % everyTicks !== 0) return [];
   return stage.venue.entries
     .slice(0, Math.max(0, total - state.entered))
-    .map((cell, i) => spawn(stage.audience + state.entered + i, cell));
+    .map((cell, i) => spawn(stage, stage.audience + state.entered + i, cell));
 };
 
 /**

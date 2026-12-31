@@ -5,6 +5,7 @@ import { Schema } from "effect";
 import { rules, stageOf } from "./fixtures";
 import { distanceBetween, neighbors } from "./grid";
 import { drawAt } from "./hazard";
+import { paceOf } from "./pedestrian";
 import {
   CELL_UNITS,
   densityOf,
@@ -13,7 +14,6 @@ import {
   routesFor,
   type Person,
   type SimState,
-  speedAt,
   step,
   capacityAt,
 } from "./simulation";
@@ -25,7 +25,7 @@ const int = (minimum: number, maximum: number) =>
 const times = (stage: Stage, state: SimState, n: number): SimState =>
   n === 0 ? state : times(stage, step(stage, state), n - 1);
 
-const person = (id: number, at: number, pace = 30): Person => ({ id, at, toward: null, progress: 0, pace });
+const person = (id: number, at: number, pace = 30): Person => ({ id, at, toward: null, progress: 0, pace, came: null });
 
 const street = ["vvvv....", "vvvv....", "####.###", "........", "SS......"];
 
@@ -75,23 +75,11 @@ describe("simulation", () => {
   });
 
   it("crowd-movement-individual: 一人ずつ目的地へ近づく", () => {
-    const stage = stageOf(["v.....S"], { audience: 1 });
-    const one = times(stage, openVenue(stage, emptyLayout), 4);
+    const stage = stageOf(["v.....S"], { audience: 0 });
+    const one = times(stage, { ...openVenue(stage, emptyLayout), people: [person(0, 0)] }, 4);
     expect(one.people[0]?.at).toBe(1);
     const later = times(stage, one, 4);
     expect(later.people[0]?.at).toBe(2);
-  });
-
-  it.prop("crowd-movement-slow-in-dense-area: 混むほど遅くなり、止まりはしない", { a: int(0, 50), b: int(0, 50) }, ({ a, b }) => {
-    const [low, high] = a <= b ? [a, b] : [b, a];
-    expect(speedAt(rules, 30, high)).toBeLessThanOrEqual(speedAt(rules, 30, low));
-    expect(speedAt(rules, 30, high)).toBeGreaterThan(0);
-  });
-
-  it("crowd-movement-slow-in-dense-area: 一人なら基準の速さ、詰まりきると 1 割", () => {
-    expect(speedAt(rules, 80, 1)).toBe(80);
-    expect(speedAt(rules, 80, 5)).toBe(40);
-    expect(speedAt(rules, 80, 100)).toBe(8);
   });
 
   it("crowd-movement-slow-in-dense-area: 同じ時間で混んだ場所の人は進みが短い", () => {
@@ -123,7 +111,7 @@ describe("simulation", () => {
   it("観覧場所が混みすぎると空いた観覧場所へ移る", () => {
     const stage = stageOf(["vv..S"], { audience: 0, fireworksEndTick: 100 });
     const base = openVenue(stage, emptyLayout);
-    const people = [0, 1, 2, 3].map((id) => person(id, 0, CELL_UNITS * 2));
+    const people = [0, 1, 2, 3].map((id) => person(id, 0, CELL_UNITS * 10));
     const state = step(stage, { ...base, people });
     expect(state.people.map((p) => p.at)).toContain(1);
   });
@@ -255,9 +243,24 @@ describe("simulation", () => {
 
   });
 
-  it("歩みの速さは人ごとに 5 段階", () => {
+  it("pedestrian-behavior-own-pace: 来場者の希望速度は、舞台の種と番号で決まる", () => {
     const stage = stageOf(["vS"], { audience: 6 });
-    expect(openVenue(stage, emptyLayout).people.map((p) => p.pace)).toEqual([28, 31, 34, 37, 40, 28]);
+    expect(openVenue(stage, emptyLayout).people.map((p) => p.pace)).toEqual(
+      [0, 1, 2, 3, 4, 5].map((id) => paceOf(stage.seed, id)),
+    );
+  });
+
+  it("pedestrian-behavior-own-pace: 速い人は同じ時間で遠くまで進む", () => {
+    const stage = stageOf([".....S"], { audience: 0 });
+    const people = [person(0, 0, 24), person(1, 0, 41)];
+    const state = times(stage, { ...openVenue(stage, emptyLayout), people }, 12);
+    expect(state.people[1]?.at).toBeGreaterThan(state.people[0]?.at as number);
+  });
+
+  it("踏み出し終えると、直前にいた場所を覚える", () => {
+    const stage = stageOf(["..S"], { audience: 0 });
+    const state = step(stage, { ...openVenue(stage, emptyLayout), people: [person(0, 0, CELL_UNITS * 2)] });
+    expect(state.people[0]).toMatchObject({ at: 1, came: 0 });
   });
 
   it("柵を置いた観覧場所には観客を立たせない", () => {
@@ -295,6 +298,12 @@ describe("simulation", () => {
       const fenced = openVenue(stage, { fences: new Set([5]), guards: [] });
       const state = step(stage, { ...at([4, 4, 4, 4]), routes: fenced.routes });
       expect(state.people.map((p) => p.at)).not.toContain(5);
+    });
+
+    it("空いていても、満員の観覧場所には移らない", () => {
+      const tight = { ...stage, rules: { ...rules, capacity: 2 } };
+      const state = step(tight, at([4, 4, 4, 4, 4, 1, 1, 3, 3, 5, 5]));
+      expect(state.people.slice(0, 5).map((p) => p.at)).toEqual([4, 4, 4, 4, 4]);
     });
 
     it("打ち上げ中に入った人は観覧場所まで歩く", () => {
@@ -418,23 +427,16 @@ describe("simulation", () => {
       return step(stage, { ...openVenue(stage, emptyLayout), people }).people[0]?.toward;
     };
 
-    it("前が快適な人数までなら、まっすぐ進む", () => {
-      expect(choice(5, rules.comfortDensity, 0)).toBe(1);
+    it("pedestrian-behavior-see-and-steer: 前も横も空いていれば、まっすぐ進む", () => {
+      expect(choice(1, 0, 0)).toBe(1);
     });
 
-    it("前が混んでいて横が 2 人以上空いていれば寄る", () => {
-      expect(choice(3, rules.comfortDensity + 1, 1)).toBe(3);
+    it("pedestrian-behavior-see-and-steer: 前が混んでいれば、空いた横へ寄る", () => {
+      expect(choice(1, 4, 0)).toBe(3);
     });
 
-    it("横との差が 1 人なら寄らない", () => {
-      expect(choice(3, rules.comfortDensity + 1, 2)).toBe(1);
-    });
-
-    it("後ろへは寄らない", () => {
-      const lane = stageOf(["...S"], { audience: 0 });
-      const people = [person(0, 1), ...occupying(1, 4), ...occupying(2, 3)];
-      const state = step(lane, { ...openVenue(lane, emptyLayout), people });
-      expect(state.people[0]?.toward).toBe(2);
+    it("pedestrian-behavior-see-and-steer: 横も同じだけ混んでいれば寄らない", () => {
+      expect(choice(1, 4, 4)).toBe(1);
     });
 
     it("規制された通路には、寄るためにも入らない", () => {
@@ -443,6 +445,14 @@ describe("simulation", () => {
       const routes = routesFor(closed, emptyLayout, new Set(["low"]));
       const people = [person(0, 0), ...occupying(0, 4), ...occupying(1, 3)];
       expect(step(closed, { ...base, routes, people }).people[0]?.toward).toBe(1);
+    });
+
+    it("出口に並ぶ人は、自分を混雑に数えない", () => {
+      const gate = stageOf(["SS"], { audience: 0 });
+      // 先頭は退場する。2 番目は、自分のほかに 1 人の出口と、1 人の隣を比べる
+      const people = [person(0, 0), person(1, 0), ...occupying(1, 1)];
+      const state = step(gate, { ...openVenue(gate, emptyLayout), people });
+      expect(state.people[0]).toMatchObject({ id: 1, toward: null });
     });
 
     it("出ていった人の分はすぐ空き、後ろの人が踏み出せる", () => {

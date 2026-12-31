@@ -14,7 +14,7 @@ export const rules: Rules = {
     alarmRisk: 0.1,
   },
   comfortDensity: 2,
-  jamDensity: 8,
+  sightRadius: 8,
   exitPerTick: 1,
   guardRadius: 2,
   capacity: 8,

@@ -225,7 +225,7 @@ describe("session: 境界", () => {
   it("規制の確認は、踏み出した先から出口へ行けるかを見る", () => {
     const lane = stageOf(["v..S"], { audience: 0 }, [{ id: "lane", name: "道", cells: new Set([2]) }]);
     const opened = run(start(lane), Command.Open()) as Extract<Session, { _tag: "Running" }>;
-    const person = { id: 0, at: 1, toward: 2, progress: 10, pace: 30 };
+    const person = { id: 0, at: 1, toward: 2, progress: 10, pace: 30, came: null };
     const entering = Session.Running({ ...opened, sim: { ...opened.sim, people: [person] } });
     expect(rejection(entering, intervene(Intervention.Restrict({ passage: "lane" })))).toBe("accepted");
     const outside = Session.Running({ ...opened, sim: { ...opened.sim, people: [{ ...person, toward: null }] } });

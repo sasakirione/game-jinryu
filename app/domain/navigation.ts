@@ -1,4 +1,3 @@
-import { Option } from "effect";
 import { type Cell, type Grid, neighbors, sizeOf } from "./grid";
 
 /** from から隣の to へ踏み出せるか。向きがあるので規制 (一方通行) も表せる */
@@ -24,17 +23,4 @@ export const distanceField = (grid: Grid, canStep: CanStep, goals: ReadonlyArray
     }
   }
   return field;
-};
-
-export const nextStep = (
-  grid: Grid,
-  canStep: CanStep,
-  field: Field,
-  at: Cell,
-  preference: number,
-): Option.Option<Cell> => {
-  const here = field[at] as number;
-  // 到達不能なら here - 1 に一致する隣は無く、そのまま none になる
-  const best = neighbors(grid, at).filter((n) => field[n] === here - 1 && canStep(at, n));
-  return Option.fromUndefinedOr(best[preference % best.length]);
 };

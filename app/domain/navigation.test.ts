@@ -1,9 +1,9 @@
 // @effect/vitest と Schema 由来の Arbitrary は unstable 扱いだが意図して使う
 // @effect-diagnostics unstableApiUsage:off
 import { describe, expect, it } from "@effect/vitest";
-import { Option, Schema } from "effect";
+import { Schema } from "effect";
 import { distanceBetween, neighbors } from "./grid";
-import { type CanStep, distanceField, nextStep, UNREACHABLE } from "./navigation";
+import { type CanStep, distanceField, UNREACHABLE } from "./navigation";
 
 const int = (minimum: number, maximum: number) =>
   Schema.Int.check(Schema.isBetween({ minimum, maximum }));
@@ -13,7 +13,6 @@ const World = {
   height: int(1, 6),
   walls: Schema.Array(int(0, 35)).check(Schema.isMaxLength(14)),
   goals: Schema.Array(int(0, 35)).check(Schema.isMaxLength(4)),
-  preference: int(0, 1000),
 };
 
 const build = (w: { width: number; height: number; walls: readonly number[]; goals: readonly number[] }) => {
@@ -50,25 +49,5 @@ describe("navigation", () => {
         .map((n) => field[n] ?? UNREACHABLE);
       expect(distance).toBe(Math.min(UNREACHABLE, ...around.map((d) => d + 1)));
     });
-  });
-
-  it.prop("次の一歩は通れる隣で、目的地へちょうど 1 近づく", World, (w) => {
-    const { grid, canStep, field } = build(w);
-    field.forEach((distance, cell) => {
-      const next = nextStep(grid, canStep, field, cell, w.preference);
-      if (distance === 0 || distance === UNREACHABLE) return expect(Option.isNone(next)).toBe(true);
-      const to = Option.getOrThrow(next);
-      expect(neighbors(grid, cell)).toContain(to);
-      expect(canStep(cell, to)).toBe(true);
-      expect(field[to]).toBe(distance - 1);
-    });
-  });
-
-  it("同じ近さの道が複数あると preference で振り分ける", () => {
-    const grid = { width: 2, height: 2 };
-    const canStep: CanStep = () => true;
-    const field = distanceField(grid, canStep, [3]);
-    const picks = [0, 1].map((p) => Option.getOrThrow(nextStep(grid, canStep, field, 0, p)));
-    expect(new Set(picks)).toEqual(new Set([1, 2]));
   });
 });

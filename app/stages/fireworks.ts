@@ -60,11 +60,11 @@ export const fireworks: Stage = {
       alarmRisk: 0.001,
     },
     comfortDensity: 3,
-    jamDensity: 14,
+    sightRadius: 8,
     exitPerTick: 4,
     guardRadius: 7,
     capacity: 12,
     orderlyCapacity: 8,
-    parTicks: 500,
+    parTicks: 1200,
   },
 };
