@@ -17,3 +17,7 @@ worker-configuration.d.ts
 
 # TypeScript
 *.tsbuildinfo
+
+# Stryker
+.stryker-tmp/
+reports/

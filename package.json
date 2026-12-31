@@ -16,7 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "pnpm run typecheck && pnpm run test && pnpm run build && wrangler deploy --dry-run",
-    "prepare": "effect-tsgo patch"
+    "prepare": "effect-tsgo patch",
+    "test:mutation": "stryker run"
   },
   "dependencies": {
     "effect": "^4.2.3",
@@ -30,6 +31,8 @@
     "@effect/tsgo": "^0.81.1",
     "@effect/vitest": "^4.2.3",
     "@react-router/dev": "^8.5.5",
+    "@stryker-mutator/core": "^10.3.0",
+    "@stryker-mutator/vitest-runner": "^10.3.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
