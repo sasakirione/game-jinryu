@@ -1,6 +1,6 @@
 # game-jinryu
 
-React Router + Effect + Cloudflare Workers で作るゲーム。仕様はこれから決める。
+React Router + Effect + Cloudflare Workers で作るゲーム。花火大会の群衆をさばく。
 
 ## 仕様
 
@@ -14,4 +14,19 @@ pnpm install
 pnpm dev     # 開発サーバー
 pnpm test    # テスト
 pnpm check   # 型検査、テスト、ビルド、deploy の dry-run
+pnpm test:mutation  # 変異テスト (スコア 100% を下回ると失敗)
 ```
+
+## 構成
+
+| 場所 | 中身 |
+| --- | --- |
+| `app/domain/` | 純粋なゲームのロジック |
+| `app/stages/` | 舞台の地図と数値。数値はすべて仮値 |
+| `app/view/` | 射影と画面の状態 (純粋)、Canvas への描画 |
+
+## 変異テストの対象外
+
+- `app/view/draw.ts`, `app/view/scenery.ts`, `app/routes/`: 描画と配線。画面を目で確かめる
+- `app/stages/`: 仮値のデータ。通しプレイのテストは時間がかかるので変異テストでは実行しない
+- 等価な変異はコード上の `// Stryker disable` に理由を書く

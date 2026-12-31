@@ -72,6 +72,14 @@ const circle = (g: G, camera: Camera, x: number, y: number, radius: number) => {
   g.ellipse(p.x, p.y, radius * camera.scale, radius * camera.scale * camera.depthScale, 0, 0, Math.PI * 2);
 };
 
+/** 整理の届く範囲。歩数 (マンハッタン距離) で測るのでひし形になる */
+const reach = (x: number, y: number, radius: number): ReadonlyArray<P3> => [
+  [x, y - radius - 0.5, 0],
+  [x + radius + 0.5, y, 0],
+  [x, y + radius + 0.5, 0],
+  [x - radius - 0.5, y, 0],
+];
+
 const drawPlan = (g: G, camera: Camera, { session, tool }: Screen) => {
   const { grid, river, block, station, streets, viewingArea } = scenery;
   const paper = "#f6f1e4";
@@ -104,11 +112,8 @@ const drawPlan = (g: G, camera: Camera, { session, tool }: Screen) => {
       const x = xOf(cells, cell) + 0.5;
       const y = yOf(cells, cell) + 0.5;
       if (tool._tag === "Guard") {
-        circle(g, camera, x, y, session.stage.rules.guardRadius);
         g.setLineDash([4, 4]);
-        g.strokeStyle = "rgba(197,53,44,.6)";
-        g.lineWidth = 1;
-        g.stroke();
+        stroke(g, camera, reach(x, y, session.stage.rules.guardRadius), "rgba(197,53,44,.6)", 1);
         g.setLineDash([]);
       }
       circle(g, camera, x, y, 0.75);
@@ -186,9 +191,9 @@ const drawModel = (g: G, camera: Camera, { session, tool }: Screen, time: number
     );
 
   sim.layout.guards.forEach((cell) => {
-    circle(g, camera, xOf(venue.grid, cell) + 0.5, yOf(venue.grid, cell) + 0.5, rules.guardRadius);
-    g.fillStyle = "rgba(233,255,90,.08)";
-    g.fill();
+    const x = xOf(venue.grid, cell) + 0.5;
+    const y = yOf(venue.grid, cell) + 0.5;
+    fill(g, camera, reach(x, y, rules.guardRadius), "rgba(233,255,90,.08)");
   });
 
   const at = (x: number, y: number, draw: () => void) => ({ depth: depthOf(camera, x, y), draw });
@@ -224,7 +229,7 @@ const drawModel = (g: G, camera: Camera, { session, tool }: Screen, time: number
   ];
   solids.sort((a, b) => a.depth - b.depth).forEach((s) => s.draw());
   // 改札は北側なので、駅舎は人より後ろ (南) に低く置く
-  box(g, camera, station.x, station.y, station.x + station.width, station.y + station.height, 1.6, "#cbbd9f", "#41658a");
+  box(g, camera, station.x, station.y, station.x + station.width, station.y + station.height, 0.6, "#cbbd9f", "#41658a");
   label(g, camera, "駅", station.x + station.width / 2, station.y + 1.5, 1.4, "#fff", INK);
 
   if (session._tag === "Running" && sim.tick < stage.fireworksEndTick) drawFireworks(g, camera, time);

@@ -35,7 +35,8 @@ const execute = (screen: Screen, command: Command): Screen => {
     onSuccess: (session) => ({
       session,
       tool: toolFor(screen.session, session, screen.tool),
-      message: isTick ? screen.message : null,
+      // 時間が進むだけなら理由を残す。フェーズが変わったら消す
+      message: isTick && session._tag === screen.session._tag ? screen.message : null,
     }),
     onFailure: (rejection) => (isTick ? screen : { ...screen, message: rejectionMessage(rejection) }),
   });

@@ -42,6 +42,15 @@ describe("screen", () => {
     expect(screen.session).toMatchObject({ sim: { tick: 1 } });
   });
 
+  it("終了したら、直前の理由の表示は消える", () => {
+    const screen = advanceUntil(
+      run(command(Command.Open()), pause, restrict),
+      (s) => s.session._tag !== "Running",
+      (s) => reduce(s, command(Command.Tick())),
+    );
+    expect(screen.message).toBeNull();
+  });
+
   it("開場後の時間切れの Tick は黙って無視する", () => {
     expect(run(command(Command.Tick()))).toEqual(initial);
   });
