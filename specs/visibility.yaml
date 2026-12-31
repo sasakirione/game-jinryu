@@ -1,0 +1,80 @@
+# 出典の ID は docs/research/crowd-management.md を参照
+feature:
+  id: visibility
+  name: 視界
+  description: 明るさと見通しで来場者の判断が変わり、照明や目隠しが手段になる
+scenarios:
+  # 根拠: LIGHT, HSE
+  - id: visibility-dark-slower
+    name: 暗い場所では遅くなり、つまずきやすい
+    status: draft
+    given:
+      - 照明のある道と暗い道に来場者がいる
+    when: 同じだけ時間が進む
+    then:
+      - 暗い道の来場者のほうが進む距離が短い
+      - 暗くて混んだ階段では転倒が起きやすい
+  # 根拠: HSE 48
+  - id: visibility-lost-after-dark
+    name: 明るいうちに来た人は、暗い帰り道で迷いやすい
+    status: draft
+    given:
+      - 明るいうちに会場へ来た土地勘のない来場者がいる
+    when: 暗くなってから帰り始める
+    then:
+      - 分かれ道で立ち止まったり、周りについていったりする
+  # 根拠: AKASHI, HSE 128
+  - id: visibility-screen-stops-watchers
+    name: 通路から花火が見えないようにすると立ち止まらない
+    status: draft
+    given:
+      - 花火がよく見える橋や階段に人が滞っている
+    when: 目隠しを置く
+    then:
+      - そこで立ち止まる来場者が減る
+      - 流れが戻る
+  # 根拠: HSE 124
+  - id: visibility-crowd-toward-view
+    name: 見えにくい観客は見える場所へ詰め寄る
+    status: draft
+    given:
+      - 建物や人垣で花火が見えにくい観客がいる
+    when: 花火が上がる
+    then:
+      - 観客はよく見える場所へ移ろうとし、そこが混む
+  # 根拠: MOUSSAID11 の視野の考え方。人垣で遮られることは [仮定]
+  - id: visibility-blocked-by-crowd
+    name: 人混みの中では案内や出口が見えない
+    status: draft
+    given:
+      - 来場者と警備員の間に、多くの人がいる
+    when: 来場者が行き先を判断する
+    then:
+      - 来場者は見えない警備員の案内に従わない
+      - 先が見えない来場者は、前の人の動きについていく
+  # 根拠: [仮定]。花火の煙が異変の察知を遅らせることは HSE 49
+  - id: visibility-firework-smoke
+    name: 花火の煙が流れてくると見通しが悪くなる
+    status: draft
+    given:
+      - 煙が会場の風下に流れてくる
+    when: 煙の中を来場者が歩く
+    then:
+      - 来場者は近くまでしか見通せなくなる
+      - 混雑の先の異変に気づくのが遅れる
+  # 根拠: [仮定]
+  - id: visibility-player-lighting
+    name: 照明を置くと周りが明るくなる
+    status: draft
+    given:
+      - 計画フェーズで、暗い場所がある
+    when: 照明を置く
+    then:
+      - 周りが明るくなることが見取り図で分かる
+      - 開場後、その周りの来場者は明るい道と同じように歩く
+open_questions:
+  - 照明と目隠しを配置物に加えるか。上限や費用はどうするか
+  - 来場者が見通せる角度と距離をいくつにするか
+  - 暗さは時間とともに進むか、ステージごとに固定か
+  - プレイヤーの視界にも制限をかけるか (警備員や監視カメラの周りしか混雑が分からないなど)
+  - crowd-movement の「建物の陰に隠れた来場者をどう見せるか」と合わせて決める

@@ -1,0 +1,88 @@
+# 出典の ID は docs/research/crowd-management.md を参照
+feature:
+  id: terrain-slope
+  name: 傾斜と階段
+  description: 坂や階段で速さと危険が変わり、会場の高低を読んで配置を考える
+scenarios:
+  # 根拠: TOBLER
+  - id: terrain-slope-uphill-slower
+    name: 上り坂では遅くなる
+    status: draft
+    given:
+      - 平らな道と上り坂に、同じ条件の来場者がいる
+    when: 同じだけ時間が進む
+    then:
+      - 上り坂の来場者のほうが進む距離が短い
+  # 根拠: TOBLER
+  - id: terrain-slope-downhill
+    name: ゆるい下りは速く、急な下りは遅い
+    status: draft
+    given:
+      - ゆるい下り坂、急な下り坂、平らな道に来場者がいる
+    when: 同じだけ時間が進む
+    then:
+      - ゆるい下り坂の来場者は平らな道より少し速い
+      - 急な下り坂の来場者は平らな道より遅い
+  # 根拠: STAIRS
+  - id: terrain-slope-stairs
+    name: 階段は遅く、上りは下りより遅い
+    status: draft
+    given:
+      - 平らな道、上り階段、下り階段に来場者がいる
+    when: 同じだけ時間が進む
+    then:
+      - 階段の来場者は平らな道より進む距離が短い
+      - 上り階段の来場者は下り階段より進む距離が短い
+  # 根拠: FLOW
+  - id: terrain-slope-lower-flow
+    name: 坂と階段は同じ幅の平らな道より少ない人数しか通せない
+    status: draft
+    given:
+      - 同じ幅の平らな道と階段に、長い行列がある
+    when: 同じだけ時間が進む
+    then:
+      - 階段を通り抜けた人数のほうが少ない
+  # 根拠: AKASHI
+  - id: terrain-slope-narrowing-stairs
+    name: 広い通路の先の狭い階段に人が溜まる
+    status: draft
+    given:
+      - 広い橋の先が、半分の幅の階段になっている
+    when: 多くの来場者が橋を渡る
+    then:
+      - 階段の手前に人が溜まる
+      - 階段の下が混んでいると、さらに降りられなくなる
+  # 根拠: 傾斜のある路地での事故は ITAEWON。下る人の重みの伝わり方は [仮定]
+  - id: terrain-slope-downhill-pressure
+    name: 坂の下には上の人の圧力がかかる
+    status: draft
+    given:
+      - 狭い坂道が上から下まで詰まっている
+    when: 上から人が入り続ける
+    then:
+      - 圧力は坂の下のほうで大きくなる
+      - 同じ密度の平らな道より早く危険になる
+  # 根拠: [仮定]。凹凸や斜面での転びやすさは FLOW と HSE の注意に基づく
+  - id: terrain-slope-fall-risk
+    name: 坂や階段では転びやすい
+    status: draft
+    given:
+      - 同じ混雑の平らな道と階段がある
+    when: 混雑が続く
+    then:
+      - 階段のほうが転倒が起きやすい
+  # 根拠: [仮定]
+  - id: terrain-slope-visible-in-plan
+    name: 計画フェーズで高低差が分かる
+    status: draft
+    given:
+      - 坂や階段のあるステージである
+    when: ステージを開始する
+    then:
+      - 見取り図で、坂と階段の場所と、どちらが高いかが分かる
+open_questions:
+  - 花火大会の会場に歩道橋や堤防の坂を足すか、別の舞台で使うか
+  - 傾斜の段階をいくつに分けるか (平ら、ゆるい坂、急な坂、階段)
+  - 傾斜の速さの係数。候補の式は単独で歩く人のもので、混雑と重ねた研究は見つかっていない
+  - 高い場所にいると花火が見えやすく立ち止まるか
+  - 段差が苦手な人 (車いす、ベビーカー) を扱うか

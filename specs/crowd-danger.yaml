@@ -1,0 +1,71 @@
+# 出典の ID は docs/research/crowd-management.md を参照
+feature:
+  id: crowd-danger
+  name: 高密度の群衆の危険
+  description: 事故は突然ではなく、前兆を経て起こる。プレイヤーが前兆を読んで手を打てるようにする
+scenarios:
+  # 根拠: HELBING07
+  - id: crowd-danger-stop-and-go
+    name: 混みすぎると流れが止まったり進んだりする
+    status: draft
+    given:
+      - 通路の出口より入口のほうが多くの人を通している
+    when: 混雑が進む
+    then:
+      - 流れが一斉に止まっては進む動きになる
+      - 止まる波が後ろへ伝わるのが見える
+  # 根拠: HELBING07
+  - id: crowd-danger-turbulence
+    name: さらに詰まると群衆が不規則に揺さぶられる
+    status: draft
+    given:
+      - 流れが止まったり進んだりしている場所がある
+    when: そこへさらに人が加わる
+    then:
+      - 来場者は自分の意思と関係なく押し流される
+      - この状態は事故の直前の警告としてプレイヤーに分かる
+  # 根拠: HELBING07
+  - id: crowd-danger-push-for-space
+    name: 苦しくなった来場者は空間を求めて押す
+    status: draft
+    given:
+      - 身動きが取れないほど詰まった場所がある
+    when: 時間が進む
+    then:
+      - 来場者が周りを押し、圧力が隣へ伝わる
+      - 混雑は自然には解消せず悪化する
+  # 根拠: AKASHI
+  - id: crowd-danger-domino
+    name: 一方向の流れで転ぶと将棋倒しになる
+    status: draft
+    given:
+      - 多くの来場者が同じ方向へ詰まって進んでいる
+    when: 前のほうの一人が転ぶ
+    then:
+      - 後ろの来場者が同じ方向へ続けて倒れる
+  # 根拠: AKASHI
+  - id: crowd-danger-collapse
+    name: 超過密の場所にすき間ができると群衆なだれになる
+    status: draft
+    given:
+      - 四方から押し合って、互いに支え合っている超過密の場所がある
+    when: 誰かがうずくまるなどして、すき間ができる
+    then:
+      - 周りの来場者がすき間へ向かって倒れ込む
+      - 事故が起きる
+  # 根拠: AKASHI
+  - id: crowd-danger-opposing-flows
+    name: 行きと帰りの流れがぶつかると急に危険になる
+    status: draft
+    given:
+      - 同じ通路を、会場へ向かう人と帰る人が使っている
+    when: 花火が終わって帰る人が増える
+    then:
+      - ぶつかった場所で密度と圧力が急に上がる
+      - 一方通行にした通路では、この衝突が起きない
+open_questions:
+  - agreed の stage-result-accident (密度が続くと事故) を、前兆と転倒の段階に置き換えるか
+  - 事故の判定に使う密度の値。文献では将棋倒しは 5 人/㎡ 程度から、群衆なだれは 10 人/㎡ 以上
+  - 密度だけでなく圧力 (密度と動きの乱れ) を判定に使うか
+  - 一人が転ぶきっかけは何か。偶然にする場合も再現性を保つ
+  - 具合が悪くなった人の救護を扱うか

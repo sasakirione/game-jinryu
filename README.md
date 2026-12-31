@@ -6,6 +6,7 @@ React Router + Effect + Cloudflare Workers で作るゲーム。花火大会の�
 
 ゲームの仕様は BDD 方式の YAML で `specs/` に残す。仕様の正はこの YAML。
 書き方のルールは [AGENTS.md](./AGENTS.md) を参照。
+群衆の行動や環境の仕様の根拠は [文献ノート](./docs/research/crowd-management.md) にまとめる。
 
 ## 開発
 
