@@ -3,6 +3,7 @@ import { type Cell, distanceBetween, type Grid, xOf, yOf } from "../domain/grid"
 import { Command, Intervention, type Rejection, type Session } from "../domain/session";
 import { CELL_UNITS, type Person } from "../domain/crowd";
 import type { Point } from "./projection";
+import type { Wording } from "./scenery";
 
 export type Tool = Data.TaggedEnum<{
   Fence: {};
@@ -39,11 +40,10 @@ export const click = (session: Session, tool: Tool, cell: Cell): Click => {
   });
 };
 
-const messages: Readonly<Record<Rejection, string>> = {
+const messages: Readonly<Record<Exclude<Rejection, "path-blocked">, string>> = {
   "wrong-phase": "今はその操作はできません",
   "not-placeable": "そこには置けません",
   "limit-reached": "これ以上は置けません",
-  "path-blocked": "駅への道が完全に塞がってしまいます",
   "no-intervention-left": "介入の手数が残っていません",
   "no-guard-there": "そこに警備員はいません",
   "unknown-passage": "その通路はありません",
@@ -51,16 +51,17 @@ const messages: Readonly<Record<Rejection, string>> = {
   "already-paused": "入場はもう止めています",
 };
 
-export const rejectionMessage = (rejection: Rejection): string => messages[rejection];
+export const rejectionMessage = (rejection: Rejection, wording: Wording): string =>
+  rejection === "path-blocked" ? wording.pathBlocked : messages[rejection];
 
-export const headline = (session: Session): { readonly title: string; readonly sub: string } => {
+export const headline = (session: Session, wording: Wording): { readonly title: string; readonly sub: string } => {
   const { name } = session.stage;
   if (session._tag === "Planning") return { title: `${name} 警備計画書`, sub: "開場前" };
   if (session._tag === "Finished") {
     return { title: name, sub: session.outcome._tag === "Accident" ? "事故が発生した" : "全員が無事に帰った" };
   }
   const watching = session.sim.tick < session.stage.dismissalTick;
-  return { title: name, sub: watching ? "打ち上げ中" : "打ち上げ終了、駅への帰宅が始まった" };
+  return { title: name, sub: watching ? wording.showing : wording.dismissed };
 };
 
 const fraction = (value: number): number => value - Math.floor(value);

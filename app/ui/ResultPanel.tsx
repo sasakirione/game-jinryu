@@ -4,9 +4,10 @@ import { verdictOf } from "../view/rail";
 interface Props {
   readonly outcome: Outcome;
   readonly onRetry: () => void;
+  readonly onNext: (() => void) | null;
 }
 
-export function ResultPanel({ outcome, onRetry }: Props) {
+export function ResultPanel({ outcome, onRetry, onNext }: Props) {
   return (
     <section className="result" aria-label="結果">
       <h2>警備実施報告</h2>
@@ -33,6 +34,11 @@ export function ResultPanel({ outcome, onRetry }: Props) {
       <button type="button" onClick={onRetry}>
         もう一度
       </button>
+      {onNext && (
+        <button type="button" onClick={onNext}>
+          次の舞台へ
+        </button>
+      )}
     </section>
   );
 }

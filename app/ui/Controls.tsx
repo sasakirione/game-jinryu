@@ -7,6 +7,8 @@ import { ResultPanel } from "./ResultPanel";
 interface Props {
   readonly screen: Screen;
   readonly dispatch: (action: Action) => void;
+  /** 次の舞台へ進む。進める舞台が無ければ null */
+  readonly onNext: (() => void) | null;
 }
 
 type Of<Tag extends Session["_tag"]> = Extract<Session, { _tag: Tag }>;
@@ -68,22 +70,26 @@ function ToolRow({
 }
 
 /** 開場後の欄。本部の進行表と指令 */
-function Headquarters({ session, tool, message, dispatch }: Props["screen"] & { readonly session: Of<"Running" | "Finished">; readonly dispatch: Props["dispatch"] }) {
-  const { fireworks, present, home, expected } = progressOf(session);
+function Headquarters({ session, tool, message, look, onNext, dispatch }: Props["screen"] & { readonly session: Of<"Running" | "Finished">; readonly dispatch: Props["dispatch"]; readonly onNext: Props["onNext"] }) {
+  const { show, present, home, expected } = progressOf(session);
   return (
     <>
       {/* 地図を隠さず、事故の場所を見返せるように欄の中に出す */}
       {session._tag === "Finished" && (
-        <ResultPanel outcome={session.outcome} onRetry={() => dispatch(Action.Run({ command: Command.Retry() }))} />
+        <ResultPanel
+          outcome={session.outcome}
+          onRetry={() => dispatch(Action.Run({ command: Command.Retry() }))}
+          onNext={onNext}
+        />
       )}
       <h2>本部の進行表</h2>
       <label className="meter">
-        打ち上げ
-        <span>{fireworks < 1 ? `${Math.floor(fireworks * 100)}%` : "終了"}</span>
-        <progress value={fireworks} max={1} />
+        {look.wording.show}
+        <span>{show < 1 ? `${Math.floor(show * 100)}%` : "終了"}</span>
+        <progress value={show} max={1} />
       </label>
       <label className="meter">
-        駅に着いた
+        {look.wording.arrived}
         <span>
           {home} / {expected}人
         </span>
@@ -127,14 +133,14 @@ function Headquarters({ session, tool, message, dispatch }: Props["screen"] & { 
 }
 
 /** 地図の右の欄 */
-export function Controls({ screen, dispatch }: Props) {
+export function Controls({ screen, dispatch, onNext }: Props) {
   const { session } = screen;
   return (
     <aside className="rail">
       {session._tag === "Planning" ? (
         <Legend {...screen} session={session} dispatch={dispatch} />
       ) : (
-        <Headquarters {...screen} session={session} dispatch={dispatch} />
+        <Headquarters {...screen} session={session} dispatch={dispatch} onNext={onNext} />
       )}
     </aside>
   );

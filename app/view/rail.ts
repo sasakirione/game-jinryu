@@ -49,8 +49,8 @@ export const ordersOf = ({ stage, sim }: Running): ReadonlyArray<Order> => [
 ];
 
 export interface Progress {
-  /** 打ち上げの経過。0〜1 */
-  readonly fireworks: number;
+  /** 催しの経過。0〜1 */
+  readonly show: number;
   readonly present: number;
   readonly home: number;
   /** 会場に来る人の総数。帰った人を含む */
@@ -58,7 +58,7 @@ export interface Progress {
 }
 
 export const progressOf = ({ stage, sim }: Opened): Progress => ({
-  fireworks: sim.tick >= stage.dismissalTick ? 1 : sim.tick / stage.dismissalTick,
+  show: sim.tick >= stage.dismissalTick ? 1 : sim.tick / stage.dismissalTick,
   present: sim.people.length,
   home: sim.left,
   expected: sim.left + sim.people.length + pendingOf(stage, sim),

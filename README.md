@@ -1,6 +1,6 @@
 # game-jinryu
 
-React Router + Effect + Cloudflare Workers で作るゲーム。花火大会の群衆をさばく。
+React Router + Effect + Cloudflare Workers で作るゲーム。催しの群衆をさばく。今ある舞台は花火大会。
 
 ## 仕様
 
@@ -24,9 +24,16 @@ pnpm test:mutation:full  # 全件。依存の更新や設定の変更のあと�
 | 場所 | 中身 |
 | --- | --- |
 | `app/domain/` | 純粋なゲームのロジック |
-| `app/stages/` | 舞台の地図と数値。数値はすべて仮値 |
+| `app/stages/` | 舞台ごとの地図、数値、言葉と背景。数値はすべて仮値 |
 | `app/view/` | 射影と画面の状態 (純粋)、Canvas への描画 (`canvas.ts`, `draw*.ts`) |
 | `app/ui/` | React の部品とフック |
+
+## 舞台の足し方
+
+1. `app/stages/<id>.ts` に `Scenario` (ルールの `Stage` と、言葉と背景の `Look`) を書く
+2. `app/stages/index.ts` の `catalog` に、遊ぶ順で足す
+
+`app/stages/catalog.test.ts` が全舞台を検査する。
 
 ## 変異テストの対象外
 

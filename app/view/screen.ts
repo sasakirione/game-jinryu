@@ -1,13 +1,15 @@
 import { Data, Result } from "effect";
 import type { Cell } from "../domain/grid";
 import { apply, Command, type Session, start } from "../domain/session";
-import type { Stage } from "../domain/stage";
 import { click, rejectionMessage, Tool } from "./model";
+import type { Look, Scenario } from "./scenery";
 
 export interface Screen {
   readonly session: Session;
   readonly tool: Tool;
   readonly message: string | null;
+  /** この舞台の言葉と背景 */
+  readonly look: Look;
 }
 
 export type Action = Data.TaggedEnum<{
@@ -17,7 +19,8 @@ export type Action = Data.TaggedEnum<{
 }>;
 export const Action = Data.taggedEnum<Action>();
 
-export const initialScreen = (stage: Stage): Screen => ({
+export const initialScreen = ({ stage, look }: Scenario): Screen => ({
+  look,
   session: start(stage),
   tool: Tool.Fence(),
   message: null,
@@ -33,12 +36,13 @@ const execute = (screen: Screen, command: Command): Screen => {
   const isTick = command._tag === "Tick";
   return Result.match(apply(screen.session, command), {
     onSuccess: (session) => ({
+      ...screen,
       session,
       tool: toolFor(screen.session, session, screen.tool),
       // 時間が進むだけなら理由を残す。フェーズが変わったら消す
       message: isTick && session._tag === screen.session._tag ? screen.message : null,
     }),
-    onFailure: (rejection) => (isTick ? screen : { ...screen, message: rejectionMessage(rejection) }),
+    onFailure: (rejection) => (isTick ? screen : { ...screen, message: rejectionMessage(rejection, screen.look.wording) }),
   });
 };
 

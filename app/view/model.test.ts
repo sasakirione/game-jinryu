@@ -4,6 +4,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
 import { stageOf } from "../domain/fixtures";
 import { apply, Command, Intervention, Outcome, Session, start } from "../domain/session";
+import { look } from "./fixtures";
 import { click, headline, hotspots, personPosition, rejectionMessage, Tool } from "./model";
 
 const int = (minimum: number, maximum: number) =>
@@ -49,7 +50,7 @@ describe("view model: クリック", () => {
 
 describe("view model: 表示", () => {
   it("stage-flow-no-intervention-left: 手数が無いことを言葉で伝える", () => {
-    expect(rejectionMessage("no-intervention-left")).toBe("介入の手数が残っていません");
+    expect(rejectionMessage("no-intervention-left", look.wording)).toBe("介入の手数が残っていません");
   });
 
   it("拒否の理由はどれも別の文になる", () => {
@@ -64,19 +65,19 @@ describe("view model: 表示", () => {
       "already-restricted",
       "already-paused",
     ] as const;
-    const messages = all.map(rejectionMessage);
+    const messages = all.map((r) => rejectionMessage(r, look.wording));
     expect(messages.every((m) => m.length > 0)).toBe(true);
     expect(new Set(messages).size).toBe(all.length);
   });
 
   it("フェーズごとの見出し", () => {
-    expect(headline(planning)).toEqual({ title: "テスト 警備計画書", sub: "開場前" });
-    expect(headline(at(4))).toEqual({ title: "テスト", sub: "打ち上げ中" });
-    expect(headline(at(5))).toEqual({ title: "テスト", sub: "打ち上げ終了、駅への帰宅が始まった" });
+    expect(headline(planning, look.wording)).toEqual({ title: "テスト 警備計画書", sub: "開場前" });
+    expect(headline(at(4), look.wording)).toEqual({ title: "テスト", sub: "演奏中" });
+    expect(headline(at(5), look.wording)).toEqual({ title: "テスト", sub: "終演、港への帰宅が始まった" });
     const finished = (outcome: Outcome) => Session.Finished({ stage, sim: running.sim, used: 0, outcome });
-    expect(headline(finished(Outcome.Accident()))).toEqual({ title: "テスト", sub: "事故が発生した" });
+    expect(headline(finished(Outcome.Accident()), look.wording)).toEqual({ title: "テスト", sub: "事故が発生した" });
     const score = { speed: 1, satisfaction: 2, cost: 3, total: 2 };
-    expect(headline(finished(Outcome.Clear({ score })))).toEqual({ title: "テスト", sub: "全員が無事に帰った" });
+    expect(headline(finished(Outcome.Clear({ score })), look.wording)).toEqual({ title: "テスト", sub: "全員が無事に帰った" });
   });
 
   it.prop("駒は今いるセルと踏み出し先の間にいる", { id: int(0, 5000), progress: int(0, 99) }, ({ id, progress }) => {

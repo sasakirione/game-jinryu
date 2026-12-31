@@ -11,6 +11,8 @@
     "app/view/model.ts",
     "app/view/screen.ts",
     "app/view/rail.ts",
+    "app/view/scenery.ts",
+    "app/view/game.ts",
     "!app/**/*.test.ts",
     "!app/domain/fixtures.ts"
   ],

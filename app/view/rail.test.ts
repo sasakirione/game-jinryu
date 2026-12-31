@@ -66,30 +66,30 @@ describe("rail: 指令の一覧", () => {
 });
 
 describe("rail: 進み具合", () => {
-  it("打ち上げの経過と、駅に着いた人数を出す", () => {
-    expect(progressOf(running)).toEqual({ fireworks: 0, present: 4, home: 0, expected: 10 });
-    expect(progressOf(withSim({ tick: 5, left: 3 }))).toMatchObject({ fireworks: 0.5, home: 3, expected: 13 });
+  it("催しの経過と、駅に着いた人数を出す", () => {
+    expect(progressOf(running)).toEqual({ show: 0, present: 4, home: 0, expected: 10 });
+    expect(progressOf(withSim({ tick: 5, left: 3 }))).toMatchObject({ show: 0.5, home: 3, expected: 13 });
   });
 
   it("stage-flow-pause-entry: 入場を止めたら、これから来る人は数えない", () => {
     expect(progressOf(withSim({ entryPaused: true })).expected).toBe(4);
   });
 
-  it("打ち上げが無い舞台は、最初から打ち上げ終了", () => {
+  it("催しが無い舞台は、最初から催し終了", () => {
     const quiet = stageOf(["v...S"]);
     const opened = Result.getOrThrow(apply(start(quiet), Command.Open())) as typeof running;
-    expect(progressOf(opened).fireworks).toBe(1);
+    expect(progressOf(opened).show).toBe(1);
   });
 
   it.prop(
-    "打ち上げの経過は 0 以上 1 以下で、時間とともに戻らない。帰った人は全体を超えない",
+    "催しの経過は 0 以上 1 以下で、時間とともに戻らない。帰った人は全体を超えない",
     { tick: int(0, 100), later: int(0, 100), left: int(0, 50) },
     ({ tick, later, left }) => {
       const before = progressOf(withSim({ tick, left }));
       const after = progressOf(withSim({ tick: tick + later, left }));
-      expect(before.fireworks).toBeGreaterThanOrEqual(0);
-      expect(after.fireworks).toBeLessThanOrEqual(1);
-      expect(after.fireworks).toBeGreaterThanOrEqual(before.fireworks);
+      expect(before.show).toBeGreaterThanOrEqual(0);
+      expect(after.show).toBeLessThanOrEqual(1);
+      expect(after.show).toBeGreaterThanOrEqual(before.show);
       expect(before.home).toBeLessThanOrEqual(before.expected);
     },
   );

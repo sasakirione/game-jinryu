@@ -3,11 +3,12 @@
 import { describe, expect, it } from "@effect/vitest";
 import { advanceUntil, stageOf } from "../domain/fixtures";
 import { Command, Intervention } from "../domain/session";
+import { scenarioOf } from "./fixtures";
 import { Tool } from "./model";
 import { Action, initialScreen, reduce } from "./screen";
 
 const stage = stageOf(["vv...", "....S"], { interventions: 1 });
-const initial = initialScreen(stage);
+const initial = initialScreen(scenarioOf(stage));
 const run = (...actions: Action[]) => actions.reduce(reduce, initial);
 const command = (c: Command) => Action.Run({ command: c });
 const pause = command(Command.Intervene({ intervention: Intervention.PauseEntry() }));
@@ -29,6 +30,12 @@ describe("screen", () => {
     expect(rejected.message).toBe("そこには置けません");
     expect(reduce(rejected, Action.Click({ cell: 3 })).message).toBeNull();
     expect(reduce(rejected, Action.Select({ tool: Tool.Guard() })).message).toBeNull();
+  });
+
+  it("stage-campaign-different-venues: 拒否の理由は、その舞台の言葉で出る", () => {
+    const walled = initialScreen(scenarioOf(stageOf(["v.S"])));
+    const screen = [Action.Click({ cell: 1 }), command(Command.Open())].reduce(reduce, walled);
+    expect(screen.message).toBe("港への道が完全に塞がってしまいます");
   });
 
   it("stage-flow-no-intervention-left: 手数切れはプレイヤーに伝わる", () => {

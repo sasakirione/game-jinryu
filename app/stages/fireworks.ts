@@ -1,6 +1,7 @@
 import type { Cell } from "../domain/grid";
 import type { Stage } from "../domain/stage";
 import { cellsIn, type Passage, type Rect, type Venue } from "../domain/venue";
+import { type Scenario, Spectacle } from "../view/scenery";
 
 /** 1 セルは見本 (docs/mockups) の座標で 2 四方 */
 export const grid = { width: 50, height: 36 };
@@ -66,5 +67,26 @@ export const fireworks: Stage = {
     capacity: 12,
     orderlyCapacity: 8,
     parTicks: 1200,
+  },
+};
+
+export const fireworksScenario: Scenario = {
+  stage: fireworks,
+  look: {
+    wording: {
+      show: "打ち上げ",
+      showing: "打ち上げ中",
+      dismissed: "打ち上げ終了、駅への帰宅が始まった",
+      arrived: "駅に着いた",
+      pathBlocked: "駅への道が完全に塞がってしまいます",
+    },
+    scenery: {
+      waters: [{ rect: river, label: "川 (打ち上げ場所)", ripples: [1.2, 2.6, 4.4] }],
+      gatherings: [{ rect: viewingArea, label: "観覧エリア" }],
+      // 帰り道は駅 (南) へ向かう
+      towns: [{ rect: block, roads: streets.map(({ name, x, width }) => ({ name, x, width, heading: "south" })) }],
+      gates: [{ rect: station, label: "駅" }],
+      spectacle: Spectacle.Fireworks({ bursts: [12, 25, 37].map((x) => ({ x, y: 2 })) }),
+    },
   },
 };

@@ -1,14 +1,19 @@
 /* 斜め上から見たミニチュア模型 */
 import { xOf, yOf } from "../domain/grid";
+import type { Rect } from "../domain/venue";
 import { box, circle, fill, type G, INK, label, reach, RED, rect } from "./canvas";
 import { hotspots, personPosition } from "./model";
-import { type Camera, depthOf, project } from "./projection";
-import { houses, scenery } from "./scenery";
+import { type Camera, depthOf, type Point, project } from "./projection";
+import { housesOf, Spectacle } from "./scenery";
 import type { Screen } from "./screen";
 
 const PIECES = ["#f4e7cb", "#e2574a", "#5d9fce", "#f2b84b", "#dfa1ad", "#8fbf9a"];
 const WALLS = ["#c9b79a", "#b7a48c", "#d3c4a8", "#a8977f"];
 const ROOFS = ["#4a5a78", "#5b4c4c", "#3f5563", "#6e4a42"];
+const BURSTS = ["#ffd98a", "#ff8f7a", "#9fd4ff"];
+const GROUND = "#77726c";
+
+const corners = ({ x, y, width, height }: Rect) => rect(x, y, x + width, y + height);
 
 const piece = (g: G, camera: Camera, x: number, y: number, color: string, size: number) => {
   const p = project(camera, x, y, 0);
@@ -29,12 +34,12 @@ const piece = (g: G, camera: Camera, x: number, y: number, color: string, size: 
   g.fill();
 };
 
-const drawFireworks = (g: G, camera: Camera, time: number) => {
-  [12, 25, 37].forEach((x, k) => {
+const drawFireworks = (g: G, camera: Camera, bursts: ReadonlyArray<Point>, time: number) => {
+  bursts.forEach(({ x, y }, k) => {
     const q = (time / 1.8 + k / 3) % 1;
-    const p = project(camera, x, 2, 7);
+    const p = project(camera, x, y, 7);
     const radius = camera.scale * 4.5 * Math.sqrt(q);
-    g.strokeStyle = ["#ffd98a", "#ff8f7a", "#9fd4ff"][k] as string;
+    g.strokeStyle = BURSTS[k % BURSTS.length] as string;
     g.globalAlpha = 1 - q * q;
     g.lineWidth = Math.max(1, camera.scale * 0.12);
     for (let i = 0; i < 24; i++) {
@@ -48,18 +53,21 @@ const drawFireworks = (g: G, camera: Camera, time: number) => {
   });
 };
 
-export const drawModel = (g: G, camera: Camera, { session, tool }: Screen, time: number) => {
+export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen, time: number) => {
   if (session._tag === "Planning") return;
   const { sim, stage } = session;
   const { venue, rules } = stage;
-  const { grid, river, block, station, streets, viewingArea } = scenery;
+  const { grid } = venue;
+  const { waters, gatherings, towns, gates, spectacle } = look.scenery;
   fill(g, camera, [[0, grid.height, 0], [grid.width, grid.height, 0], [grid.width, grid.height, -1.5], [0, grid.height, -1.5]], "#7d5a41");
   fill(g, camera, [[0, 0, 0], [0, grid.height, 0], [0, grid.height, -1.5], [0, 0, -1.5]], "#5a4030");
-  fill(g, camera, rect(0, 0, grid.width, grid.height), "#77726c");
-  fill(g, camera, rect(0, 0, river.width, river.height), "#28506b");
-  fill(g, camera, rect(viewingArea.x, viewingArea.y, viewingArea.x + viewingArea.width, viewingArea.y + viewingArea.height), "#56705a");
-  fill(g, camera, rect(0, block.y, grid.width, block.y + block.height), "#58606a");
-  streets.forEach((s) => fill(g, camera, rect(s.x, block.y, s.x + s.width, block.y + block.height), "#77726c"));
+  fill(g, camera, rect(0, 0, grid.width, grid.height), GROUND);
+  waters.forEach((area) => fill(g, camera, corners(area.rect), "#28506b"));
+  gatherings.forEach((area) => fill(g, camera, corners(area.rect), "#56705a"));
+  towns.forEach(({ rect: town, roads }) => {
+    fill(g, camera, corners(town), "#58606a");
+    roads.forEach((road) => fill(g, camera, corners({ ...town, x: road.x, width: road.width }), GROUND));
+  });
   venue.passages
     .filter((p) => sim.restricted.has(p.id))
     .forEach((p) =>
@@ -78,7 +86,7 @@ export const drawModel = (g: G, camera: Camera, { session, tool }: Screen, time:
 
   const at = (x: number, y: number, draw: () => void) => ({ depth: depthOf(camera, x, y), draw });
   const solids = [
-    ...houses.map((h) =>
+    ...towns.flatMap(housesOf).map((h) =>
       at((h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2, () =>
         box(g, camera, h.x0, h.y0, h.x1, h.y1, h.height, WALLS[h.tone] as string, ROOFS[h.tone] as string),
       ),
@@ -109,10 +117,17 @@ export const drawModel = (g: G, camera: Camera, { session, tool }: Screen, time:
   ];
   solids.sort((a, b) => a.depth - b.depth).forEach((s) => s.draw());
   // 改札は北側なので、駅舎は人より後ろ (南) に低く置く
-  box(g, camera, station.x, station.y, station.x + station.width, station.y + station.height, 0.6, "#cbbd9f", "#41658a");
-  label(g, camera, "駅", station.x + station.width / 2, station.y + 1.5, 1.4, "#fff", INK);
+  gates.forEach(({ rect: gate, label: text }) => {
+    box(g, camera, gate.x, gate.y, gate.x + gate.width, gate.y + gate.height, 0.6, "#cbbd9f", "#41658a");
+    label(g, camera, text, gate.x + gate.width / 2, gate.y + gate.height / 2, 1.4, "#fff", INK);
+  });
 
-  if (session._tag === "Running" && sim.tick < stage.dismissalTick) drawFireworks(g, camera, time);
+  if (session._tag === "Running" && sim.tick < stage.dismissalTick) {
+    Spectacle.$match(spectacle, {
+      None: () => {},
+      Fireworks: ({ bursts }) => drawFireworks(g, camera, bursts, time),
+    });
+  }
 
   // 事故の予兆は建物の陰でも見えるよう最前面に置く
   hotspots(venue.grid, sim.risk, rules.hazard.alarmRisk).forEach(({ cell, level }) => {

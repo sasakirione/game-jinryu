@@ -5,10 +5,11 @@ import { isUnlocked, newCampaign } from "../domain/campaign";
 import { start } from "../domain/session";
 import { fireworks } from "./fireworks";
 import { guarded, playOut } from "./fireworks.playout";
-import { stages } from "./index";
+import { catalog } from "./index";
 
 describe("花火大会", () => {
   it("stage-campaign-first-is-fireworks: 最初から遊べるのは花火大会", () => {
+    const stages = catalog.map(({ stage }) => stage);
     const campaign = newCampaign(stages.map((s) => s.id));
     expect(stages.filter((s) => isUnlocked(campaign, s.id)).map((s) => s.name)).toEqual(["花火大会"]);
   });
