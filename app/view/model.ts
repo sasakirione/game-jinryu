@@ -95,6 +95,7 @@ export const hotspots = (grid: Grid, risk: ReadonlyMap<Cell, number>, alarmRisk:
       (found, [cell, chance]) =>
         found.some((h) => distanceBetween(grid, h.cell, cell) <= MERGE_DISTANCE)
           ? found
-          : [...found, { cell, level: Math.min(1, chance / alarmRisk) }],
+          : // biome-ignore lint/performance/noAccumulatingSpread: 上位の数件しか残らないので、不変のまま畳み込む
+            [...found, { cell, level: Math.min(1, chance / alarmRisk) }],
       [],
     );

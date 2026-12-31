@@ -67,7 +67,11 @@ function ToolRow({
       <small>残り {limit - placed}</small>
       <span className="tally" aria-hidden="true">
         {Array.from({ length: limit }, (_, i) => (
-          <i key={i} className={i < placed ? "used" : undefined} />
+          <i
+            // biome-ignore lint/suspicious/noArrayIndexKey: 個数が固定の目盛りで、並び順がそのまま識別子
+            key={i}
+            className={i < placed ? "used" : undefined}
+          />
         ))}
       </span>
     </button>
@@ -120,7 +124,11 @@ function Headquarters({
             指令
             <span role="img" aria-label={`残り ${handsOf(session).filter(Boolean).length}`}>
               {handsOf(session).map((ready, i) => (
-                <i key={i} className={ready ? "ready" : undefined} />
+                <i
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 個数が固定の目盛りで、並び順がそのまま識別子
+                  key={i}
+                  className={ready ? "ready" : undefined}
+                />
               ))}
             </span>
           </h2>

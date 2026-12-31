@@ -24,6 +24,7 @@ const townOf = (c: {
   const roads = c.parts.reduce<ReadonlyArray<Town["roads"][number]>>((found, { gap, road }, i) => {
     const last = found.at(-1);
     const from = last ? last.x + last.width : c.x;
+    // biome-ignore lint/performance/noAccumulatingSpread: 通りは 4 本までの生成器
     return [...found, { name: `${i}`, x: from + gap, width: road, heading: "south" }];
   }, []);
   const last = roads.at(-1);

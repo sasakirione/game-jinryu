@@ -287,6 +287,7 @@ button:focus-visible {
   line-height: 1;
   margin: 16px auto;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: 上の詳しいセレクタとは上書きの関係にない */
 .verdict {
   display: grid;
   place-items: center;
@@ -334,6 +335,7 @@ button:focus-visible {
   font-size: 20px;
   border-bottom: 2px solid var(--ink);
 }
+/* biome-ignore lint/style/noDescendingSpecificity: 上の詳しいセレクタとは上書きの関係にない */
 .result button {
   display: block;
   width: 100%;
