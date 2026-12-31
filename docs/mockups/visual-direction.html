@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>見た目の見本: 花火大会</title>
+<style>
+  :root { --ink: #26364f; --paper: #eee8d8; --red: #c5352c; --night: #171d2e; --lamp: #ffd08a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { background: var(--paper); color: var(--ink); transition: background .9s, color .9s;
+         font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
+  body.run { background: var(--night); color: #f3ead8; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  header { position: fixed; top: 20px; left: 24px; pointer-events: none; }
+  h1 { margin: 0; font-size: 24px; font-weight: 600; }
+  header p { margin: 4px 0 0; font-size: 15px; }
+  footer { position: fixed; left: 24px; right: 24px; bottom: 20px; display: flex; gap: 20px;
+           align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  #note { margin: 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+  button { font: 600 18px/1 "Hiragino Mincho ProN", "Yu Mincho", serif; padding: 14px 28px; cursor: pointer;
+           color: #fff; background: var(--red); border: 2px solid var(--red); border-radius: 4px; }
+  body.run button { background: transparent; color: var(--lamp); border-color: var(--lamp); }
+  button:hover { filter: brightness(1.12); }
+  button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<canvas id="view" role="img" aria-label="花火大会の会場。計画中は紙の図面、開場後は立体模型として表示される"></canvas>
+<header><h1 id="title"></h1><p id="sub"></p></header>
+<footer><p id="note"></p><button id="go" type="button"></button></footer>
+<script>
+// 見た目を確かめるための見本。ゲーム本体の実装ではない。
+// 確認用: ?run=秒数 で、開場からその秒数だけ進めた状態から始まる。
+"use strict";
+
+// ---- 会場 (x: 東西 0-100, y: 南北 0-72, 南が手前) ----
+const W = 100, H = 72;
+const STREETS = [
+  { name: "西通り", x0: 19, x1: 25, share: 0.2 },
+  { name: "中央通り", x0: 46, x1: 54, share: 0.6 },
+  { name: "東通り", x0: 76, x1: 82, share: 0.2 },
+];
+const BLOCK = { y0: 39, y1: 58 };
+const STATION = { x0: 36, x1: 64, y0: 66, y1: 71.5, h: 5 };
+const FENCES = [[[36, 35.5], [44.5, 35.5]], [[55.5, 35.5], [64, 35.5]]];
+const GUARDS = [[44, 37.4], [56, 37.4], [17.5, 37.4], [83.5, 37.4], [45, 60], [55, 60]];
+const PEOPLE = 1300, FIREWORKS_SEC = 6, GATE_PER_SEC = 45, CELL = 2, DANGER = 13;
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const random = seed => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+const HOUSES = (() => {
+  const r = random(7), walls = ["#c9b79a", "#b7a48c", "#d3c4a8", "#a8977f"], roofs = ["#4a5a78", "#5b4c4c", "#3f5563", "#6e4a42"];
+  const spans = [[2, 18], [26, 45], [55, 75], [83, 98]];
+  return spans.flatMap(([a, b]) => {
+    const n = Math.round((b - a) / 7), w = (b - a) / n;
+    return Array.from({ length: n * 3 }, (_, i) => {
+      const x = a + (i % n) * w, y = BLOCK.y0 + 0.8 + Math.floor(i / n) * 6;
+      return { x0: x + 0.4, x1: x + w - 0.4, y0: y, y1: y + 5.2, h: 2 + r() * 1.6,
+               wall: walls[Math.floor(r() * 4)], roof: roofs[Math.floor(r() * 4)] };
+    });
+  });
+})();
+const STALLS = Array.from({ length: 12 }, (_, i) => {
+  const x = 8 + i * 7.3;
+  return { x0: x, x1: x + 3, y0: 13, y1: 15, h: 1.7, color: ["#d9483b", "#f0e2c0", "#3f78a8"][i % 3] };
+});
+const LANTERNS = [45.6, 54.4].flatMap(x => [40, 44, 48, 52, 56].map(y => [x, y]));
+
+// ---- 群衆 (固定刻み・固定シードなので毎回同じ動きになる) ----
+const newCrowd = () => {
+  const r = random(20261231);
+  return { time: 0, gate: 0, out: 0, people: Array.from({ length: PEOPLE }, () => {
+    const x = 5 + r() * 90, y = 16.5 + r() * 15, pick = r();
+    const s = pick < 0.2 ? 0 : pick < 0.8 ? 1 : 2, st = STREETS[s];
+    return { x, y, s, lane: lerp(st.x0 + 0.7, st.x1 - 0.7, r()), exit: lerp(40, 60, r()),
+             leg: 0, delay: r() * 5, speed: 5.5 + r() * 2.5, color: Math.floor(r() * 6) };
+  }) };
+};
+const cellOf = (x, y) => Math.floor(y / CELL) * 64 + Math.floor(x / CELL);
+const densityOf = people => {
+  const d = new Uint16Array(64 * 40);
+  for (const p of people) d[cellOf(p.x, p.y)]++;
+  return d;
+};
+// 柵の北側で通りの正面まで寄ってから、柵の切れ目を抜けて南へ向かう
+const targetOf = p => [[p.lane, 34.2], [p.lane, 37.8], [p.lane, 59], [p.exit, 62.6]][p.leg];
+const crossesFence = (x, y0, y1) => FENCES.some(([a, b]) => x > a[0] - .3 && x < b[0] + .3 && (y0 < a[1]) !== (y1 < a[1]));
+const step = (c, dt) => {
+  const d = densityOf(c.people), at = (x, y) => d[cellOf(clamp(x, 0, W - 0.1), clamp(y, 0, H - 0.1))];
+  let gate = Math.min(4, c.gate + GATE_PER_SEC * dt), out = c.out;
+  const people = c.people.flatMap(p => {
+    if (c.time < FIREWORKS_SEC + p.delay) return [p];
+    const [tx, ty] = targetOf(p), dx = tx - p.x, dy = ty - p.y, len = Math.hypot(dx, dy);
+    if (len < 0.8) {
+      if (p.leg < 3) return [{ ...p, leg: p.leg + 1 }];
+      if (gate >= 1) { gate--; out++; return []; }
+      return [p];
+    }
+    const ahead = at(p.x + dx / len * 1.6, p.y + dy / len * 1.6);
+    const v = p.speed * Math.max(0.08, 1 - ahead / 17);
+    const px = (at(p.x - CELL, p.y) - at(p.x + CELL, p.y)) * 0.09, py = (at(p.x, p.y - CELL) - at(p.x, p.y + CELL)) * 0.05;
+    const nx = p.x + (dx / len * v + px) * dt, wy = p.y + (dy / len * v + py) * dt;
+    const ny = crossesFence(nx, p.y, wy) ? p.y : wy;
+    const inStreet = ny > BLOCK.y0 - 0.6 && ny < BLOCK.y1 + 0.4, st = STREETS[p.s];
+    return [{ ...p, x: inStreet ? clamp(nx, st.x0 + 0.4, st.x1 - 0.4) : clamp(nx, 1, W - 1), y: clamp(ny, 15.5, 63) }];
+  });
+  return { time: c.time + dt, gate, out, people };
+};
+// 混んだ場所を拾い、近いものは 1 つにまとめる
+const hotspots = people => {
+  const d = densityOf(people);
+  return [...d.keys()].filter(i => d[i] >= DANGER).sort((a, b) => d[b] - d[a])
+    .map(i => [(i % 64 + 0.5) * CELL, (Math.floor(i / 64) + 0.5) * CELL])
+    .reduce((acc, p) => acc.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 9) ? acc : [...acc, p], []).slice(0, 4);
+};
+
+// ---- 射影: t=0 は真上からの図面、t=1 は斜め上からの模型 ----
+const camera = (t, vw, vh) => {
+  const a = -0.5 * t, ca = Math.cos(a), sa = Math.sin(a), ky = lerp(1, 0.62, t), kz = 0.8 * t;
+  const raw = (x, y, z) => { const u = x - W / 2, v = y - H / 2; return [u * ca - v * sa, (u * sa + v * ca) * ky - z * kz]; };
+  const cs = [[0, 0], [W, 0], [W, H], [0, H]].map(([x, y]) => raw(x, y, 0));
+  const xs = cs.map(c => c[0]), ys = cs.map(c => c[1]);
+  const top = 84, bottom = 92;
+  const s = Math.min((vw - 48) / (Math.max(...xs) - Math.min(...xs)), (vh - top - bottom) / (Math.max(...ys) - Math.min(...ys) + 4 * t));
+  const ox = vw / 2 - s * (Math.max(...xs) + Math.min(...xs)) / 2;
+  const oy = top + (vh - top - bottom) / 2 - s * (Math.max(...ys) + Math.min(...ys)) / 2;
+  return { s, t, ky, kz, sa, ca, depth: (x, y) => x * sa + y * ca,
+           at: (x, y, z = 0) => { const [X, Y] = raw(x, y, z); return [ox + X * s, oy + Y * s]; } };
+};
+
+// ---- 描画の部品 ----
+const cv = document.getElementById("view"), g = cv.getContext("2d");
+const trace = (cam, pts, close = true) => {
+  g.beginPath();
+  pts.forEach((p, i) => { const [x, y] = cam.at(...p); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  if (close) g.closePath();
+};
+const poly = (cam, pts, fill) => { trace(cam, pts); g.fillStyle = fill; g.fill(); g.strokeStyle = fill; g.lineWidth = 0.6; g.stroke(); };
+const rect = (x0, y0, x1, y1, z = 0) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
+const shade = (hex, k) => `rgb(${[1, 3, 5].map(i => Math.round(clamp(parseInt(hex.slice(i, i + 2), 16) * k, 0, 255))).join()})`;
+const walls = (cam, b, color, z0 = 0) => {
+  poly(cam, [[b.x0, b.y0, z0], [b.x0, b.y1, z0], [b.x0, b.y1, b.h], [b.x0, b.y0, b.h]], shade(color, 0.62));
+  poly(cam, [[b.x0, b.y1, z0], [b.x1, b.y1, z0], [b.x1, b.y1, b.h], [b.x0, b.y1, b.h]], shade(color, 0.86));
+};
+const house = (cam, b) => {
+  const m = (b.y0 + b.y1) / 2, top = b.h + 1.7, e = 0.3;
+  poly(cam, [[b.x0 - e, b.y0 - e, b.h], [b.x1 + e, b.y0 - e, b.h], [b.x1 + e, m, top], [b.x0 - e, m, top]], shade(b.roof, 0.7));
+  walls(cam, b, b.wall);
+  poly(cam, [[b.x0, b.y0, b.h], [b.x0, b.y1, b.h], [b.x0, m, top]], shade(b.wall, 0.62));
+  const n = 3, w = (b.x1 - b.x0) / n;
+  for (let i = 0; i < n; i++) poly(cam, [[b.x0 + w * (i + .3), b.y1, .8], [b.x0 + w * (i + .7), b.y1, .8], [b.x0 + w * (i + .7), b.y1, 1.7], [b.x0 + w * (i + .3), b.y1, 1.7]], "#ffcf82");
+  poly(cam, [[b.x0 - e, b.y1 + e, b.h - .15], [b.x1 + e, b.y1 + e, b.h - .15], [b.x1 + e, m, top], [b.x0 - e, m, top]], shade(b.roof, 1.15));
+};
+const station = cam => {
+  const b = STATION;
+  // 改札は北側なので、屋根を浮かせて人の流れを隠さない
+  walls(cam, { ...b, h: 3 }, "#cbbd9f");
+  poly(cam, rect(b.x0 - 1, b.y0 - .6, b.x1 + 1, b.y1 + .6, 3), "#41658a");
+  const [x, y] = cam.at(50, b.y1, 1.6);
+  g.fillStyle = "#26364f"; g.font = `600 ${cam.s * 1.9}px "Hiragino Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  g.save(); g.translate(x, y); g.transform(cam.ca, cam.sa * cam.ky, 0, 1, 0, 0); g.fillText("駅", 0, 0); g.restore();
+};
+const PIECES = ["#f4e7cb", "#e2574a", "#5d9fce", "#f2b84b", "#dfa1ad", "#8fbf9a"];
+const piece = (cam, x, y, color, k = 1) => {
+  const [X, Y] = cam.at(x, y), u = cam.s * k, h = 1.25 * u;
+  g.fillStyle = "rgba(10,14,26,.4)"; g.beginPath(); g.ellipse(X + .15 * u, Y, .5 * u, .27 * u, 0, 0, 7); g.fill();
+  g.fillStyle = color; g.beginPath(); g.moveTo(X - .42 * u, Y); g.quadraticCurveTo(X, Y + .26 * u, X + .42 * u, Y);
+  g.lineTo(X + .16 * u, Y - h * .8); g.lineTo(X - .16 * u, Y - h * .8); g.fill();
+  g.beginPath(); g.arc(X, Y - h, .31 * u, 0, 7); g.fill();
+};
+const glow = (x, y, r, color, a) => {
+  const f = g.createRadialGradient(x, y, 0, x, y, r);
+  f.addColorStop(0, color); f.addColorStop(1, color + "00");
+  g.globalAlpha = a; g.fillStyle = f; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1;
+};
+
+// ---- 模型 ----
+const drawModel = (cam, crowd, calm) => {
+  const { time, people } = crowd;
+  poly(cam, [[0, 0, 0], [0, H, 0], [0, H, -3], [0, 0, -3]], "#5a4030");
+  poly(cam, [[0, H, 0], [W, H, 0], [W, H, -3], [0, H, -3]], "#7d5a41");
+  poly(cam, rect(0, 0, W, H), "#6d6a68");
+  poly(cam, rect(0, 0, W, 11), "#28506b");
+  poly(cam, rect(0, 11, W, 33), "#56705a");
+  poly(cam, rect(0, 33, W, BLOCK.y0), "#77726c");
+  [[0, 19], [25, 46], [54, 76], [82, 100]].forEach(([a, b]) => poly(cam, rect(a, BLOCK.y0, b, BLOCK.y1), "#58606a"));
+
+  const solids = [
+    ...HOUSES.map(b => ({ d: cam.depth((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2), draw: () => house(cam, b) })),
+    ...STALLS.map(b => ({ d: cam.depth(b.x0 + 1.5, 14), draw: () => { walls(cam, b, "#d8c39a"); poly(cam, rect(b.x0 - .3, b.y0 - .3, b.x1 + .3, b.y1 + .5, b.h), b.color); } })),
+    { d: Infinity, draw: () => station(cam) }, // 駅より手前に人は来ない
+    ...FENCES.flatMap(([a, b]) => Array.from({ length: 5 }, (_, i) => {
+      const x0 = lerp(a[0], b[0], i / 5), x1 = lerp(a[0], b[0], (i + 1) / 5), y = a[1];
+      return { d: cam.depth((x0 + x1) / 2, y), draw: () => {
+        poly(cam, [[x0, y, .5], [x1, y, .5], [x1, y, 1.2], [x0, y, 1.2]], i % 2 ? "#fff3e0" : "#dc4438");
+        poly(cam, [[x0, y, 0], [x0 + .2, y, 0], [x0 + .2, y, 1.2], [x0, y, 1.2]], "#e8dcc8");
+      } };
+    })),
+    ...GUARDS.map(([x, y]) => ({ d: cam.depth(x, y), draw: () => {
+      piece(cam, x, y, "#e9ff5a", 1.55);
+      const [X, Y] = cam.at(x + .9, y, 1.7); g.strokeStyle = "#ff5a3c"; g.lineWidth = cam.s * .28; g.lineCap = "round";
+      g.beginPath(); g.moveTo(X, Y); g.lineTo(X + cam.s * .5, Y - cam.s * 1.1); g.stroke();
+    } })),
+    ...LANTERNS.map(([x, y]) => ({ d: cam.depth(x, y), draw: () => {
+      const [X, Y] = cam.at(x, y), [, T] = cam.at(x, y, 3.2);
+      g.strokeStyle = "#3b3330"; g.lineWidth = cam.s * .15; g.beginPath(); g.moveTo(X, Y); g.lineTo(X, T); g.stroke();
+      g.fillStyle = "#ff9d4d"; g.beginPath(); g.ellipse(X, T, cam.s * .4, cam.s * .55, 0, 0, 7); g.fill();
+      glow(X, T, cam.s * 3.4, "#ffb35c", .4);
+    } })),
+    ...people.map(p => ({ d: cam.depth(p.x, p.y), draw: () => piece(cam, p.x, p.y, PIECES[p.color]) })),
+  ];
+  solids.sort((a, b) => a.d - b.d).forEach(o => o.draw());
+
+  if (time < FIREWORKS_SEC) [[24, 0], [50, 1.1], [73, 2.2], [36, 3.2], [62, 4.2]].forEach(([x, t0], k) => {
+    const q = calm ? 0.55 : (time - t0) / 1.8;
+    if (q < 0 || q > 1) return;
+    const [X, Y] = cam.at(x, 5, 13), R = cam.s * 9 * Math.sqrt(q), c = ["#ffd98a", "#ff8f7a", "#9fd4ff"][k % 3];
+    glow(X, Y, R * 1.6 + 1, c, .3 * (1 - q));
+    g.strokeStyle = c; g.globalAlpha = calm ? .9 : 1 - q * q; g.lineWidth = cam.s * .2;
+    for (let i = 0; i < 28; i++) {
+      const a = i / 28 * Math.PI * 2, in_ = i % 2 ? .55 : .75, sag = q * q * cam.s * 1.6;
+      g.beginPath(); g.moveTo(X + Math.cos(a) * R * in_, Y + Math.sin(a) * R * in_ + sag * .6);
+      g.lineTo(X + Math.cos(a) * R, Y + Math.sin(a) * R + sag); g.stroke();
+    }
+    g.globalAlpha = 1;
+  });
+
+  // 警告は建物の陰でも見えるよう最前面に置き、色・輪郭・文字で伝える
+  hotspots(people).forEach(([x, y]) => {
+    const pulse = calm ? .5 : (Math.sin(time * 6) + 1) / 2, r = cam.s * (4 + pulse * .8);
+    const [X, Y] = cam.at(x, y), [, T] = cam.at(x, y, 9);
+    g.beginPath(); g.ellipse(X, Y, r, r * cam.ky, 0, 0, 7); g.fillStyle = "rgba(255,70,45,.22)"; g.fill();
+    g.setLineDash([cam.s, cam.s * .5]); g.strokeStyle = "#ff6a4d"; g.lineWidth = cam.s * .35; g.stroke(); g.setLineDash([]);
+    const u = Math.max(13, cam.s * 1.7);
+    g.strokeStyle = "#ff6a4d"; g.lineWidth = 2; g.beginPath(); g.moveTo(X, Y); g.lineTo(X, T); g.stroke();
+    g.fillStyle = "#c5352c"; g.fillRect(X - u * 1.5, T - u * .85, u * 3, u * 1.7);
+    g.fillStyle = "#fff"; g.font = `700 ${u}px "Hiragino Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("混雑", X, T);
+  });
+};
+
+// ---- 図面 ----
+const drawPlan = cam => {
+  const INK = "#26364f", RED = "#c5352c", s = cam.s;
+  const line = (pts, color, w, close) => { trace(cam, pts, close); g.strokeStyle = color; g.lineWidth = w; g.stroke(); };
+  const text = (str, x, y, size, color = INK) => {
+    const [X, Y] = cam.at(x, y);
+    g.font = `600 ${Math.max(11, size * s)}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+    g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 5; g.lineJoin = "round";
+    g.strokeStyle = "#f6f1e4"; g.strokeText(str, X, Y); g.fillStyle = color; g.fillText(str, X, Y);
+  };
+  poly(cam, rect(0, 0, W, H), "#f6f1e4");
+  for (let i = 5; i < W; i += 5) line([[i, 0], [i, H]], "rgba(70,110,140,.13)", 1, false);
+  for (let i = 5; i < H; i += 5) line([[0, i], [W, i]], "rgba(70,110,140,.13)", 1, false);
+  for (let k = 0; k < 4; k++) line(Array.from({ length: 101 }, (_, i) => [i, 2 + k * 2.4 + Math.sin(i * .5 + k) * .35]), "rgba(50,100,140,.45)", 1.2, false);
+  line([[0, 11], [W, 11]], INK, 2, false); line([[0, 33], [W, 33]], INK, 1.2, false);
+  STALLS.forEach(b => line(rect(b.x0, b.y0, b.x1, b.y1), INK, 1));
+  HOUSES.forEach(b => {
+    line(rect(b.x0, b.y0, b.x1, b.y1), INK, 1.4);
+    g.save(); trace(cam, rect(b.x0, b.y0, b.x1, b.y1)); g.clip();
+    for (let k = b.x0 - 6; k < b.x1; k += 1.3) line([[k, b.y1], [k + 5.2, b.y0]], "rgba(38,54,79,.28)", .8, false);
+    g.restore();
+  });
+  line(rect(STATION.x0, STATION.y0, STATION.x1, STATION.y1), INK, 2.5);
+  line(rect(0, 0, W, H), INK, 2.5);
+
+  STREETS.forEach(st => {
+    const x = (st.x0 + st.x1) / 2, w = 1 + st.share * 3;
+    g.setLineDash([s * 1.2, s * .7]); line([[x, 41], [x, 57]], "#3b6f96", w * 1.3, false); g.setLineDash([]);
+    line([[x - 1.2, 55.4], [x, 57.2], [x + 1.2, 55.4]], "#3b6f96", w * 1.3, false);
+  });
+  // 赤ペンの柵
+  FENCES.forEach(([a, b]) => [0, .7].forEach(o => line(Array.from({ length: 13 }, (_, i) => [lerp(a[0], b[0], i / 12), a[1] + o + Math.sin(i * 2.1 + o * 5) * .1]), RED, 2.2, false)));
+  // 判子の警備員
+  GUARDS.forEach(([x, y], i) => {
+    const [X, Y] = cam.at(x, y), r = Math.max(9, s * 1.45);
+    g.save(); g.translate(X, Y); g.rotate(Math.sin(i * 3) * .16);
+    g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = "#f6f1e4"; g.fill(); g.strokeStyle = RED; g.lineWidth = 2; g.stroke();
+    g.fillStyle = RED; g.font = `700 ${r * 1.15}px "Hiragino Mincho ProN", serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("警", 0, 0);
+    g.restore();
+  });
+  text("川 (打ち上げ場所)", 50, 6, 2);
+  text("観覧エリア", 50, 24, 2.6);
+  text("駅", 50, 68.8, 2.8);
+  STREETS.forEach(st => text(st.name, (st.x0 + st.x1) / 2, 48.5, 1.7));
+  text("柵", 40, 33.6, 1.7, RED);
+};
+
+// ---- 進行 ----
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const DT = 1 / 30, el = id => document.getElementById(id);
+const skip = Number(new URLSearchParams(location.search).get("run"));
+let running = skip > 0, t = running ? 1 : 0, crowd = newCrowd(), last = performance.now(), rest = 0;
+for (let i = 0; i < Math.min(skip, 120) * 30; i++) crowd = step(crowd, DT);
+
+const setText = (id, s) => { if (el(id).textContent !== s) el(id).textContent = s; };
+const labels = () => {
+  document.body.classList.toggle("run", running);
+  setText("title", running ? "花火大会" : "花火大会 警備計画書");
+  setText("sub", !running ? "開場前" : crowd.time < FIREWORKS_SEC ? "打ち上げ中" : crowd.people.length ? "打ち上げ終了、駅への帰宅が始まった" : "全員が駅に着いた");
+  setText("note", running ? `会場に残っている人 ${crowd.people.length}人` : "赤い二重線は柵、判子は警備員、破線は帰り道の流れ");
+  setText("go", running ? "計画に戻る" : "開場する");
+};
+el("go").addEventListener("click", () => { running = !running; if (running) { crowd = newCrowd(); rest = 0; } labels(); });
+
+const frame = now => {
+  const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now;
+  t = calm ? (running ? 1 : 0) : clamp(t + (running ? dt : -dt) / 1.6, 0, 1);
+  if (running && t === 1) for (rest += dt; rest >= DT; rest -= DT) crowd = step(crowd, DT);
+  const dpr = Math.min(2, devicePixelRatio || 1), vw = innerWidth, vh = innerHeight;
+  if (cv.width !== Math.round(vw * dpr) || cv.height !== Math.round(vh * dpr)) { cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, vw, vh);
+  const cam = camera(smooth(0, 1, t), vw, vh);
+  if (t > 0) drawModel(cam, crowd, calm);
+  const paper = 1 - smooth(.15, .7, t);
+  if (paper > 0) { g.globalAlpha = paper; drawPlan(cam); g.globalAlpha = 1; }
+  labels();
+  requestAnimationFrame(frame);
+};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
