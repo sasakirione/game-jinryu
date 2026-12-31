@@ -3,16 +3,70 @@ feature:
   name: ステージの成否と採点
   description: 安全を守ることをクリアの条件とし、そのうえで効率を採点する
 scenarios:
+  # 根拠: AKASHI (将棋倒しは 5 人/㎡ 程度から、群衆なだれは 10 人/㎡ 以上)。1 セル = 約 1 ㎡ は [仮定]
   - id: stage-result-accident
-    name: 危険な密度が続くと事故になり失敗する
+    name: 密度が基準以上の場所では確率で事故になり失敗する
     status: agreed
     given:
       - 実行フェーズである
-      - 会場のある場所が危険な密度になっている
-    when: 危険な密度のまま一定時間が過ぎる
+      - 会場のある場所の密度が基準以上である
+    when: 時間が進む
     then:
-      - 事故が起きる
-      - ステージは失敗で終わる
+      - ある確率で事故が起きる
+      - 事故が起きるとステージは失敗で終わる
+  - id: stage-result-accident-below-onset
+    name: 基準より空いていれば事故は起きない
+    status: agreed
+    given:
+      - 会場のどの場所も基準の密度より空いている
+    when: 時間が進む
+    then:
+      - 事故は起きない
+  - id: stage-result-risk-density
+    name: 混んでいるほど事故が起きやすい
+    status: agreed
+    given:
+      - 密度が基準以上の場所がある
+    when: その場所の人数が増える
+    then:
+      - 事故の確率は下がらない
+      - 群衆なだれの密度を超えると確率は急に上がる
+  - id: stage-result-risk-duration
+    name: 混雑が長く続くほど事故が起きやすい
+    status: agreed
+    given:
+      - 密度が基準以上の場所がある
+    when: 混雑が続く
+    then:
+      - 事故の確率は時間とともに上がり、やがて頭打ちになる
+  # 根拠: HELBING07, AKASHI
+  - id: stage-result-risk-pressure
+    name: 流れがぶつかったり乱れたりすると事故が起きやすい
+    status: agreed
+    given:
+      - 同じ混み方の場所が 2 つある
+      - 片方は全員が同じように動き、もう片方は向きや進み方がばらばらである
+    when: 時間が進む
+    then:
+      - ばらばらな場所のほうが事故の確率が高い
+  # 根拠: AKASHI
+  - id: stage-result-risk-surrounding
+    name: 周りも詰まっていると事故が起きやすい
+    status: agreed
+    given:
+      - 密度が基準以上の場所がある
+    when: 隣の場所も基準以上に詰まる
+    then:
+      - 事故の確率が上がる
+  # [仮定] 整理の効果
+  - id: stage-result-risk-guard
+    name: 警備員の近くは事故が起きにくい
+    status: agreed
+    given:
+      - 密度が基準以上の場所がある
+    when: 警備員の届く範囲になる
+    then:
+      - 事故の確率が下がる
   - id: stage-result-recover-from-danger
     name: 事故になる前に密度を下げれば続けられる
     status: agreed
@@ -34,7 +88,8 @@ scenarios:
       - ステージはクリアで終わる
       - さばいた速さ、来場者の満足度、費用をもとにした評価が表示される
 open_questions:
-  - 危険な密度の基準と、事故になるまでの時間はどのくらいか
+  - 事故の確率の係数はどのくらいか (今は仮値)
+  - 傾斜、階段、天候、明るさを確率にどう反映するか (要素の実装後)
   - 終了条件は全員の退場か、制限時間か
   - 速さ、満足度、費用の配点はどうするか
   - 来場者の満足度は何で上下するか

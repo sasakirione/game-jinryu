@@ -1,12 +1,10 @@
 import type { Cell } from "./grid";
+import type { Hazard } from "./hazard";
 import type { Venue } from "./venue";
 
 /** 数値はどれも仮値。specs/ の open_questions が決まったら見直す */
 export interface Rules {
-  /** 1 セルにこの人数以上いると危険 */
-  readonly dangerDensity: number;
-  /** 危険な密度がこの刻数続くと事故 */
-  readonly accidentTicks: number;
+  readonly hazard: Hazard;
   /** 観覧中にこれより混んだら空いた隣へ移る */
   readonly comfortDensity: number;
   /** この人数で歩みが最も遅くなる */
@@ -26,6 +24,8 @@ export interface Rules {
 export interface Stage {
   readonly id: string;
   readonly name: string;
+  /** 事故の抽選の種。同じ舞台で同じ操作なら同じ結果になる */
+  readonly seed: number;
   readonly venue: Venue;
   /** 開場時点で花火を見ている人数 */
   readonly audience: number;

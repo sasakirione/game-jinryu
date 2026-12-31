@@ -109,6 +109,12 @@ describe("view model: 表示", () => {
     expect(half.y - from.y).toBeCloseTo(0.5, 9);
   });
 
+  it("弱すぎる危険は知らせない。最大の 1 割からは知らせる", () => {
+    const grid = { width: 10, height: 6 };
+    expect(hotspots(grid, new Map([[0, 0.9]]), 10)).toEqual([]);
+    expect(hotspots(grid, new Map([[0, 1]]), 10)).toEqual([{ cell: 0, level: 0.1 }]);
+  });
+
   it("stage-result-accident: 危険が長く続く場所から順に、近いものはまとめて知らせる", () => {
     const grid = { width: 30, height: 1 };
     const danger = new Map([[0, 3], [2, 9], [20, 5], [27, 1]]);

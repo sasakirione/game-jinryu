@@ -3,8 +3,16 @@ import { parseMap, type Passage } from "./venue";
 
 /** テスト用の小さな舞台 */
 export const rules: Rules = {
-  dangerDensity: 6,
-  accidentTicks: 5,
+  // 基準の密度に達したら必ず事故になる率。テストを確定させる
+  hazard: {
+    onsetDensity: 6,
+    collapseDensity: 8,
+    ratePerTick: 1,
+    collapseBoost: 4,
+    saturationTicks: 5,
+    guardCalm: 0.5,
+    alarmRisk: 0.1,
+  },
   comfortDensity: 2,
   jamDensity: 8,
   exitPerTick: 1,
@@ -21,6 +29,7 @@ export const stageOf = (
 ): Stage => ({
   id: "test",
   name: "テスト",
+  seed: 1,
   venue: parseMap(rows, passages),
   audience: 4,
   arrivals: { everyTicks: 3, total: 0 },

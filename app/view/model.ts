@@ -80,23 +80,26 @@ export const personPosition = (grid: Grid, person: Person): Point => {
 
 export interface Hotspot {
   readonly cell: Cell;
-  /** 事故までの近さ。1 で事故 */
+  /** 事故の起こりやすさ。1 で最大の警告 */
   readonly level: number;
 }
 
 const MERGE_DISTANCE = 4;
+/** 最大の警告のこの割合に満たない場所は知らせない。うるさいと前兆が読めない */
+const VISIBLE_LEVEL = 0.1;
 
 export const hotspots = (
   grid: Grid,
-  danger: ReadonlyMap<Cell, number>,
-  accidentTicks: number,
+  risk: ReadonlyMap<Cell, number>,
+  alarmRisk: number,
 ): ReadonlyArray<Hotspot> =>
-  [...danger]
+  [...risk]
+    .filter(([, chance]) => chance >= alarmRisk * VISIBLE_LEVEL)
     .sort(([, a], [, b]) => b - a)
     .reduce<ReadonlyArray<Hotspot>>(
-      (found, [cell, ticks]) =>
+      (found, [cell, chance]) =>
         found.some((h) => distanceBetween(grid, h.cell, cell) <= MERGE_DISTANCE)
           ? found
-          : [...found, { cell, level: Math.min(1, ticks / accidentTicks) }],
+          : [...found, { cell, level: Math.min(1, chance / alarmRisk) }],
       [],
     );

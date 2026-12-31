@@ -235,7 +235,7 @@ const drawModel = (g: G, camera: Camera, { session, tool }: Screen, time: number
   if (session._tag === "Running" && sim.tick < stage.fireworksEndTick) drawFireworks(g, camera, time);
 
   // 事故の予兆は建物の陰でも見えるよう最前面に置く
-  hotspots(venue.grid, sim.danger, rules.accidentTicks).forEach(({ cell, level }) => {
+  hotspots(venue.grid, sim.risk, rules.hazard.alarmRisk).forEach(({ cell, level }) => {
     const x = xOf(venue.grid, cell) + 0.5;
     const y = yOf(venue.grid, cell) + 0.5;
     circle(g, camera, x, y, 1.5 + level);
@@ -256,7 +256,7 @@ const drawModel = (g: G, camera: Camera, { session, tool }: Screen, time: number
     g.font = '700 12px "Hiragino Sans", sans-serif';
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText(`混雑 ${Math.round(level * 100)}%`, top.x, top.y);
+    g.fillText(`危険 ${Math.round(level * 100)}%`, top.x, top.y);
   });
 };
 

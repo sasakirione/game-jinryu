@@ -179,11 +179,11 @@ describe("session: 終了", () => {
     expect(ok(session, Command.Retry())).toEqual(start(short));
   });
 
-  it("stage-result-accident: 危険な密度が続くと事故で失敗し、同じステージに再挑戦できる", () => {
+  it("stage-result-accident: 基準以上の密度で事故になると失敗し、同じステージに再挑戦できる", () => {
     const tight = stageOf(["v.S"], { audience: 20, rules: { ...rules, exitPerTick: 0 } });
     const session = finish(run(start(tight), Command.Open()));
     expect(session).toMatchObject({ outcome: { _tag: "Accident" } });
-    expect(sim(session).tick).toBe(rules.accidentTicks);
+    expect(sim(session).accident).not.toBeNull();
     expect(ok(session, Command.Retry())).toEqual(start(tight));
   });
 

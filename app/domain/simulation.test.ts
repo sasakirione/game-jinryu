@@ -4,6 +4,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { rules, stageOf } from "./fixtures";
 import { distanceBetween, neighbors } from "./grid";
+import { drawAt } from "./hazard";
 import {
   CELL_UNITS,
   densityOf,
@@ -137,29 +138,109 @@ describe("simulation", () => {
 
   describe("事故と終了", () => {
     const stage = stageOf(["...#S"], { audience: 0 });
-    const stuck = (count: number): SimState => ({
+    const stuck = (count: number, at = 0): SimState => ({
       ...openVenue(stage, emptyLayout),
-      people: Array.from({ length: count }, (_, id) => person(id, 0)),
+      people: Array.from({ length: count }, (_, id) => person(id, at)),
+    });
+    const safe = { ...stage, rules: { ...rules, hazard: { ...rules.hazard, ratePerTick: 0 } } };
+
+    it("stage-result-accident: 基準以上の密度では事故になり、場所が残る", () => {
+      const state = step(stage, stuck(rules.hazard.onsetDensity));
+      expect(state.accident).toBe(0);
+      expect(outcomeOf(stage, state)).toBe("accident");
     });
 
-    it("stage-result-accident: 危険な密度が一定時間続くと事故になる", () => {
-      const before = times(stage, stuck(rules.dangerDensity), rules.accidentTicks - 1);
-      expect(outcomeOf(stage, before)).toBe("ongoing");
-      expect(outcomeOf(stage, step(stage, before))).toBe("accident");
-    });
-
-    it("stage-result-recover-from-danger: 時間内に密度が下がれば続けられ、時間は数え直す", () => {
-      const before = times(stage, stuck(rules.dangerDensity), rules.accidentTicks - 1);
-      const relieved = step(stage, { ...before, people: before.people.slice(1) });
-      expect(outcomeOf(stage, relieved)).toBe("ongoing");
-      expect(relieved.danger.size).toBe(0);
-      const again = step(stage, { ...relieved, people: before.people });
-      expect(outcomeOf(stage, again)).toBe("ongoing");
-    });
-
-    it("危険に届かない人数なら何刻たっても事故にならない", () => {
-      const state = times(stage, stuck(rules.dangerDensity - 1), 30);
+    it.prop("stage-result-accident-below-onset: 基準に届かなければ、何刻たっても事故にならない", { seed: int(0, 1000), ticks: int(0, 30) }, ({ seed, ticks }) => {
+      const state = times({ ...stage, seed }, stuck(rules.hazard.onsetDensity - 1), ticks);
+      expect(state.risk.size).toBe(0);
+      expect(state.danger.size).toBe(0);
       expect(outcomeOf(stage, state)).toBe("ongoing");
+    });
+
+    it.prop("stage-result-accident: 事故はその刻の抽選が確率を下回ったときだけ起きる", { seed: int(0, 10_000) }, ({ seed }) => {
+      const likely = { ...stage, seed, rules: { ...rules, hazard: { ...rules.hazard, ratePerTick: 0.5 } } };
+      const state = step(likely, stuck(rules.hazard.onsetDensity));
+      expect(state.accident).toBe(drawAt(seed, 1, 0) < (state.risk.get(0) as number) ? 0 : null);
+    });
+
+    it("stage-result-accident: 抽選の値が確率とちょうど同じなら起きない", () => {
+      const ratePerTick = drawAt(stage.seed, 1, 0);
+      const even = {
+        ...stage,
+        rules: { ...rules, hazard: { ...rules.hazard, ratePerTick, saturationTicks: Number.POSITIVE_INFINITY } },
+      };
+      const state = step(even, stuck(rules.hazard.onsetDensity));
+      expect(state.risk.get(0)).toBe(ratePerTick);
+      expect(state.accident).toBeNull();
+    });
+
+    it("stage-result-risk-duration: 混雑が続くと確率が上がり、空けば数え直す", () => {
+      const first = step(safe, stuck(rules.hazard.onsetDensity));
+      const second = step(safe, first);
+      expect(second.danger.get(0)).toBe(2);
+      expect(first.risk.get(0)).toBe(0);
+      const some = { ...stage, rules: { ...rules, hazard: { ...rules.hazard, ratePerTick: 0.01 } } };
+      const one = step(some, stuck(rules.hazard.onsetDensity));
+      const two = step(some, one);
+      expect(two.risk.get(0)).toBeGreaterThan(one.risk.get(0) as number);
+      const relieved = step(some, { ...two, people: two.people.slice(1) });
+      expect(relieved.danger.size).toBe(0);
+      expect(step(some, { ...relieved, people: two.people }).risk.get(0)).toBe(one.risk.get(0));
+    });
+
+    describe("状況ごとの確率", () => {
+      // 0 1 2 3 は一本道、右端が出口。打ち上げ中にして誰も動かさない
+      const lane = stageOf(["vvvS"], {
+        audience: 0,
+        fireworksEndTick: 100,
+        rules: { ...rules, capacity: 100, hazard: { ...rules.hazard, ratePerTick: 0.001, collapseDensity: 50 } },
+      });
+      const moving = (id: number, at: number, toward: number): Person => ({ ...person(id, at, 1), toward, progress: 1 });
+      const riskAt = (people: ReadonlyArray<Person>, cell: number, guards: ReadonlyArray<number> = []) =>
+        step(lane, { ...openVenue(lane, { fences: new Set(), guards }), people }).risk.get(cell) as number;
+      const same = Array.from({ length: 6 }, (_, id) => moving(id, 0, 1));
+      const clash = [...same.slice(0, 3), ...[3, 4, 5].map((id) => moving(id, 2, 1))];
+
+      it("stage-result-risk-pressure: 向きがぶつかる場所は、そろって進む場所より危ない", () => {
+        expect(riskAt(clash, 1)).toBeCloseTo(3 * riskAt(same, 1), 12);
+      });
+
+      it("stage-result-risk-surrounding: 通れる隣も詰まっていると危ない", () => {
+        const still = (from: number, cell: number) => Array.from({ length: 6 }, (_, i) => moving(from + i, cell, cell));
+        const alone = riskAt(still(0, 1), 1);
+        expect(riskAt([...still(0, 1), ...still(10, 0)], 1)).toBeCloseTo(1.5 * alone, 12);
+        expect(riskAt([...still(0, 1), ...still(10, 0), ...still(20, 2)], 1)).toBeCloseTo(2 * alone, 12);
+      });
+
+      it("stage-result-risk-guard: 警備員の届く範囲は確率が下がる", () => {
+        expect(riskAt(same, 1, [3])).toBeCloseTo(rules.hazard.guardCalm * riskAt(same, 1), 12);
+      });
+
+      it("stage-result-risk-surrounding: 建物と柵は通れる隣に数えない", () => {
+        const crowd = (cells: ReadonlyArray<number>) =>
+          cells.flatMap((cell) => Array.from({ length: 6 }, (_, i) => moving(cell * 10 + i, cell, cell)));
+        const risk = (rows: string, fences: ReadonlyArray<number>) => {
+          const narrow = { ...lane, venue: stageOf([rows]).venue };
+          const base = openVenue(narrow, { fences: new Set(fences), guards: [] });
+          return step(narrow, { ...base, people: crowd([1, 2]) }).risk.get(1) as number;
+        };
+        const open = risk("vvvS", []);
+        expect(risk("#vvS", [])).toBeCloseTo((4 / 3) * open, 12);
+        expect(risk("vvvS", [0])).toBeCloseTo((4 / 3) * open, 12);
+      });
+
+      it("建物と柵のほうは、隣に数えない。通れる隣が無ければ 0 割合", () => {
+        const boxed = { ...lane, venue: stageOf(["#v#S"]).venue };
+        const people = Array.from({ length: 6 }, (_, id) => person(id, 1));
+        const open = step(boxed, { ...openVenue(boxed, emptyLayout), people });
+        const straight = step(lane, { ...openVenue(lane, emptyLayout), people: people.map((p) => moving(p.id, 1, 1)) });
+        expect(open.risk.get(1)).toBeCloseTo(straight.risk.get(1) as number, 12);
+      });
+    });
+
+    it("stage-result-recover-from-danger: 事故の前に密度が下がれば続けられる", () => {
+      const relieved = step(stage, stuck(rules.hazard.onsetDensity - 1));
+      expect(outcomeOf(stage, relieved)).toBe("ongoing");
     });
 
     it("stage-result-clear: 全員が退場し入場も終われば、事故なしでクリア", () => {
