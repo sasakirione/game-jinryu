@@ -2,7 +2,7 @@
 // @effect-diagnostics unstableApiUsage:off
 import { describe, expect, it } from "@effect/vitest";
 import { Option, Schema } from "effect";
-import { cameraOf, cellUnder, depthOf, project, unproject } from "./projection";
+import { approach, cameraOf, cellUnder, depthOf, project, smoothstep, unproject } from "./projection";
 
 const int = (minimum: number, maximum: number) =>
   Schema.Int.check(Schema.isBetween({ minimum, maximum }));
@@ -10,6 +10,27 @@ const int = (minimum: number, maximum: number) =>
 const world = { width: 50, height: 36 };
 const View = { tilt: int(0, 10), width: int(400, 2000), height: int(400, 1400) };
 const margin = { top: 100, bottom: 150, side: 24 };
+
+describe("傾きの動き", () => {
+  const Step = { current: int(0, 100), target: int(0, 100), step: int(0, 100) };
+
+  it.prop("目標へ近づき、行き過ぎず、1 回の動きは上限まで", Step, ({ current, target, step }) => {
+    const next = approach(current, target, step);
+    expect(Math.abs(next - current)).toBe(Math.min(step, Math.abs(target - current)));
+    expect(Math.abs(target - next)).toBe(Math.max(0, Math.abs(target - current) - step));
+  });
+
+  it.prop("緩急をつけても両端と中央は変わらず、後戻りしない", { a: int(0, 100), b: int(0, 100) }, ({ a, b }) => {
+    const [low, high] = a < b ? [a / 100, b / 100] : [b / 100, a / 100];
+    expect(smoothstep(low)).toBeLessThanOrEqual(smoothstep(high) + 1e-12);
+    expect(smoothstep(1 - low)).toBeCloseTo(1 - smoothstep(low), 12);
+    expect([smoothstep(0), smoothstep(0.5), smoothstep(1)]).toEqual([0, 0.5, 1]);
+  });
+
+  it("出だしはゆっくり動く", () => {
+    expect(smoothstep(0.25)).toBeCloseTo(0.15625, 12);
+  });
+});
 
 describe("projection", () => {
   it.prop("画面へ映して戻すと元の地点になる", { ...View, x: int(0, 50), y: int(0, 36) }, (a) => {

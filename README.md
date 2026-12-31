@@ -25,10 +25,11 @@ pnpm test:mutation:full  # 全件。依存の更新や設定の変更のあと�
 | --- | --- |
 | `app/domain/` | 純粋なゲームのロジック |
 | `app/stages/` | 舞台の地図と数値。数値はすべて仮値 |
-| `app/view/` | 射影と画面の状態 (純粋)、Canvas への描画 |
+| `app/view/` | 射影と画面の状態 (純粋)、Canvas への描画 (`canvas.ts`, `draw*.ts`) |
+| `app/ui/` | React の部品とフック |
 
 ## 変異テストの対象外
 
-- `app/view/draw.ts`, `app/view/scenery.ts`, `app/routes/`: 描画と配線。画面を目で確かめる
+- `app/view/canvas.ts`, `app/view/draw*.ts`, `app/view/scenery.ts`, `app/ui/`, `app/routes/`: 描画と配線。画面を目で確かめる
 - `app/stages/`: 仮値のデータ。通しプレイのテストは時間がかかるので変異テストでは実行しない
 - 等価な変異はコード上の `// Stryker disable` に理由を書く

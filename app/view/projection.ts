@@ -91,3 +91,10 @@ export const cellUnder = (camera: Camera, grid: Grid, screen: Point): Option.Opt
     ? Option.some(cellAt(grid, x, y))
     : Option.none();
 };
+
+/** current から target へ、1 回で maxStep まで近づく */
+export const approach = (current: number, target: number, maxStep: number): number =>
+  current + Math.max(-maxStep, Math.min(maxStep, target - current));
+
+/** 0〜1 の進み具合に緩急をつける */
+export const smoothstep = (t: number): number => t * t * (3 - 2 * t);
