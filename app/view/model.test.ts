@@ -1,0 +1,124 @@
+// @effect/vitest と Schema 由来の Arbitrary は unstable 扱いだが意図して使う
+// @effect-diagnostics unstableApiUsage:off
+import { describe, expect, it } from "@effect/vitest";
+import { Result, Schema } from "effect";
+import { stageOf } from "../domain/fixtures";
+import { apply, Command, Intervention, Outcome, Session, start } from "../domain/session";
+import { click, headline, hotspots, personPosition, rejectionMessage, Tool } from "./model";
+
+const int = (minimum: number, maximum: number) =>
+  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+
+const stage = stageOf(["vv...", "....S"], { fireworksEndTick: 5 });
+const planning = start(stage);
+const running = Result.getOrThrow(apply(planning, Command.Open())) as Extract<Session, { _tag: "Running" }>;
+const at = (tick: number, people = running.sim.people) =>
+  Session.Running({ ...running, sim: { ...running.sim, tick, people } });
+
+describe("view model: クリック", () => {
+  it("stage-flow-place-in-planning: 計画中は選んだ道具を置く", () => {
+    expect(click(planning, Tool.Fence(), 3)).toEqual({
+      tool: Tool.Fence(),
+      command: Command.Toggle({ piece: "fence", cell: 3 }),
+    });
+    expect(click(planning, Tool.Guard(), 3).command).toEqual(Command.Toggle({ piece: "guard", cell: 3 }));
+    expect(click(planning, Tool.MoveGuard({ from: null }), 3).command).toBeNull();
+  });
+
+  it("stage-flow-move-guard: 警備員、移動先の順に選ぶと指示になる", () => {
+    const opened = Result.getOrThrow(
+      apply(Result.getOrThrow(apply(planning, Command.Toggle({ piece: "guard", cell: 5 }))), Command.Open()),
+    );
+    const picked = click(opened, Tool.MoveGuard({ from: null }), 5);
+    expect(picked).toEqual({ tool: Tool.MoveGuard({ from: 5 }), command: null });
+    expect(click(opened, picked.tool, 7)).toEqual({
+      tool: Tool.MoveGuard({ from: null }),
+      command: Command.Intervene({ intervention: Intervention.MoveGuard({ from: 5, to: 7 }) }),
+    });
+    expect(click(opened, Tool.MoveGuard({ from: null }), 6)).toEqual({
+      tool: Tool.MoveGuard({ from: null }),
+      command: null,
+    });
+  });
+
+  it("開場後は柵や警備員の道具では何も起きない", () => {
+    expect(click(running, Tool.Fence(), 3).command).toBeNull();
+    expect(click(running, Tool.Guard(), 3).command).toBeNull();
+  });
+});
+
+describe("view model: 表示", () => {
+  it("stage-flow-no-intervention-left: 手数が無いことを言葉で伝える", () => {
+    expect(rejectionMessage("no-intervention-left")).toBe("介入の手数が残っていません");
+  });
+
+  it("拒否の理由はどれも別の文になる", () => {
+    const all = [
+      "wrong-phase",
+      "not-placeable",
+      "limit-reached",
+      "path-blocked",
+      "no-intervention-left",
+      "no-guard-there",
+      "unknown-passage",
+      "already-restricted",
+      "already-paused",
+    ] as const;
+    const messages = all.map(rejectionMessage);
+    expect(messages.every((m) => m.length > 0)).toBe(true);
+    expect(new Set(messages).size).toBe(all.length);
+  });
+
+  it("フェーズごとの見出し", () => {
+    expect(headline(planning)).toEqual({ title: "テスト 警備計画書", sub: "開場前" });
+    expect(headline(at(4))).toEqual({ title: "テスト", sub: "打ち上げ中" });
+    expect(headline(at(5))).toEqual({ title: "テスト", sub: "打ち上げ終了、駅への帰宅が始まった" });
+    const finished = (outcome: Outcome) => Session.Finished({ stage, sim: running.sim, used: 0, outcome });
+    expect(headline(finished(Outcome.Accident()))).toEqual({ title: "テスト", sub: "事故が発生した" });
+    const score = { speed: 1, satisfaction: 2, cost: 3, total: 2 };
+    expect(headline(finished(Outcome.Clear({ score })))).toEqual({ title: "テスト", sub: "全員が無事に帰った" });
+  });
+
+  it.prop("駒は今いるセルと踏み出し先の間にいる", { id: int(0, 5000), progress: int(0, 99) }, ({ id, progress }) => {
+    const grid = stage.venue.grid;
+    const resting = personPosition(grid, { id, at: 1, toward: null, progress: 0, pace: 30 });
+    const moving = personPosition(grid, { id, at: 1, toward: 2, progress, pace: 30 });
+    expect(Math.abs(resting.x - 1.5)).toBeLessThanOrEqual(0.35 + 1e-9);
+    expect(Math.abs(resting.y - 0.5)).toBeLessThanOrEqual(0.35 + 1e-9);
+    expect(moving.x - resting.x).toBeCloseTo(progress / 100, 9);
+    expect(moving.y).toBeCloseTo(resting.y, 9);
+  });
+
+  it("同じセルの人は別の場所に立つ", () => {
+    const spots = Array.from({ length: 12 }, (_, id) =>
+      personPosition(stage.venue.grid, { id, at: 0, toward: null, progress: 0, pace: 30 }),
+    );
+    expect(new Set(spots.map((s) => `${s.x},${s.y}`)).size).toBe(12);
+  });
+
+  it("立ち位置のずれは黄金比の列で決まる", () => {
+    const person = { id: 1, at: 7, toward: 2, progress: 50, pace: 30 };
+    const spot = personPosition(stage.venue.grid, person);
+    expect(spot.x).toBeCloseTo(2.5 + (0.618034 - 0.5) * 0.7, 9);
+    expect(spot.y).toBeCloseTo(1.5 - 0.5 + (0.754878 - 0.5) * 0.7, 9);
+  });
+
+  it("縦の移動も間を進む", () => {
+    const from = personPosition(stage.venue.grid, { id: 0, at: 0, toward: null, progress: 0, pace: 30 });
+    const half = personPosition(stage.venue.grid, { id: 0, at: 0, toward: 5, progress: 50, pace: 30 });
+    expect(half.y - from.y).toBeCloseTo(0.5, 9);
+  });
+
+  it("stage-result-accident: 危険が長く続く場所から順に、近いものはまとめて知らせる", () => {
+    const grid = { width: 30, height: 1 };
+    const danger = new Map([[0, 3], [2, 9], [20, 5], [27, 1]]);
+    expect(hotspots(grid, danger, 10)).toEqual([
+      { cell: 2, level: 0.9 },
+      { cell: 20, level: 0.5 },
+      { cell: 27, level: 0.1 },
+    ]);
+    expect(hotspots(grid, new Map([[0, 99]]), 10)).toEqual([{ cell: 0, level: 1 }]);
+    expect(hotspots(grid, new Map([[0, 2], [4, 1]]), 10)).toHaveLength(1);
+    expect(hotspots(grid, new Map([[0, 2], [5, 1]]), 10)).toHaveLength(2);
+  });
+});

@@ -1,0 +1,25 @@
+:root { --ink: #26364f; --paper: #eee8d8; --red: #c5352c; --night: #171d2e; --lamp: #ffd08a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
+main { position: fixed; inset: 0; transition: background .9s, color .9s; }
+main.planning { background: var(--paper); color: var(--ink); }
+main.running { background: var(--night); color: #f3ead8; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+header { position: absolute; top: 20px; left: 24px; pointer-events: none; }
+h1 { margin: 0; font-size: 24px; }
+header p { margin: 4px 0 0; font-size: 15px; }
+footer { position: absolute; left: 24px; right: 24px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+footer p { margin: 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+footer .message { min-height: 1.4em; font-weight: 600; color: var(--red); }
+main.running footer .message { color: var(--lamp); }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: flex-end; pointer-events: auto; }
+button { font: 600 16px/1 inherit; padding: 12px 18px; cursor: pointer; color: inherit; background: transparent; border: 2px solid currentColor; border-radius: 4px; }
+button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+button.primary { color: #fff; background: var(--red); border-color: var(--red); }
+button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.result { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); min-width: 260px; padding: 24px 32px; text-align: center; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 6px; }
+.result h2 { margin: 0 0 16px; }
+.result dl { display: grid; grid-template-columns: auto auto; gap: 6px 24px; margin: 0 0 20px; font-variant-numeric: tabular-nums; }
+.result dt { text-align: left; }
+.result dd { margin: 0; text-align: right; }

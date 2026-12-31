@@ -2,7 +2,7 @@
 // @effect-diagnostics unstableApiUsage:off
 import { describe, expect, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
-import { rules, stageOf } from "./fixtures";
+import { advanceUntil, rules, stageOf } from "./fixtures";
 import { apply, Command, Intervention, remainingInterventions, Session, start } from "./session";
 import { cellsIn, parseMap } from "./venue";
 
@@ -32,6 +32,8 @@ const rejection = (session: Session, command: Command): string => {
 };
 const ticks = (session: Session, n: number): Session =>
   n === 0 ? session : ticks(ok(session, Command.Tick()), n - 1);
+const finish = (session: Session) =>
+  advanceUntil(session, (s) => s._tag !== "Running", (s) => ok(s, Command.Tick()));
 const running = () => run(start(stage), Command.Open());
 const sim = (session: Session) => {
   if (session._tag === "Planning") throw new Error("開場していない");
@@ -158,8 +160,7 @@ describe("session: 介入", () => {
   it("crowd-movement-reproducible: 同じ時点の同じ介入なら、動きも成否も評価も同じになる", () => {
     const play = () => {
       const paused = run(ticks(running(), 3), intervene(Intervention.PauseEntry()));
-      let end = paused;
-      while (end._tag === "Running") end = ok(end, Command.Tick());
+      const end = finish(paused);
       if (end._tag !== "Finished") throw new Error("終わっていない");
       const { routes: _, ...data } = end.sim;
       return { data, outcome: end.outcome };
@@ -172,8 +173,7 @@ describe("session: 終了", () => {
   const short = stageOf(["v.S"], { audience: 1 });
 
   it("stage-result-clear: 事故なく全員が退場するとクリアになり採点される", () => {
-    let session = run(start(short), Command.Open());
-    while (session._tag === "Running") session = ok(session, Command.Tick());
+    const session = finish(run(start(short), Command.Open()));
     expect(session).toMatchObject({ _tag: "Finished", outcome: { _tag: "Clear", score: { speed: 100, cost: 100 } } });
     expect(rejection(session, Command.Tick())).toBe("wrong-phase");
     expect(ok(session, Command.Retry())).toEqual(start(short));
@@ -181,8 +181,7 @@ describe("session: 終了", () => {
 
   it("stage-result-accident: 危険な密度が続くと事故で失敗し、同じステージに再挑戦できる", () => {
     const tight = stageOf(["v.S"], { audience: 20, rules: { ...rules, exitPerTick: 0 } });
-    let session = run(start(tight), Command.Open());
-    while (session._tag === "Running") session = ok(session, Command.Tick());
+    const session = finish(run(start(tight), Command.Open()));
     expect(session).toMatchObject({ outcome: { _tag: "Accident" } });
     expect(sim(session).tick).toBe(rules.accidentTicks);
     expect(ok(session, Command.Retry())).toEqual(start(tight));
@@ -250,8 +249,8 @@ describe("session: 境界", () => {
       arrivals: { everyTicks: 1, total: 3 },
       limits: { fences: 6, guards: 2 },
     });
-    let session = run(start(small), fence(5), guard(6), Command.Open(), intervene(Intervention.PauseEntry()));
-    while (session._tag === "Running") session = ok(session, Command.Tick());
+    const planned = run(start(small), fence(5), guard(6), Command.Open());
+    const session = finish(run(planned, intervene(Intervention.PauseEntry())));
     // 4 人中 3 人を断った。置いたのは上限 8 のうち 2
     expect(session).toMatchObject({ outcome: { score: { satisfaction: 25, cost: 75 } } });
   });

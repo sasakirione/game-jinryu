@@ -2,6 +2,7 @@
 // @effect-diagnostics unstableApiUsage:off
 import { describe, expect, it } from "@effect/vitest";
 import { Result } from "effect";
+import { advanceUntil } from "../domain/fixtures";
 import { isUnlocked, newCampaign } from "../domain/campaign";
 import { cellAt } from "../domain/grid";
 import { apply, Command, type Session, start } from "../domain/session";
@@ -10,9 +11,11 @@ import { stages } from "./index";
 
 const ok = (session: Session, command: Command): Session => Result.getOrThrow(apply(session, command));
 const playOut = (session: Session): Session => {
-  let current = ok(session, Command.Open());
-  while (current._tag === "Running") current = ok(current, Command.Tick());
-  return current;
+  return advanceUntil(
+    ok(session, Command.Open()),
+    (s) => s._tag !== "Running",
+    (s) => ok(s, Command.Tick()),
+  );
 };
 
 const mouths = [10, 13, 23, 26, 36, 39].map((x) => cellAt(grid, x, 17));

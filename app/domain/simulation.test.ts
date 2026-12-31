@@ -9,6 +9,7 @@ import {
   densityOf,
   openVenue,
   outcomeOf,
+  routesFor,
   type Person,
   type SimState,
   speedAt,
@@ -317,6 +318,57 @@ describe("simulation", () => {
           expect(count).toBeLessThanOrEqual(Math.max(capacityAt(open, state, cell), initial.get(cell) ?? 0));
         }
       }
+    });
+  });
+
+  describe("横へ寄る", () => {
+    // 0 1 2  ── 目的地は右端の 2 と 5
+    // 3 4 5
+    const stage = stageOf(["..S", "..S"], { audience: 0 });
+    /** cell を目指して踏み出し中の人。混み具合だけを作る */
+    const occupying = (cell: number, count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        ...person(100 + cell * 10 + i, cell, 1),
+        toward: cell,
+        progress: 1,
+      }));
+    const choice = (here: number, ahead: number, aside: number) => {
+      const people = [person(0, 0), ...occupying(0, here - 1), ...occupying(1, ahead), ...occupying(3, aside)];
+      return step(stage, { ...openVenue(stage, emptyLayout), people }).people[0]?.toward;
+    };
+
+    it("前が快適な人数までなら、まっすぐ進む", () => {
+      expect(choice(5, rules.comfortDensity, 0)).toBe(1);
+    });
+
+    it("前が混んでいて横が 2 人以上空いていれば寄る", () => {
+      expect(choice(3, rules.comfortDensity + 1, 1)).toBe(3);
+    });
+
+    it("横との差が 1 人なら寄らない", () => {
+      expect(choice(3, rules.comfortDensity + 1, 2)).toBe(1);
+    });
+
+    it("後ろへは寄らない", () => {
+      const lane = stageOf(["...S"], { audience: 0 });
+      const people = [person(0, 1), ...occupying(1, 4), ...occupying(2, 3)];
+      const state = step(lane, { ...openVenue(lane, emptyLayout), people });
+      expect(state.people[0]?.toward).toBe(2);
+    });
+
+    it("規制された通路には、寄るためにも入らない", () => {
+      const closed = stageOf(["..S", "..S"], { audience: 0 }, [{ id: "low", name: "下", cells: new Set([3]) }]);
+      const base = openVenue(closed, emptyLayout);
+      const routes = routesFor(closed, emptyLayout, new Set(["low"]));
+      const people = [person(0, 0), ...occupying(0, 4), ...occupying(1, 3)];
+      expect(step(closed, { ...base, routes, people }).people[0]?.toward).toBe(1);
+    });
+
+    it("出ていった人の分はすぐ空き、後ろの人が踏み出せる", () => {
+      const lane = stageOf(["..S"], { audience: 0 });
+      const people = [person(0, 1, 1), ...occupying(1, rules.capacity - 1), person(1, 0, 1)];
+      const state = step(lane, { ...openVenue(lane, emptyLayout), people });
+      expect(state.people.at(-1)?.toward).toBe(1);
     });
   });
 

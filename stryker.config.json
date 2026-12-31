@@ -1,10 +1,27 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "vitest",
-  "plugins": ["@stryker-mutator/vitest-runner"],
-  "mutate": ["app/domain/**/*.ts", "!app/domain/**/*.test.ts", "!app/domain/fixtures.ts"],
-  "reporters": ["clear-text", "json"],
+  "vitest": { "configFile": "vitest.mutation.config.ts" },
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ],
+  "mutate": [
+    "app/domain/**/*.ts",
+    "app/view/projection.ts",
+    "app/view/model.ts",
+    "app/view/screen.ts",
+    "!app/**/*.test.ts",
+    "!app/domain/fixtures.ts"
+  ],
+  "reporters": [
+    "clear-text",
+    "json"
+  ],
   "coverageAnalysis": "perTest",
   "tempDirName": ".stryker-tmp",
-  "thresholds": { "high": 100, "low": 95, "break": 100 }
+  "thresholds": {
+    "high": 100,
+    "low": 95,
+    "break": 100
+  }
 }

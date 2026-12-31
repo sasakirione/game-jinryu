@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.base.json",
-  "include": ["test/**/*", "vite.config.ts", "vitest.config.ts", "react-router.config.ts"],
+  "include": ["test/**/*", "vite.config.ts", "vitest.config.ts", "vitest.mutation.config.ts", "react-router.config.ts"],
   "compilerOptions": {
     "lib": ["ES2023"],
     "types": ["node"]
