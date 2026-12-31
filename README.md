@@ -14,8 +14,9 @@ React Router + Effect + Cloudflare Workers で作るゲーム。花火大会の�
 pnpm install
 pnpm dev     # 開発サーバー
 pnpm test    # テスト
-pnpm check   # 型検査、テスト、ビルド、deploy の dry-run
-pnpm test:mutation  # 変異テスト (スコア 100% を下回ると失敗)
+pnpm check   # 型生成のあと、型検査・テスト・ビルドと deploy の dry-run を並列で実行
+pnpm test:mutation  # 変異テスト。前回から変わった分だけ (スコア 100% を下回ると失敗)
+pnpm test:mutation:full  # 全件。依存の更新や設定の変更のあとに使う
 ```
 
 ## 構成

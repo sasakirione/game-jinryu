@@ -15,9 +15,13 @@
     "typecheck": "pnpm run typegen && tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "pnpm run typecheck && pnpm run test && pnpm run build && wrangler deploy --dry-run",
+    "check": "pnpm run typegen && pnpm run \"/^check:/\"",
+    "check:types": "tsc -b",
+    "check:test": "vitest run",
+    "check:bundle": "pnpm run build && wrangler deploy --dry-run",
     "prepare": "effect-tsgo patch",
-    "test:mutation": "stryker run"
+    "test:mutation": "stryker run",
+    "test:mutation:full": "stryker run --force"
   },
   "dependencies": {
     "effect": "^4.2.3",

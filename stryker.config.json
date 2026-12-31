@@ -18,6 +18,7 @@
     "json"
   ],
   "coverageAnalysis": "perTest",
+  "incremental": true,
   "tempDirName": ".stryker-tmp",
   "thresholds": {
     "high": 100,
