@@ -4,7 +4,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
 import { stageOf } from "../domain/fixtures";
 import { apply, Command, Intervention, Outcome, Session, start } from "../domain/session";
-import { click, headline, hotspots, personPosition, rejectionMessage, statusLine, Tool } from "./model";
+import { click, headline, hotspots, personPosition, rejectionMessage, Tool } from "./model";
 
 const int = (minimum: number, maximum: number) =>
   Schema.Int.check(Schema.isBetween({ minimum, maximum }));
@@ -14,19 +14,6 @@ const planning = start(stage);
 const running = Result.getOrThrow(apply(planning, Command.Open())) as Extract<Session, { _tag: "Running" }>;
 const at = (tick: number, people = running.sim.people) =>
   Session.Running({ ...running, sim: { ...running.sim, tick, people } });
-
-describe("view model: 状況の文", () => {
-  it("計画中は置いた数と上限を伝える", () => {
-    const placed = Result.getOrThrow(apply(planning, Command.Toggle({ piece: "guard", cell: 5 })));
-    expect(statusLine(placed)).toBe("柵 0/4　警備員 1/2");
-  });
-
-  it("開場後は人数と介入の残りを伝える", () => {
-    expect(statusLine(running)).toBe("会場に 4人　駅に着いた 0人　介入の残り 3");
-    const sim = { ...running.sim, left: 2 };
-    expect(statusLine(Session.Running({ ...running, sim, used: 1 }))).toBe("会場に 4人　駅に着いた 2人　介入の残り 2");
-  });
-});
 
 describe("view model: クリック", () => {
   it("stage-flow-place-in-planning: 計画中は選んだ道具を置く", () => {

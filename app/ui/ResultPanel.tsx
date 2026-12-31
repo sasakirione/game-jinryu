@@ -1,4 +1,5 @@
 import type { Outcome } from "../domain/session";
+import { verdictOf } from "../view/rail";
 
 interface Props {
   readonly outcome: Outcome;
@@ -8,20 +9,28 @@ interface Props {
 export function ResultPanel({ outcome, onRetry }: Props) {
   return (
     <section className="result" aria-label="結果">
-      <h2>{outcome._tag === "Accident" ? "事故発生" : "クリア"}</h2>
+      <h2>警備実施報告</h2>
+      <p className="verdict">{verdictOf(outcome)}</p>
       {outcome._tag === "Clear" && (
-        <dl>
-          <dt>速さ</dt>
-          <dd>{outcome.score.speed}</dd>
-          <dt>満足度</dt>
-          <dd>{outcome.score.satisfaction}</dd>
-          <dt>費用</dt>
-          <dd>{outcome.score.cost}</dd>
-          <dt>総合</dt>
-          <dd>{outcome.score.total}</dd>
-        </dl>
+        <table>
+          <tbody>
+            {(
+              [
+                ["速さ", outcome.score.speed],
+                ["満足度", outcome.score.satisfaction],
+                ["費用", outcome.score.cost],
+                ["総合", outcome.score.total],
+              ] as const
+            ).map(([name, points]) => (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                <td>{points}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
-      <button type="button" className="primary" onClick={onRetry}>
+      <button type="button" onClick={onRetry}>
         もう一度
       </button>
     </section>

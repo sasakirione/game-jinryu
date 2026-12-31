@@ -1,6 +1,6 @@
 import { Data } from "effect";
 import { type Cell, distanceBetween, type Grid, xOf, yOf } from "../domain/grid";
-import { Command, Intervention, type Rejection, remainingInterventions, type Session } from "../domain/session";
+import { Command, Intervention, type Rejection, type Session } from "../domain/session";
 import { CELL_UNITS, type Person } from "../domain/crowd";
 import type { Point } from "./projection";
 
@@ -61,16 +61,6 @@ export const headline = (session: Session): { readonly title: string; readonly s
   }
   const watching = session.sim.tick < session.stage.fireworksEndTick;
   return { title: name, sub: watching ? "打ち上げ中" : "打ち上げ終了、駅への帰宅が始まった" };
-};
-
-/** 画面の下に出す状況 */
-export const statusLine = (session: Session): string => {
-  if (session._tag === "Planning") {
-    const { layout, stage } = session;
-    return `柵 ${layout.fences.size}/${stage.limits.fences}　警備員 ${layout.guards.length}/${stage.limits.guards}`;
-  }
-  const { sim } = session;
-  return `会場に ${sim.people.length}人　駅に着いた ${sim.left}人　介入の残り ${remainingInterventions(session)}`;
 };
 
 const fraction = (value: number): number => value - Math.floor(value);

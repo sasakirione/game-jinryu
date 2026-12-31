@@ -5,7 +5,7 @@ import { draw } from "../view/draw";
 import { approach, cameraOf, cellUnder, smoothstep } from "../view/projection";
 import type { Screen } from "../view/screen";
 
-const MARGIN = { top: 96, bottom: 132, side: 24 };
+const MARGIN = { top: 96, bottom: 24, side: 24 };
 /** 図面から模型へ切り替わる秒数 */
 const TILT_SECONDS = 1.6;
 

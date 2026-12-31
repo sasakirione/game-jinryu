@@ -1,51 +1,141 @@
-import { Command, Intervention } from "../domain/session";
-import { statusLine, Tool } from "../view/model";
+import { Command, type Session } from "../domain/session";
+import type { Tool } from "../view/model";
+import { handsOf, ordersOf, progressOf, stockOf } from "../view/rail";
 import { Action, type Screen } from "../view/screen";
+import { ResultPanel } from "./ResultPanel";
 
 interface Props {
   readonly screen: Screen;
   readonly dispatch: (action: Action) => void;
 }
 
-/** 画面の下の操作盤 */
-export function Controls({ screen, dispatch }: Props) {
-  const { session, tool, message } = screen;
-  const run = (command: Command) => () => dispatch(Action.Run({ command }));
-  const intervene = (intervention: Intervention) => run(Command.Intervene({ intervention }));
-  const toolButton = (label: string, value: Tool) => (
-    <button type="button" aria-pressed={tool._tag === value._tag} onClick={() => dispatch(Action.Select({ tool: value }))}>
-      {label}
+type Of<Tag extends Session["_tag"]> = Extract<Session, { _tag: Tag }>;
+
+const Message = ({ text }: { readonly text: string | null }) => (
+  <p className="message" role="status">
+    {text}
+  </p>
+);
+
+/** 計画中の欄。地図の凡例がそのまま道具箱になる */
+function Legend({ session, tool, message, dispatch }: Props["screen"] & { readonly session: Of<"Planning">; readonly dispatch: Props["dispatch"] }) {
+  return (
+    <>
+      <h2>凡例と資機材</h2>
+      <div className="legend">
+        {stockOf(session).map((stock) => (
+          <ToolRow
+            key={stock.name}
+            {...stock}
+            pressed={tool._tag === stock.tool._tag}
+            onSelect={(selected) => dispatch(Action.Select({ tool: selected }))}
+          />
+        ))}
+      </div>
+      <p>地図を押して置く。置いた物をもう一度押すと取り除く。</p>
+      <Message text={message} />
+      <button type="button" className="seal" onClick={() => dispatch(Action.Run({ command: Command.Open() }))}>
+        開場
+        <br />
+        する
+      </button>
+    </>
+  );
+}
+
+function ToolRow({
+  tool,
+  name,
+  placed,
+  limit,
+  pressed,
+  onSelect,
+}: ReturnType<typeof stockOf>[number] & { readonly pressed: boolean; readonly onSelect: (tool: Tool) => void }) {
+  return (
+    <button type="button" className="tool" aria-pressed={pressed} onClick={() => onSelect(tool)}>
+      <span className={`glyph ${tool._tag === "Fence" ? "fence" : "guard"}`} aria-hidden="true">
+        {tool._tag === "Guard" && "警"}
+      </span>
+      {name}
+      <small>残り {limit - placed}</small>
+      <span className="tally" aria-hidden="true">
+        {Array.from({ length: limit }, (_, i) => (
+          <i key={i} className={i < placed ? "used" : undefined} />
+        ))}
+      </span>
     </button>
   );
+}
 
+/** 開場後の欄。本部の進行表と指令 */
+function Headquarters({ session, tool, message, dispatch }: Props["screen"] & { readonly session: Of<"Running" | "Finished">; readonly dispatch: Props["dispatch"] }) {
+  const { fireworks, present, home, expected } = progressOf(session);
   return (
-    <footer>
-      <p className="message" role="status">
-        {message}
+    <>
+      {/* 地図を隠さず、事故の場所を見返せるように欄の中に出す */}
+      {session._tag === "Finished" && (
+        <ResultPanel outcome={session.outcome} onRetry={() => dispatch(Action.Run({ command: Command.Retry() }))} />
+      )}
+      <h2>本部の進行表</h2>
+      <label className="meter">
+        打ち上げ
+        <span>{fireworks < 1 ? `${Math.floor(fireworks * 100)}%` : "終了"}</span>
+        <progress value={fireworks} max={1} />
+      </label>
+      <label className="meter">
+        駅に着いた
+        <span>
+          {home} / {expected}人
+        </span>
+        <progress value={home} max={Math.max(1, expected)} />
+      </label>
+      <p className="present">
+        <strong>{present}</strong>人が会場にいる
       </p>
-      <p>{statusLine(session)}</p>
-      {session._tag === "Planning" && (
-        <div className="actions">
-          {toolButton("柵", Tool.Fence())}
-          {toolButton("警備員", Tool.Guard())}
-          <button type="button" className="primary" onClick={run(Command.Open())}>
-            開場する
-          </button>
-        </div>
-      )}
       {session._tag === "Running" && (
-        <div className="actions">
-          <span>{tool._tag === "MoveGuard" && tool.from !== null ? "移動先を選ぶ" : "警備員を選ぶと移動できる"}</span>
-          {session.stage.venue.passages.map((passage) => (
-            <button type="button" key={passage.id} onClick={intervene(Intervention.Restrict({ passage: passage.id }))}>
-              {passage.name}を規制
-            </button>
-          ))}
-          <button type="button" onClick={intervene(Intervention.PauseEntry())}>
-            入場を停止
-          </button>
-        </div>
+        <>
+          <h2 className="hands">
+            指令
+            <span role="img" aria-label={`残り ${handsOf(session).filter(Boolean).length}`}>
+              {handsOf(session).map((ready, i) => (
+                <i key={i} className={ready ? "ready" : undefined} />
+              ))}
+            </span>
+          </h2>
+          <div className="orders">
+            {ordersOf(session).map((order) => (
+              <button
+                type="button"
+                key={order.id}
+                aria-pressed={order.done}
+                onClick={() => dispatch(Action.Run({ command: Command.Intervene({ intervention: order.intervention }) }))}
+              >
+                {order.label}
+              </button>
+            ))}
+          </div>
+          <p>
+            {tool._tag === "MoveGuard" && tool.from !== null
+              ? "移動先を地図で選ぶ"
+              : "警備員の移動は、地図で警備員を押してから移動先を押す"}
+          </p>
+        </>
       )}
-    </footer>
+      <Message text={message} />
+    </>
+  );
+}
+
+/** 地図の右の欄 */
+export function Controls({ screen, dispatch }: Props) {
+  const { session } = screen;
+  return (
+    <aside className="rail">
+      {session._tag === "Planning" ? (
+        <Legend {...screen} session={session} dispatch={dispatch} />
+      ) : (
+        <Headquarters {...screen} session={session} dispatch={dispatch} />
+      )}
+    </aside>
   );
 }

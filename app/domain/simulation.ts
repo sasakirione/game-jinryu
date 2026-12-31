@@ -97,8 +97,11 @@ export const step = (stage: Stage, state: SimState): SimState => {
   };
 };
 
+/** これから入口に現れる人数 */
+export const pendingOf = (stage: Stage, state: SimState): number =>
+  state.entryPaused || stage.venue.entries.length === 0 ? 0 : Math.max(0, stage.arrivals.total - state.entered);
+
 export const outcomeOf = (stage: Stage, state: SimState): Outcome => {
   if (state.accident !== null) return "accident";
-  const coming = !state.entryPaused && state.entered < stage.arrivals.total && stage.venue.entries.length > 0;
-  return state.people.length === 0 && !coming ? "clear" : "ongoing";
+  return state.people.length === 0 && pendingOf(stage, state) === 0 ? "clear" : "ongoing";
 };

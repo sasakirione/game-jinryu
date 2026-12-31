@@ -2,7 +2,6 @@ import { useEffect, useReducer } from "react";
 import { Command } from "../domain/session";
 import { fireworks } from "../stages/fireworks";
 import { Controls } from "../ui/Controls";
-import { ResultPanel } from "../ui/ResultPanel";
 import { useStageCanvas } from "../ui/useStageCanvas";
 import { headline } from "../view/model";
 import { Action, initialScreen, reduce } from "../view/screen";
@@ -28,23 +27,21 @@ export default function Home() {
 
   return (
     <main className={session._tag === "Planning" ? "planning" : "running"}>
-      <canvas
-        ref={canvasRef}
-        role="img"
-        aria-label={`${session.stage.name}の会場`}
-        onClick={(event) => {
-          const cell = cellAtPointer(event.clientX, event.clientY);
-          if (cell !== null) dispatch(Action.Click({ cell }));
-        }}
-      />
-      <header>
-        <h1>{title}</h1>
-        <p>{sub}</p>
-      </header>
-
-      {session._tag === "Finished" && (
-        <ResultPanel outcome={session.outcome} onRetry={() => dispatch(Action.Run({ command: Command.Retry() }))} />
-      )}
+      <div className="stage">
+        <canvas
+          ref={canvasRef}
+          role="img"
+          aria-label={`${session.stage.name}の会場`}
+          onClick={(event) => {
+            const cell = cellAtPointer(event.clientX, event.clientY);
+            if (cell !== null) dispatch(Action.Click({ cell }));
+          }}
+        />
+        <header>
+          <h1>{title}</h1>
+          <p>{sub}</p>
+        </header>
+      </div>
 
       <Controls screen={screen} dispatch={dispatch} />
     </main>
