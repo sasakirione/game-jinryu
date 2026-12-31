@@ -1,3 +1,5 @@
+// @effect/vitest は unstable 扱いだが意図して使う
+// @effect-diagnostics unstableApiUsage:off
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
