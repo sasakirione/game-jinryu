@@ -1,10 +1,10 @@
 import { Data, Result } from "effect";
+import { occupiedBy } from "./crowd";
 import { evaluate, type Score } from "./evaluation";
 import { type Cell, sizeOf } from "./grid";
 import { UNREACHABLE } from "./navigation";
-import { occupiedBy } from "./crowd";
+import { type Routes, routesFor } from "./routes";
 import { openVenue, outcomeOf, type SimState, step } from "./simulation";
-import { routesFor, type Routes } from "./routes";
 import { emptyLayout, type Layout, type Stage } from "./stage";
 
 export type PieceKind = "fence" | "guard";
@@ -161,8 +161,7 @@ const tick = ({ stage, sim, used }: Running): Session => {
     stage,
     sim: next,
     used,
-    outcome:
-      outcome === "accident" ? Outcome.Accident() : Outcome.Clear({ score: scoreOf(stage, next) }),
+    outcome: outcome === "accident" ? Outcome.Accident() : Outcome.Clear({ score: scoreOf(stage, next) }),
   });
 };
 
@@ -171,11 +170,9 @@ const wrongPhase: Checked<Session> = Result.fail("wrong-phase");
 /** ゲームの唯一の状態遷移。拒否された操作は状態を変えない */
 export const apply = (session: Session, command: Command): Checked<Session> =>
   Command.$match(command, {
-    Toggle: ({ piece, cell }) =>
-      session._tag === "Planning" ? toggle(session, piece, cell) : wrongPhase,
+    Toggle: ({ piece, cell }) => (session._tag === "Planning" ? toggle(session, piece, cell) : wrongPhase),
     Open: () => (session._tag === "Planning" ? open(session) : wrongPhase),
-    Intervene: ({ intervention }) =>
-      session._tag === "Running" ? intervene(session, intervention) : wrongPhase,
+    Intervene: ({ intervention }) => (session._tag === "Running" ? intervene(session, intervention) : wrongPhase),
     Tick: () => (session._tag === "Running" ? Result.succeed(tick(session)) : wrongPhase),
     Retry: () => (session._tag === "Finished" ? Result.succeed(start(session.stage)) : wrongPhase),
   });

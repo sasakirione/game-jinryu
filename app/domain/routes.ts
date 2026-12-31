@@ -12,9 +12,7 @@ export const routesFor = (stage: Stage, layout: Layout, restricted: ReadonlySet<
   const { venue } = stage;
   const closed = venue.passages.filter((p) => restricted.has(p.id));
   const canStep: CanStep = (from, to) =>
-    !venue.walls.has(to) &&
-    !layout.fences.has(to) &&
-    closed.every((p) => p.cells.has(from) || !p.cells.has(to));
+    !venue.walls.has(to) && !layout.fences.has(to) && closed.every((p) => p.cells.has(from) || !p.cells.has(to));
   return {
     canStep,
     toExit: distanceField(venue.grid, canStep, venue.exits),

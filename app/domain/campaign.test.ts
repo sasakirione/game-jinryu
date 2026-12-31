@@ -24,11 +24,15 @@ describe("campaign", () => {
     expect(isUnlocked(campaign, "unknown")).toBe(false);
   });
 
-  it.prop("クリアを重ねても遊べる舞台は減らない", { cleared: Schema.Array(Schema.Literals(["fireworks", "second", "third"])) }, ({ cleared }) => {
-    cleared.reduce((before, id) => {
-      const after = recordClear(before, id);
-      for (const stage of order) if (isUnlocked(before, stage)) expect(isUnlocked(after, stage)).toBe(true);
-      return after;
-    }, newCampaign(order));
-  });
+  it.prop(
+    "クリアを重ねても遊べる舞台は減らない",
+    { cleared: Schema.Array(Schema.Literals(["fireworks", "second", "third"])) },
+    ({ cleared }) => {
+      cleared.reduce((before, id) => {
+        const after = recordClear(before, id);
+        for (const stage of order) if (isUnlocked(before, stage)) expect(isUnlocked(after, stage)).toBe(true);
+        return after;
+      }, newCampaign(order));
+    },
+  );
 });

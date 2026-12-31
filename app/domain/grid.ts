@@ -29,7 +29,8 @@ const adjacencyOf = memoByRef((grid: Grid) =>
 );
 
 /** 上下左右の隣。斜めは柵の角をすり抜けるので含めない */
-export const neighbors = (grid: Grid, cell: Cell): ReadonlyArray<Cell> => adjacencyOf(grid)[cell] as ReadonlyArray<Cell>;
+export const neighbors = (grid: Grid, cell: Cell): ReadonlyArray<Cell> =>
+  adjacencyOf(grid)[cell] as ReadonlyArray<Cell>;
 
 /** 2 点間のマンハッタン距離 */
 export const distanceBetween = (grid: Grid, a: Cell, b: Cell): number =>

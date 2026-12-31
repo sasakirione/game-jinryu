@@ -12,16 +12,13 @@ export default async function handleRequest(
   let shellRendered = false;
   const userAgent = request.headers.get("user-agent");
 
-  const body = await renderToReadableStream(
-    <ServerRouter context={routerContext} url={request.url} />,
-    {
-      onError(error: unknown) {
-        status = 500;
-        // シェル描画前のエラーは reject されるのでここでは記録しない
-        if (shellRendered) console.error(error);
-      },
+  const body = await renderToReadableStream(<ServerRouter context={routerContext} url={request.url} />, {
+    onError(error: unknown) {
+      status = 500;
+      // シェル描画前のエラーは reject されるのでここでは記録しない
+      if (shellRendered) console.error(error);
     },
-  );
+  });
   shellRendered = true;
 
   // bot には全体の描画完了を待ってから返す

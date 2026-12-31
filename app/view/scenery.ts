@@ -91,9 +91,7 @@ const spansOf = ({ rect, roads }: Town): ReadonlyArray<Span> => {
   const sorted = [...roads].sort((a, b) => a.x - b.x);
   const froms = [rect.x, ...sorted.map((road) => road.x + road.width)];
   const tos = [...sorted.map((road) => road.x), rect.x + rect.width];
-  return froms
-    .map((from, i): Span => [from, tos[i] as number])
-    .filter(([from, to]) => to - from > SIDE_GAP * 2);
+  return froms.map((from, i): Span => [from, tos[i] as number]).filter(([from, to]) => to - from > SIDE_GAP * 2);
 };
 
 export const housesOf = (town: Town): ReadonlyArray<House> => {

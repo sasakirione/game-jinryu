@@ -7,8 +7,7 @@ import { apply, Command, Intervention, Outcome, Session, start } from "../domain
 import { look } from "./fixtures";
 import { click, headline, hotspots, personPosition, rejectionMessage, Tool } from "./model";
 
-const int = (minimum: number, maximum: number) =>
-  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
 const stage = stageOf(["vv...", "....S"], { dismissalTick: 5 });
 const planning = start(stage);
@@ -77,7 +76,10 @@ describe("view model: 表示", () => {
     const finished = (outcome: Outcome) => Session.Finished({ stage, sim: running.sim, used: 0, outcome });
     expect(headline(finished(Outcome.Accident()), look.wording)).toEqual({ title: "テスト", sub: "事故が発生した" });
     const score = { speed: 1, satisfaction: 2, cost: 3, total: 2 };
-    expect(headline(finished(Outcome.Clear({ score })), look.wording)).toEqual({ title: "テスト", sub: "全員が無事に帰った" });
+    expect(headline(finished(Outcome.Clear({ score })), look.wording)).toEqual({
+      title: "テスト",
+      sub: "全員が無事に帰った",
+    });
   });
 
   it.prop("駒は今いるセルと踏み出し先の間にいる", { id: int(0, 5000), progress: int(0, 99) }, ({ id, progress }) => {
@@ -118,14 +120,37 @@ describe("view model: 表示", () => {
 
   it("stage-result-accident: 危険が長く続く場所から順に、近いものはまとめて知らせる", () => {
     const grid = { width: 30, height: 1 };
-    const danger = new Map([[0, 3], [2, 9], [20, 5], [27, 1]]);
+    const danger = new Map([
+      [0, 3],
+      [2, 9],
+      [20, 5],
+      [27, 1],
+    ]);
     expect(hotspots(grid, danger, 10)).toEqual([
       { cell: 2, level: 0.9 },
       { cell: 20, level: 0.5 },
       { cell: 27, level: 0.1 },
     ]);
     expect(hotspots(grid, new Map([[0, 99]]), 10)).toEqual([{ cell: 0, level: 1 }]);
-    expect(hotspots(grid, new Map([[0, 2], [4, 1]]), 10)).toHaveLength(1);
-    expect(hotspots(grid, new Map([[0, 2], [5, 1]]), 10)).toHaveLength(2);
+    expect(
+      hotspots(
+        grid,
+        new Map([
+          [0, 2],
+          [4, 1],
+        ]),
+        10,
+      ),
+    ).toHaveLength(1);
+    expect(
+      hotspots(
+        grid,
+        new Map([
+          [0, 2],
+          [5, 1],
+        ]),
+        10,
+      ),
+    ).toHaveLength(2);
   });
 });

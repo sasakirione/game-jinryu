@@ -4,8 +4,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { housesOf, type Town } from "./scenery";
 
-const int = (minimum: number, maximum: number) =>
-  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
 /** 左から順に「空き地の幅」と「道の幅」を並べて、重ならない道の町を作る */
 const towns = {
@@ -15,7 +14,13 @@ const towns = {
   parts: Schema.Array(Schema.Struct({ gap: int(0, 20), road: int(1, 5) })).check(Schema.isMaxLength(4)),
   tail: int(0, 20),
 };
-const townOf = (c: { x: number; y: number; height: number; parts: ReadonlyArray<{ gap: number; road: number }>; tail: number }): Town => {
+const townOf = (c: {
+  x: number;
+  y: number;
+  height: number;
+  parts: ReadonlyArray<{ gap: number; road: number }>;
+  tail: number;
+}): Town => {
   const roads = c.parts.reduce<ReadonlyArray<Town["roads"][number]>>((found, { gap, road }, i) => {
     const last = found.at(-1);
     const from = last ? last.x + last.width : c.x;
@@ -46,7 +51,10 @@ describe("scenery: 町並みの家", () => {
   });
 
   it("道に挟まれた区画を、幅に応じた軒数で 3 列に埋める", () => {
-    const houses = housesOf({ rect: { x: 0, y: 20, width: 16, height: 9 }, roads: [{ name: "a", x: 7, width: 2, heading: "south" }] });
+    const houses = housesOf({
+      rect: { x: 0, y: 20, width: 16, height: 9 },
+      roads: [{ name: "a", x: 7, width: 2, heading: "south" }],
+    });
     expect(houses).toHaveLength(2 * 2 * 3);
     expect(houses[0]).toEqual({ x0: 0.2, x1: 3.3, y0: 20.3, y1: 22.8, height: 1, tone: 0 });
     expect(houses[3]).toMatchObject({ x0: 3.7, height: 1, tone: 3, y0: 23.2 });
@@ -54,8 +62,7 @@ describe("scenery: 町並みの家", () => {
 
   it("家の幅が残らない細い隙間には建てない", () => {
     const road = (x: number) => ({ name: "a", x, width: 2, heading: "south" }) as const;
-    const narrow = (gap: number) =>
-      housesOf({ rect: { x: 0, y: 0, width: gap + 2, height: 9 }, roads: [road(gap)] });
+    const narrow = (gap: number) => housesOf({ rect: { x: 0, y: 0, width: gap + 2, height: 9 }, roads: [road(gap)] });
     expect(narrow(0.4)).toEqual([]);
     expect(narrow(0.2)).toEqual([]);
     expect(narrow(0.5)).toHaveLength(3);

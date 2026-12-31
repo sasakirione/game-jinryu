@@ -28,9 +28,7 @@ export const newGame = (catalog: Catalog): Game => ({
 /** 今の舞台の次にあって、もう開いている舞台 */
 export const nextScenario = ({ catalog, campaign, screen }: Game): Option.Option<Scenario> => {
   const current = catalog.findIndex(({ stage }) => stage.id === screen.session.stage.id);
-  return Option.fromNullishOr(catalog[current + 1]).pipe(
-    Option.filter(({ stage }) => isUnlocked(campaign, stage.id)),
-  );
+  return Option.fromNullishOr(catalog[current + 1]).pipe(Option.filter(({ stage }) => isUnlocked(campaign, stage.id)));
 };
 
 const onScreen = (game: Game, action: Action): Game => {

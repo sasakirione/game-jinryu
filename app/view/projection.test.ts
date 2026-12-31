@@ -4,8 +4,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Option, Schema } from "effect";
 import { approach, cameraOf, cellUnder, depthOf, project, smoothstep, unproject } from "./projection";
 
-const int = (minimum: number, maximum: number) =>
-  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
 const world = { width: 50, height: 36 };
 const View = { tilt: int(0, 10), width: int(400, 2000), height: int(400, 1400) };
@@ -42,7 +41,12 @@ describe("projection", () => {
 
   it.prop("会場の四隅は余白の内側に収まる", View, (a) => {
     const camera = cameraOf(a.tilt / 10, a, world, margin);
-    for (const [x, y] of [[0, 0], [50, 0], [0, 36], [50, 36]] as const) {
+    for (const [x, y] of [
+      [0, 0],
+      [50, 0],
+      [0, 36],
+      [50, 36],
+    ] as const) {
       const p = project(camera, x, y, 0);
       expect(p.x).toBeGreaterThanOrEqual(margin.side - 1e-6);
       expect(p.x).toBeLessThanOrEqual(a.width - margin.side + 1e-6);
@@ -82,7 +86,12 @@ describe("projection", () => {
   it("手前 (画面の下) にあるものほど奥行きの値が大きい", () => {
     const camera = cameraOf(1, { width: 1000, height: 800 }, world, margin);
     expect(depthOf(camera, 10, 20)).toBeCloseTo(10 * camera.sin + 20 * camera.cos, 9);
-    const spots: ReadonlyArray<readonly [number, number]> = [[0, 0], [50, 0], [10, 12], [30, 30]];
+    const spots: ReadonlyArray<readonly [number, number]> = [
+      [0, 0],
+      [50, 0],
+      [10, 12],
+      [30, 30],
+    ];
     const byDepth = [...spots].sort((a, b) => depthOf(camera, ...a) - depthOf(camera, ...b));
     const byScreen = [...spots].sort((a, b) => project(camera, ...a, 0).y - project(camera, ...b, 0).y);
     expect(byDepth).toEqual(byScreen);
@@ -93,7 +102,12 @@ describe("projection", () => {
     expect(cellUnder(camera, world, { x: 24, y: 100 })).toEqual(Option.some(0));
     expect(cellUnder(camera, world, { x: 24 + 20 * 3.5, y: 100 + 20 * 2.5 })).toEqual(Option.some(103));
     expect(cellUnder(camera, world, { x: 1023, y: 819 })).toEqual(Option.some(1799));
-    for (const point of [{ x: 23, y: 101 }, { x: 25, y: 99 }, { x: 1025, y: 101 }, { x: 25, y: 821 }]) {
+    for (const point of [
+      { x: 23, y: 101 },
+      { x: 25, y: 99 },
+      { x: 1025, y: 101 },
+      { x: 25, y: 821 },
+    ]) {
       expect(Option.isNone(cellUnder(camera, world, point))).toBe(true);
     }
   });

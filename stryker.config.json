@@ -2,9 +2,7 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "vitest",
   "vitest": { "configFile": "vitest.mutation.config.ts" },
-  "plugins": [
-    "@stryker-mutator/vitest-runner"
-  ],
+  "plugins": ["@stryker-mutator/vitest-runner"],
   "mutate": [
     "app/domain/**/*.ts",
     "app/view/projection.ts",
@@ -16,10 +14,7 @@
     "!app/**/*.test.ts",
     "!app/domain/fixtures.ts"
   ],
-  "reporters": [
-    "clear-text",
-    "json"
-  ],
+  "reporters": ["clear-text", "json"],
   "coverageAnalysis": "perTest",
   "incremental": true,
   "tempDirName": ".stryker-tmp",

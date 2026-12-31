@@ -17,10 +17,7 @@ export interface Venue {
 }
 
 /** 文字の地図。'#' 建物、'S' 出口、'v' 観覧場所、'E' 入口、その他は道 */
-export const parseMap = (
-  rows: ReadonlyArray<string>,
-  passages: ReadonlyArray<Passage> = [],
-): Venue => {
+export const parseMap = (rows: ReadonlyArray<string>, passages: ReadonlyArray<Passage> = []): Venue => {
   const grid = { width: rows[0]?.length ?? 0, height: rows.length };
   const chars = rows.join("");
   const cellsOf = (char: string): ReadonlyArray<Cell> =>

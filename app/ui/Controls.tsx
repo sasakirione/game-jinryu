@@ -20,7 +20,12 @@ const Message = ({ text }: { readonly text: string | null }) => (
 );
 
 /** 計画中の欄。地図の凡例がそのまま道具箱になる */
-function Legend({ session, tool, message, dispatch }: Props["screen"] & { readonly session: Of<"Planning">; readonly dispatch: Props["dispatch"] }) {
+function Legend({
+  session,
+  tool,
+  message,
+  dispatch,
+}: Props["screen"] & { readonly session: Of<"Planning">; readonly dispatch: Props["dispatch"] }) {
   return (
     <>
       <h2>凡例と資機材</h2>
@@ -70,7 +75,18 @@ function ToolRow({
 }
 
 /** 開場後の欄。本部の進行表と指令 */
-function Headquarters({ session, tool, message, look, onNext, dispatch }: Props["screen"] & { readonly session: Of<"Running" | "Finished">; readonly dispatch: Props["dispatch"]; readonly onNext: Props["onNext"] }) {
+function Headquarters({
+  session,
+  tool,
+  message,
+  look,
+  onNext,
+  dispatch,
+}: Props["screen"] & {
+  readonly session: Of<"Running" | "Finished">;
+  readonly dispatch: Props["dispatch"];
+  readonly onNext: Props["onNext"];
+}) {
   const { show, present, home, expected } = progressOf(session);
   return (
     <>
@@ -114,7 +130,9 @@ function Headquarters({ session, tool, message, look, onNext, dispatch }: Props[
                 type="button"
                 key={order.id}
                 aria-pressed={order.done}
-                onClick={() => dispatch(Action.Run({ command: Command.Intervene({ intervention: order.intervention }) }))}
+                onClick={() =>
+                  dispatch(Action.Run({ command: Command.Intervene({ intervention: order.intervention }) }))
+                }
               >
                 {order.label}
               </button>

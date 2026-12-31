@@ -5,8 +5,7 @@ import { Schema } from "effect";
 import { distanceBetween, neighbors } from "./grid";
 import { type CanStep, distanceField, UNREACHABLE } from "./navigation";
 
-const int = (minimum: number, maximum: number) =>
-  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
 const World = {
   width: int(1, 6),

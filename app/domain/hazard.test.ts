@@ -4,8 +4,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { drawAt, type Exposure, type Hazard, hazardOf, pressureOf, type Velocity } from "./hazard";
 
-const int = (minimum: number, maximum: number) =>
-  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
 const hazard: Hazard = {
   onsetDensity: 5,
@@ -78,28 +77,58 @@ describe("hazardOf", () => {
 });
 
 const Directions = { picks: Schema.Array(int(0, 4)) };
-const vectors: ReadonlyArray<Velocity> = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+const vectors: ReadonlyArray<Velocity> = [
+  [0, 0],
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
 const velocities = (picks: ReadonlyArray<number>) => picks.map((i) => vectors[i] as Velocity);
 
 describe("pressureOf", () => {
-  it.prop("stage-result-risk-pressure: 速度の分散は 0 以上 1 以下で、順番と左右の反転に依らない", Directions, ({ picks }) => {
-    const v = velocities(picks);
-    const p = pressureOf(v);
-    expect(p).toBeGreaterThanOrEqual(0);
-    expect(p).toBeLessThanOrEqual(1);
-    expect(pressureOf([...v].reverse())).toBeCloseTo(p, 12);
-    expect(pressureOf(v.map(([x, y]) => [-x, -y] as const))).toBeCloseTo(p, 12);
-  });
+  it.prop(
+    "stage-result-risk-pressure: 速度の分散は 0 以上 1 以下で、順番と左右の反転に依らない",
+    Directions,
+    ({ picks }) => {
+      const v = velocities(picks);
+      const p = pressureOf(v);
+      expect(p).toBeGreaterThanOrEqual(0);
+      expect(p).toBeLessThanOrEqual(1);
+      expect(pressureOf([...v].reverse())).toBeCloseTo(p, 12);
+      expect(pressureOf(v.map(([x, y]) => [-x, -y] as const))).toBeCloseTo(p, 12);
+    },
+  );
 
   it.prop("全員が同じ動きなら 0", { pick: int(0, 4), n: int(0, 20) }, ({ pick, n }) => {
     expect(pressureOf(Array.from({ length: n }, () => vectors[pick] as Velocity))).toBeCloseTo(0, 12);
   });
 
   it("正面からぶつかる流れは 1、直角は 0.5、半分が止まると 0.25", () => {
-    expect(pressureOf([[1, 0], [-1, 0]])).toBe(1);
-    expect(pressureOf([[0, 1], [0, -1]])).toBe(1);
-    expect(pressureOf([[1, 0], [0, 1]])).toBe(0.5);
-    expect(pressureOf([[1, 0], [0, 0]])).toBe(0.25);
+    expect(
+      pressureOf([
+        [1, 0],
+        [-1, 0],
+      ]),
+    ).toBe(1);
+    expect(
+      pressureOf([
+        [0, 1],
+        [0, -1],
+      ]),
+    ).toBe(1);
+    expect(
+      pressureOf([
+        [1, 0],
+        [0, 1],
+      ]),
+    ).toBe(0.5);
+    expect(
+      pressureOf([
+        [1, 0],
+        [0, 0],
+      ]),
+    ).toBe(0.25);
   });
 });
 

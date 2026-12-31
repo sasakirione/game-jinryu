@@ -37,13 +37,52 @@ export const rect = (x0: number, y0: number, x1: number, y1: number, z = 0): Rea
   [x0, y1, z],
 ];
 
-export const box = (g: G, camera: Camera, x0: number, y0: number, x1: number, y1: number, h: number, wall: string, roof: string) => {
-  fill(g, camera, [[x0, y0, 0], [x0, y1, 0], [x0, y1, h], [x0, y0, h]], `color-mix(in srgb, ${wall} 60%, black)`);
-  fill(g, camera, [[x0, y1, 0], [x1, y1, 0], [x1, y1, h], [x0, y1, h]], `color-mix(in srgb, ${wall} 85%, black)`);
+export const box = (
+  g: G,
+  camera: Camera,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  h: number,
+  wall: string,
+  roof: string,
+) => {
+  fill(
+    g,
+    camera,
+    [
+      [x0, y0, 0],
+      [x0, y1, 0],
+      [x0, y1, h],
+      [x0, y0, h],
+    ],
+    `color-mix(in srgb, ${wall} 60%, black)`,
+  );
+  fill(
+    g,
+    camera,
+    [
+      [x0, y1, 0],
+      [x1, y1, 0],
+      [x1, y1, h],
+      [x0, y1, h],
+    ],
+    `color-mix(in srgb, ${wall} 85%, black)`,
+  );
   fill(g, camera, rect(x0, y0, x1, y1, h), roof);
 };
 
-export const label = (g: G, camera: Camera, text: string, x: number, y: number, size: number, color: string, halo: string) => {
+export const label = (
+  g: G,
+  camera: Camera,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+  halo: string,
+) => {
   const p = project(camera, x, y, 0);
   g.font = `600 ${Math.max(11, size * camera.scale)}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
   g.textAlign = "center";

@@ -2,18 +2,17 @@
 // @effect-diagnostics unstableApiUsage:off
 import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
+import { CELL_UNITS, densityOf, type Person } from "./crowd";
 import { rules, stageOf } from "./fixtures";
 import { distanceBetween, neighbors } from "./grid";
 import { drawAt } from "./hazard";
 import { paceOf } from "./pedestrian";
-import { CELL_UNITS, densityOf, type Person } from "./crowd";
-import { openVenue, outcomeOf, type SimState, step } from "./simulation";
 import { routesFor } from "./routes";
-import { capacityAt } from "./supervision";
+import { openVenue, outcomeOf, type SimState, step } from "./simulation";
 import { emptyLayout, type Stage } from "./stage";
+import { capacityAt } from "./supervision";
 
-const int = (minimum: number, maximum: number) =>
-  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
 const times = (stage: Stage, state: SimState, n: number): SimState =>
   n === 0 ? state : times(stage, step(stage, state), n - 1);
@@ -131,18 +130,26 @@ describe("simulation", () => {
       expect(outcomeOf(stage, state)).toBe("accident");
     });
 
-    it.prop("stage-result-accident-below-onset: 基準に届かなければ、何刻たっても事故にならない", { seed: int(0, 1000), ticks: int(0, 30) }, ({ seed, ticks }) => {
-      const state = times({ ...stage, seed }, stuck(rules.hazard.onsetDensity - 1), ticks);
-      expect(state.risk.size).toBe(0);
-      expect(state.danger.size).toBe(0);
-      expect(outcomeOf(stage, state)).toBe("ongoing");
-    });
+    it.prop(
+      "stage-result-accident-below-onset: 基準に届かなければ、何刻たっても事故にならない",
+      { seed: int(0, 1000), ticks: int(0, 30) },
+      ({ seed, ticks }) => {
+        const state = times({ ...stage, seed }, stuck(rules.hazard.onsetDensity - 1), ticks);
+        expect(state.risk.size).toBe(0);
+        expect(state.danger.size).toBe(0);
+        expect(outcomeOf(stage, state)).toBe("ongoing");
+      },
+    );
 
-    it.prop("stage-result-accident: 事故はその刻の抽選が確率を下回ったときだけ起きる", { seed: int(0, 10_000) }, ({ seed }) => {
-      const likely = { ...stage, seed, rules: { ...rules, hazard: { ...rules.hazard, ratePerTick: 0.5 } } };
-      const state = step(likely, stuck(rules.hazard.onsetDensity));
-      expect(state.accident).toBe(drawAt(seed, 1, 0) < (state.risk.get(0) as number) ? 0 : null);
-    });
+    it.prop(
+      "stage-result-accident: 事故はその刻の抽選が確率を下回ったときだけ起きる",
+      { seed: int(0, 10_000) },
+      ({ seed }) => {
+        const likely = { ...stage, seed, rules: { ...rules, hazard: { ...rules.hazard, ratePerTick: 0.5 } } };
+        const state = step(likely, stuck(rules.hazard.onsetDensity));
+        expect(state.accident).toBe(drawAt(seed, 1, 0) < (state.risk.get(0) as number) ? 0 : null);
+      },
+    );
 
     it("stage-result-accident: 抽選の値が確率とちょうど同じなら起きない", () => {
       const ratePerTick = drawAt(stage.seed, 1, 0);
@@ -176,7 +183,11 @@ describe("simulation", () => {
         dismissalTick: 100,
         rules: { ...rules, capacity: 100, hazard: { ...rules.hazard, ratePerTick: 0.001, collapseDensity: 50 } },
       });
-      const moving = (id: number, at: number, toward: number): Person => ({ ...person(id, at, 1), toward, progress: 1 });
+      const moving = (id: number, at: number, toward: number): Person => ({
+        ...person(id, at, 1),
+        toward,
+        progress: 1,
+      });
       const riskAt = (people: ReadonlyArray<Person>, cell: number, guards: ReadonlyArray<number> = []) =>
         step(lane, { ...openVenue(lane, { fences: new Set(), guards }), people }).risk.get(cell) as number;
       const same = Array.from({ length: 6 }, (_, id) => moving(id, 0, 1));
@@ -233,7 +244,6 @@ describe("simulation", () => {
       const small = stageOf(["E.S"], { audience: 0, arrivals: { everyTicks: 5, total: 1 } });
       expect(outcomeOf(small, openVenue(small, emptyLayout))).toBe("ongoing");
     });
-
   });
 
   it("pedestrian-behavior-own-pace: 来場者の希望速度は、舞台の種と番号で決まる", () => {
@@ -323,7 +333,10 @@ describe("simulation", () => {
     const stage = stageOf(["E.E.S"], { audience: 2, arrivals: { everyTicks: 1, total: 3 } });
     const base = { ...openVenue(stage, emptyLayout), people: [] };
     const first = step(stage, base);
-    expect(first.people.map((p) => [p.id, p.at])).toEqual([[2, 0], [3, 2]]);
+    expect(first.people.map((p) => [p.id, p.at])).toEqual([
+      [2, 0],
+      [3, 2],
+    ]);
     const second = step(stage, first);
     expect(second.entered).toBe(3);
     expect(second.people.map((p) => p.id)).toEqual([2, 3, 4]);

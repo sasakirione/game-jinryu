@@ -6,8 +6,7 @@ import { advanceUntil, rules, stageOf } from "./fixtures";
 import { apply, Command, Intervention, remainingInterventions, Session, start } from "./session";
 import { cellsIn, parseMap } from "./venue";
 
-const int = (minimum: number, maximum: number) =>
-  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
 /*
  * 0 E v v . .
@@ -30,10 +29,13 @@ const rejection = (session: Session, command: Command): string => {
   const result = apply(session, command);
   return Result.isFailure(result) ? result.failure : "accepted";
 };
-const ticks = (session: Session, n: number): Session =>
-  n === 0 ? session : ticks(ok(session, Command.Tick()), n - 1);
+const ticks = (session: Session, n: number): Session => (n === 0 ? session : ticks(ok(session, Command.Tick()), n - 1));
 const finish = (session: Session) =>
-  advanceUntil(session, (s) => s._tag !== "Running", (s) => ok(s, Command.Tick()));
+  advanceUntil(
+    session,
+    (s) => s._tag !== "Running",
+    (s) => ok(s, Command.Tick()),
+  );
 const running = () => run(start(stage), Command.Open());
 const sim = (session: Session) => {
   if (session._tag === "Planning") throw new Error("開場していない");
@@ -86,13 +88,20 @@ describe("session: 計画", () => {
     expect(rejection(sealed, Command.Open())).toBe("path-blocked");
   });
 
-  it.prop("crowd-movement-blocked-by-fence: どう柵を置いても、開場できたなら全員に駅への道がある", { cells: Schema.Array(int(0, 19)) }, ({ cells }) => {
-    const planned = cells.reduce<Session>((s, cell) => Result.getOrElse(apply(s, fence(cell)), () => s), start(stage));
-    const opened = apply(planned, Command.Open());
-    if (Result.isFailure(opened)) return;
-    const state = sim(opened.success);
-    for (const person of state.people) expect(state.routes.toExit[person.at]).toBeLessThan(20);
-  });
+  it.prop(
+    "crowd-movement-blocked-by-fence: どう柵を置いても、開場できたなら全員に駅への道がある",
+    { cells: Schema.Array(int(0, 19)) },
+    ({ cells }) => {
+      const planned = cells.reduce<Session>(
+        (s, cell) => Result.getOrElse(apply(s, fence(cell)), () => s),
+        start(stage),
+      );
+      const opened = apply(planned, Command.Open());
+      if (Result.isFailure(opened)) return;
+      const state = sim(opened.success);
+      for (const person of state.people) expect(state.routes.toExit[person.at]).toBeLessThan(20);
+    },
+  );
 });
 
 describe("session: 介入", () => {
@@ -125,7 +134,11 @@ describe("session: 介入", () => {
   it("stage-flow-restrict-passage: 規制した通路には新しく入らない", () => {
     let session = run(running(), intervene(Intervention.Restrict({ passage: "west" })));
     for (let i = 0; i < 40 && session._tag === "Running"; i++) {
-      const before = new Set(sim(session).people.filter((p) => west.cells.has(p.at)).map((p) => p.id));
+      const before = new Set(
+        sim(session)
+          .people.filter((p) => west.cells.has(p.at))
+          .map((p) => p.id),
+      );
       session = ok(session, Command.Tick());
       for (const p of sim(session).people) {
         if (west.cells.has(p.at)) expect(before.has(p.id)).toBe(true);
@@ -150,12 +163,16 @@ describe("session: 介入", () => {
     expect(rejection(paused, intervene(Intervention.PauseEntry()))).toBe("already-paused");
   });
 
-  it.prop("stage-flow-no-recovery: 時間が進んでも残り手数は増えない", { n: int(0, 40), use: Schema.Boolean }, ({ n, use }) => {
-    let session = use ? run(running(), intervene(Intervention.PauseEntry())) : running();
-    const remaining = remainingInterventions(session);
-    for (let i = 0; i < n && session._tag === "Running"; i++) session = ok(session, Command.Tick());
-    expect(remainingInterventions(session)).toBe(remaining);
-  });
+  it.prop(
+    "stage-flow-no-recovery: 時間が進んでも残り手数は増えない",
+    { n: int(0, 40), use: Schema.Boolean },
+    ({ n, use }) => {
+      let session = use ? run(running(), intervene(Intervention.PauseEntry())) : running();
+      const remaining = remainingInterventions(session);
+      for (let i = 0; i < n && session._tag === "Running"; i++) session = ok(session, Command.Tick());
+      expect(remainingInterventions(session)).toBe(remaining);
+    },
+  );
 
   it("crowd-movement-reproducible: 同じ時点の同じ介入なら、動きも成否も評価も同じになる", () => {
     const play = () => {

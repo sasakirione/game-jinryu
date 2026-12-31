@@ -4,8 +4,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { evaluate, type Performance } from "./evaluation";
 
-const int = (minimum: number, maximum: number) =>
-  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
 const perf: Performance = {
   tick: 200,
@@ -28,13 +27,23 @@ describe("evaluation", () => {
     expect(evaluate({ ...perf, placeable: 0, placed: 0 }).cost).toBe(100);
   });
 
-  it.prop("どの点も 0 から 100", { tick: int(1, 10000), crowded: int(0, 1000), turned: int(0, 100), placed: int(0, 12) }, (a) => {
-    const score = evaluate({ ...perf, tick: a.tick, crowdedTicks: a.crowded, turnedAway: a.turned, placed: a.placed });
-    for (const value of Object.values(score)) {
-      expect(value).toBeGreaterThanOrEqual(0);
-      expect(value).toBeLessThanOrEqual(100);
-    }
-  });
+  it.prop(
+    "どの点も 0 から 100",
+    { tick: int(1, 10000), crowded: int(0, 1000), turned: int(0, 100), placed: int(0, 12) },
+    (a) => {
+      const score = evaluate({
+        ...perf,
+        tick: a.tick,
+        crowdedTicks: a.crowded,
+        turnedAway: a.turned,
+        placed: a.placed,
+      });
+      for (const value of Object.values(score)) {
+        expect(value).toBeGreaterThanOrEqual(0);
+        expect(value).toBeLessThanOrEqual(100);
+      }
+    },
+  );
 
   it.prop("遅いほど、混むほど、置くほど点は上がらない", { a: int(1, 500), b: int(1, 500) }, ({ a, b }) => {
     const [low, high] = a <= b ? [a, b] : [b, a];

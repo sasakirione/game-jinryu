@@ -16,7 +16,10 @@ export const look: Look = {
 
 export const scenarioOf = (stage: Stage): Scenario => ({ stage, look });
 
-export const scenarios = (first: string, ...rest: ReadonlyArray<string>): readonly [Scenario, ...ReadonlyArray<Scenario>] => {
+export const scenarios = (
+  first: string,
+  ...rest: ReadonlyArray<string>
+): readonly [Scenario, ...ReadonlyArray<Scenario>] => {
   const one = (id: string) => scenarioOf(stageOf(["v...S"], { id, audience: 1, interventions: 1 }));
   return [one(first), ...rest.map(one)];
 };

@@ -1,7 +1,7 @@
 /* 斜め上から見たミニチュア模型 */
 import { xOf, yOf } from "../domain/grid";
 import type { Rect } from "../domain/venue";
-import { box, circle, fill, type G, INK, label, reach, RED, rect } from "./canvas";
+import { box, circle, fill, type G, INK, label, RED, reach, rect } from "./canvas";
 import { hotspots, personPosition } from "./model";
 import { type Camera, depthOf, type Point, project } from "./projection";
 import { housesOf, Spectacle } from "./scenery";
@@ -59,8 +59,28 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
   const { venue, rules } = stage;
   const { grid } = venue;
   const { waters, gatherings, towns, gates, spectacle } = look.scenery;
-  fill(g, camera, [[0, grid.height, 0], [grid.width, grid.height, 0], [grid.width, grid.height, -1.5], [0, grid.height, -1.5]], "#7d5a41");
-  fill(g, camera, [[0, 0, 0], [0, grid.height, 0], [0, grid.height, -1.5], [0, 0, -1.5]], "#5a4030");
+  fill(
+    g,
+    camera,
+    [
+      [0, grid.height, 0],
+      [grid.width, grid.height, 0],
+      [grid.width, grid.height, -1.5],
+      [0, grid.height, -1.5],
+    ],
+    "#7d5a41",
+  );
+  fill(
+    g,
+    camera,
+    [
+      [0, 0, 0],
+      [0, grid.height, 0],
+      [0, grid.height, -1.5],
+      [0, 0, -1.5],
+    ],
+    "#5a4030",
+  );
   fill(g, camera, rect(0, 0, grid.width, grid.height), GROUND);
   waters.forEach((area) => fill(g, camera, corners(area.rect), "#28506b"));
   gatherings.forEach((area) => fill(g, camera, corners(area.rect), "#56705a"));
@@ -86,11 +106,13 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
 
   const at = (x: number, y: number, draw: () => void) => ({ depth: depthOf(camera, x, y), draw });
   const solids = [
-    ...towns.flatMap(housesOf).map((h) =>
-      at((h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2, () =>
-        box(g, camera, h.x0, h.y0, h.x1, h.y1, h.height, WALLS[h.tone] as string, ROOFS[h.tone] as string),
+    ...towns
+      .flatMap(housesOf)
+      .map((h) =>
+        at((h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2, () =>
+          box(g, camera, h.x0, h.y0, h.x1, h.y1, h.height, WALLS[h.tone] as string, ROOFS[h.tone] as string),
+        ),
       ),
-    ),
     ...[...sim.layout.fences].map((cell) => {
       const x = xOf(venue.grid, cell);
       const y = yOf(venue.grid, cell);

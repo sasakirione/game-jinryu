@@ -33,9 +33,7 @@ const venue: Venue = {
   walls: new Set([...cells(river), ...cells(block).filter((c) => !open.has(c)), ...cells(south)]),
   exits: cells({ x: station.x, y: station.y - 1, width: station.width, height: 1 }),
   viewing: cells(viewingArea),
-  entries: cells({ x: 0, y: 17, width: 1, height: 1 }).concat(
-    cells({ x: grid.width - 1, y: 17, width: 1, height: 1 }),
-  ),
+  entries: cells({ x: 0, y: 17, width: 1, height: 1 }).concat(cells({ x: grid.width - 1, y: 17, width: 1, height: 1 })),
   passages,
 };
 

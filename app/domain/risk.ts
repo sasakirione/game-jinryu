@@ -11,9 +11,7 @@ export const dangerOf = (
   onsetDensity: number,
 ): ReadonlyMap<Cell, number> =>
   new Map(
-    [...density]
-      .filter(([, count]) => count >= onsetDensity)
-      .map(([cell]) => [cell, (previous.get(cell) ?? 0) + 1]),
+    [...density].filter(([, count]) => count >= onsetDensity).map(([cell]) => [cell, (previous.get(cell) ?? 0) + 1]),
   );
 
 /**

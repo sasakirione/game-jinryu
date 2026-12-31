@@ -8,11 +8,13 @@ import { canSee } from "./sight";
 import { chooseStep, type Surroundings } from "./steering";
 import { parseMap } from "./venue";
 
-const int = (minimum: number, maximum: number) =>
-  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
 /** 地図と混雑から、(x, y) にいる人の次の一歩を決める */
-const scene = (rows: ReadonlyArray<string>, crowd: ReadonlyArray<readonly [x: number, y: number, count: number]> = []) => {
+const scene = (
+  rows: ReadonlyArray<string>,
+  crowd: ReadonlyArray<readonly [x: number, y: number, count: number]> = [],
+) => {
   const venue = parseMap(rows);
   const { grid, walls } = venue;
   const counts = new Map(crowd.map(([x, y, n]) => [cellAt(grid, x, y), n]));
@@ -105,7 +107,12 @@ describe("steering", () => {
   it("同じくらい良い道が複数あれば、好みの番号で選び分ける", () => {
     const step = scene(["S..", "...", "..."]);
     const chosen = [0, 1, 2, 3].map((preference) => step(2, 2, { preference }));
-    expect(chosen).toEqual([[2, 1], [1, 2], [2, 1], [1, 2]]);
+    expect(chosen).toEqual([
+      [2, 1],
+      [1, 2],
+      [2, 1],
+      [1, 2],
+    ]);
   });
 
   it("満員の隣には踏み出さない。横がましでなければ待つ", () => {
@@ -120,7 +127,14 @@ describe("steering", () => {
   });
 
   it("目的地にいれば、今より空いた隣の目的地へだけ寄る", () => {
-    const gate = (here: number, side: number) => scene(["SS"], [[0, 0, here], [1, 0, side]])(0, 0);
+    const gate = (here: number, side: number) =>
+      scene(
+        ["SS"],
+        [
+          [0, 0, here],
+          [1, 0, side],
+        ],
+      )(0, 0);
     expect(gate(5, 0)).toEqual([1, 0]);
     expect(gate(1, 0)).toBeNull();
     expect(gate(3, 2)).toBeNull();
@@ -130,20 +144,40 @@ describe("steering", () => {
     expect(scene(["..#S"])(0, 0)).toBeNull();
   });
 
-  it.prop("混雑が無ければ、必ず目的地へ 1 歩近づく", { at: int(1, 29), preference: int(0, 7) }, ({ at, preference }) => {
-    const grid = { width: 6, height: 5 };
-    const canStep = () => true;
-    const field = distanceField(grid, canStep, [0]);
-    const next = chooseStep(
-      { grid, canStep, field, sees: () => true, crowd: () => 0, full: () => false, horizon: 8, preference, came: null },
-      at,
-    );
-    expect(field[next as number]).toBe((field[at] as number) - 1);
-  });
+  it.prop(
+    "混雑が無ければ、必ず目的地へ 1 歩近づく",
+    { at: int(1, 29), preference: int(0, 7) },
+    ({ at, preference }) => {
+      const grid = { width: 6, height: 5 };
+      const canStep = () => true;
+      const field = distanceField(grid, canStep, [0]);
+      const next = chooseStep(
+        {
+          grid,
+          canStep,
+          field,
+          sees: () => true,
+          crowd: () => 0,
+          full: () => false,
+          horizon: 8,
+          preference,
+          came: null,
+        },
+        at,
+      );
+      expect(field[next as number]).toBe((field[at] as number) - 1);
+    },
+  );
 
   it.prop(
     "どんな混雑でも、行ける隣を選び、満員と直前の場所への後戻りはしない",
-    { walls: Schema.Array(int(0, 29)), counts: Schema.Array(int(0, 9)), at: int(0, 29), preference: int(0, 7), came: int(0, 29) },
+    {
+      walls: Schema.Array(int(0, 29)),
+      counts: Schema.Array(int(0, 9)),
+      at: int(0, 29),
+      preference: int(0, 7),
+      came: int(0, 29),
+    },
     ({ walls, counts, at, preference, came }) => {
       const grid = { width: 6, height: 5 };
       const blocked = new Set(walls.filter((c) => c !== at));

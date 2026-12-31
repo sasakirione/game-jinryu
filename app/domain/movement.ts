@@ -17,25 +17,16 @@ export interface Walkable {
   readonly routes: Routes;
 }
 
-const sightFor = memoByRef((stage: Stage) =>
-  sightOf(stage.venue.grid, stage.venue.walls, stage.rules.sightRadius),
-);
+const sightFor = memoByRef((stage: Stage) => sightOf(stage.venue.grid, stage.venue.walls, stage.rules.sightRadius));
 
 /** 観覧中に混みすぎたら、空いている隣の観覧場所へ移る */
-const roomierViewing = (
-  stage: Stage,
-  state: Walkable,
-  taken: ReadonlyMap<Cell, number>,
-  at: Cell,
-): Cell | null => {
+const roomierViewing = (stage: Stage, state: Walkable, taken: ReadonlyMap<Cell, number>, at: Cell): Cell | null => {
   const here = taken.get(at) ?? 0;
   if (here <= stage.rules.comfortDensity) return null;
   const candidates = neighbors(stage.venue.grid, at).filter(
     (n) => state.routes.toViewing[n] === 0 && state.routes.canStep(at, n),
   );
-  const roomier = candidates.filter(
-    (n) => (taken.get(n) ?? 0) < Math.min(here - 1, capacityAt(stage, state, n)),
-  );
+  const roomier = candidates.filter((n) => (taken.get(n) ?? 0) < Math.min(here - 1, capacityAt(stage, state, n)));
   return emptiest(roomier, taken);
 };
 
@@ -69,12 +60,7 @@ const towardGoal = (
 };
 
 /** 踏み出すかどうかを決める。taken は踏み出した先も数えた人数 */
-const choose = (
-  stage: Stage,
-  state: Walkable,
-  taken: ReadonlyMap<Cell, number>,
-  person: Person,
-): Cell | null => {
+const choose = (stage: Stage, state: Walkable, taken: ReadonlyMap<Cell, number>, person: Person): Cell | null => {
   const watching = state.tick < stage.dismissalTick;
   const field = watching ? state.routes.toViewing : state.routes.toExit;
   return watching && field[person.at] === 0
@@ -94,8 +80,7 @@ const advance = (density: ReadonlyMap<Cell, number>, person: Walking): Person =>
     : { ...person, progress };
 };
 
-const claim = (taken: Map<Cell, number>, cell: Cell, delta: number) =>
-  taken.set(cell, (taken.get(cell) ?? 0) + delta);
+const claim = (taken: Map<Cell, number>, cell: Cell, delta: number) => taken.set(cell, (taken.get(cell) ?? 0) + delta);
 
 /**
  * 番号順に踏み出し先を予約していく。可変な予約表はこの関数の外に出ない。

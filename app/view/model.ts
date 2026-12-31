@@ -1,7 +1,7 @@
 import { Data } from "effect";
+import { CELL_UNITS, type Person } from "../domain/crowd";
 import { type Cell, distanceBetween, type Grid, xOf, yOf } from "../domain/grid";
 import { Command, Intervention, type Rejection, type Session } from "../domain/session";
-import { CELL_UNITS, type Person } from "../domain/crowd";
 import type { Point } from "./projection";
 import type { Wording } from "./scenery";
 
@@ -21,10 +21,8 @@ export interface Click {
 export const click = (session: Session, tool: Tool, cell: Cell): Click => {
   const nothing = { tool, command: null };
   return Tool.$match(tool, {
-    Fence: () =>
-      session._tag === "Planning" ? { tool, command: Command.Toggle({ piece: "fence", cell }) } : nothing,
-    Guard: () =>
-      session._tag === "Planning" ? { tool, command: Command.Toggle({ piece: "guard", cell }) } : nothing,
+    Fence: () => (session._tag === "Planning" ? { tool, command: Command.Toggle({ piece: "fence", cell }) } : nothing),
+    Guard: () => (session._tag === "Planning" ? { tool, command: Command.Toggle({ piece: "guard", cell }) } : nothing),
     MoveGuard: ({ from }): Click => {
       if (session._tag !== "Running") return nothing;
       if (from === null) {
@@ -89,11 +87,7 @@ const MERGE_DISTANCE = 4;
 /** 最大の警告のこの割合に満たない場所は知らせない。うるさいと前兆が読めない */
 const VISIBLE_LEVEL = 0.1;
 
-export const hotspots = (
-  grid: Grid,
-  risk: ReadonlyMap<Cell, number>,
-  alarmRisk: number,
-): ReadonlyArray<Hotspot> =>
+export const hotspots = (grid: Grid, risk: ReadonlyMap<Cell, number>, alarmRisk: number): ReadonlyArray<Hotspot> =>
   [...risk]
     .filter(([, chance]) => chance >= alarmRisk * VISIBLE_LEVEL)
     .sort(([, a], [, b]) => b - a)

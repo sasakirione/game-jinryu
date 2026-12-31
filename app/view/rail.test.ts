@@ -7,8 +7,7 @@ import { apply, Command, Intervention, Outcome, Session, start } from "../domain
 import { Tool } from "./model";
 import { handsOf, ordersOf, progressOf, stockOf, verdictOf } from "./rail";
 
-const int = (minimum: number, maximum: number) =>
-  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
 const passages = [{ id: "a", name: "西通り", cells: new Set([2]) }];
 const stage = stageOf(["vv...", "E...S"], { dismissalTick: 10, arrivals: { everyTicks: 2, total: 6 } }, passages);

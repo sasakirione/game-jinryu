@@ -47,9 +47,12 @@ export const cameraOf = (tilt: number, view: Size, world: Size, margin: Margin):
     depthScale: 1 - 0.38 * tilt,
     lift: 0.8 * tilt,
   };
-  const corners = [[0, 0], [world.width, 0], [0, world.height], [world.width, world.height]].map(
-    ([x, y]) => flat(base, x as number, y as number),
-  );
+  const corners = [
+    [0, 0],
+    [world.width, 0],
+    [0, world.height],
+    [world.width, world.height],
+  ].map(([x, y]) => flat(base, x as number, y as number));
   const xs = corners.map((c) => c.x);
   const ys = corners.map((c) => c.y);
   const room = view.height - margin.top - margin.bottom;
@@ -87,9 +90,7 @@ export const cellUnder = (camera: Camera, grid: Grid, screen: Point): Option.Opt
   const p = unproject(camera, screen);
   const x = Math.floor(p.x);
   const y = Math.floor(p.y);
-  return x >= 0 && x < grid.width && y >= 0 && y < grid.height
-    ? Option.some(cellAt(grid, x, y))
-    : Option.none();
+  return x >= 0 && x < grid.width && y >= 0 && y < grid.height ? Option.some(cellAt(grid, x, y)) : Option.none();
 };
 
 /** current から target へ、1 回で maxStep まで近づく */

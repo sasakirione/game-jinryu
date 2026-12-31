@@ -5,31 +5,31 @@
 
 ## 確度の記号
 
-| 記号 | 意味 |
-| --- | --- |
-| A | 本文を読んで確認した |
-| B | 検索結果の要約か二次資料だけ。数値を使う前に原典を読む |
+| 記号 | 意味                                                   |
+| ---- | ------------------------------------------------------ |
+| A    | 本文を読んで確認した                                   |
+| B    | 検索結果の要約か二次資料だけ。数値を使う前に原典を読む |
 
 仕様の YAML のコメントに出る `[仮定]` は、文献に根拠がないゲーム上の決め事。
 
 ## 出典
 
-| ID | 確度 | 出典 |
-| --- | --- | --- |
-| AKASHI | A | 明石市民夏まつり事故調査委員会 [花火大会事故調査報告書 (概要版)](https://www.city.akashi.lg.jp/documents/1976/gaiyou.pdf) 2002 |
-| HSE | A | HSE [Managing crowds safely (HSG154 第 2 版, 2000)](https://www.gkstill.com/Support/Links/Documents/managing-crowds-safely.pdf) 第三者サイトの写し |
-| HELBING07 | A | Helbing, Johansson, Al-Abideen [The Dynamics of Crowd Disasters](https://arxiv.org/pdf/physics/0701203) 2007 |
-| SEYFRIED05 | A | Seyfried ほか [The Fundamental Diagram of Pedestrian Movement Revisited](https://arxiv.org/html/physics/0506170) |
-| MOUSSAID11 | A (一部) | Moussaïd, Helbing, Theraulaz [How simple rules determine pedestrian behavior and crowd disasters](https://pmc.ncbi.nlm.nih.gov/articles/PMC3084058/) PNAS 2011 |
-| MOUSSAID10 | A (一部) | Moussaïd ほか [The Walking Behaviour of Pedestrian Social Groups](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0010047) PLoS ONE 2010 |
-| SIEBEN | A (序論) | Sieben, Schumann, Seyfried [Collective phenomena in crowds](https://arxiv.org/pdf/1702.07012) |
-| STAIRS | A | [High-statistics pedestrian dynamics on stairways](https://arxiv.org/html/2307.15609v2) |
-| TOBLER | A (二次) | [Tobler's hiking function](https://en.wikipedia.org/wiki/Tobler's_hiking_function) |
-| WBGT | A | 環境省 [暑さ指数とは](https://www.wbgt.env.go.jp/wbgt.php) |
-| FLOW | B | InCrowd Safety [Flow rates, densities and the maths](https://incrowdsafety.co.uk/flow-rates-densities-and-the-maths/) 流量の出典の指針名は書かれていない |
-| ITAEWON | B | Hwang & Kim [Virtual Reenactment of the Itaewon Crowd Crush](https://onlinelibrary.wiley.com/doi/10.1002/cav.70081) 2025 |
-| MIAO | B | Miao ほか [Analysis of Factors Affecting Walking Speed](https://www.researchgate.net/publication/372635967_Analysis_of_Factors_Affecting_Walking_Speed_Based_on_Natural_Field_Data_Considering_the_Attributes_of_Travelers_and_the_Travel_Environment) |
-| LIGHT | B | [道路照明と歩行者の総説](https://eprints.whiterose.ac.uk/id/eprint/140114/1/1477153516659783.pdf) ほか検索要約 |
+| ID         | 確度     | 出典                                                                                                                                                                                                                                                   |
+| ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| AKASHI     | A        | 明石市民夏まつり事故調査委員会 [花火大会事故調査報告書 (概要版)](https://www.city.akashi.lg.jp/documents/1976/gaiyou.pdf) 2002                                                                                                                         |
+| HSE        | A        | HSE [Managing crowds safely (HSG154 第 2 版, 2000)](https://www.gkstill.com/Support/Links/Documents/managing-crowds-safely.pdf) 第三者サイトの写し                                                                                                     |
+| HELBING07  | A        | Helbing, Johansson, Al-Abideen [The Dynamics of Crowd Disasters](https://arxiv.org/pdf/physics/0701203) 2007                                                                                                                                           |
+| SEYFRIED05 | A        | Seyfried ほか [The Fundamental Diagram of Pedestrian Movement Revisited](https://arxiv.org/html/physics/0506170)                                                                                                                                       |
+| MOUSSAID11 | A (一部) | Moussaïd, Helbing, Theraulaz [How simple rules determine pedestrian behavior and crowd disasters](https://pmc.ncbi.nlm.nih.gov/articles/PMC3084058/) PNAS 2011                                                                                         |
+| MOUSSAID10 | A (一部) | Moussaïd ほか [The Walking Behaviour of Pedestrian Social Groups](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0010047) PLoS ONE 2010                                                                                           |
+| SIEBEN     | A (序論) | Sieben, Schumann, Seyfried [Collective phenomena in crowds](https://arxiv.org/pdf/1702.07012)                                                                                                                                                          |
+| STAIRS     | A        | [High-statistics pedestrian dynamics on stairways](https://arxiv.org/html/2307.15609v2)                                                                                                                                                                |
+| TOBLER     | A (二次) | [Tobler's hiking function](https://en.wikipedia.org/wiki/Tobler's_hiking_function)                                                                                                                                                                     |
+| WBGT       | A        | 環境省 [暑さ指数とは](https://www.wbgt.env.go.jp/wbgt.php)                                                                                                                                                                                             |
+| FLOW       | B        | InCrowd Safety [Flow rates, densities and the maths](https://incrowdsafety.co.uk/flow-rates-densities-and-the-maths/) 流量の出典の指針名は書かれていない                                                                                               |
+| ITAEWON    | B        | Hwang & Kim [Virtual Reenactment of the Itaewon Crowd Crush](https://onlinelibrary.wiley.com/doi/10.1002/cav.70081) 2025                                                                                                                               |
+| MIAO       | B        | Miao ほか [Analysis of Factors Affecting Walking Speed](https://www.researchgate.net/publication/372635967_Analysis_of_Factors_Affecting_Walking_Speed_Based_on_Natural_Field_Data_Considering_the_Attributes_of_Travelers_and_the_Travel_Environment) |
+| LIGHT      | B        | [道路照明と歩行者の総説](https://eprints.whiterose.ac.uk/id/eprint/140114/1/1477153516659783.pdf) ほか検索要約                                                                                                                                         |
 
 ## 数値の控え
 
@@ -98,14 +98,14 @@
 
 ## 基本の行動原理の実装
 
-| 項目 | 実装 | 根拠 |
-| --- | --- | --- |
-| 単位 | 1 セル = 約 1 m、1 刻 = 0.25 秒 | 仮定 |
-| 希望速度 | 平均 1.3 m/s、標準偏差 0.2 の正規分布を 10 等分して代表値を引く | MOUSSAID11 |
-| 密度と速さ | `v/v0 = 1 - exp(-1.913 (1/ρ - 1/5.4))`。ρ は同じセルの自分以外の人数 | Weidmann の Kladek 型 |
-| 下限 | 1 割。混みきっても流れは止めない | HELBING07、割合は仮定 |
-| 視界 | 8 m 以内で、建物にさえぎられない所 (柵は透ける) | MOUSSAID11 |
-| 進路 | 見える混雑の遅れを足した歩数が最小の隣を選ぶ。横へは得なときだけ、後ろへは行かない | MOUSSAID11 を格子に置き換えた。仮定 |
+| 項目       | 実装                                                                               | 根拠                                |
+| ---------- | ---------------------------------------------------------------------------------- | ----------------------------------- |
+| 単位       | 1 セル = 約 1 m、1 刻 = 0.25 秒                                                    | 仮定                                |
+| 希望速度   | 平均 1.3 m/s、標準偏差 0.2 の正規分布を 10 等分して代表値を引く                    | MOUSSAID11                          |
+| 密度と速さ | `v/v0 = 1 - exp(-1.913 (1/ρ - 1/5.4))`。ρ は同じセルの自分以外の人数               | Weidmann の Kladek 型               |
+| 下限       | 1 割。混みきっても流れは止めない                                                   | HELBING07、割合は仮定               |
+| 視界       | 8 m 以内で、建物にさえぎられない所 (柵は透ける)                                    | MOUSSAID11                          |
+| 進路       | 見える混雑の遅れを足した歩数が最小の隣を選ぶ。横へは得なときだけ、後ろへは行かない | MOUSSAID11 を格子に置き換えた。仮定 |
 
 - Kladek 型の定数は [arXiv の総説](https://arxiv.org/pdf/0802.1620) などの要約と一致することを検索で確認した (確度 B)。式の形は原典未確認
 - 視野の角度は持たせず、目的地から遠ざからない方向に限ることで代えている
@@ -123,13 +123,13 @@
 
 1 セル 1 刻の確率は、次の掛け算 (上限 1)。係数はすべて `[仮定]`。
 
-| 要素 | 倍率 | 根拠 |
-| --- | --- | --- |
-| 密度 | 5 人以上で `率 × (密度 - 4)²`、10 人以上はさらに 20 倍 | AKASHI |
-| 持続 | 1〜2 倍 (100 刻で頭打ち) | 仮定 |
-| 圧力 (速度の分散) | 1〜3 倍 | HELBING07 |
-| 周囲の詰まり | 1〜2 倍 | AKASHI |
-| 警備員の整理 | 0.1 倍 | 仮定 |
+| 要素              | 倍率                                                   | 根拠      |
+| ----------------- | ------------------------------------------------------ | --------- |
+| 密度              | 5 人以上で `率 × (密度 - 4)²`、10 人以上はさらに 20 倍 | AKASHI    |
+| 持続              | 1〜2 倍 (100 刻で頭打ち)                               | 仮定      |
+| 圧力 (速度の分散) | 1〜3 倍                                                | HELBING07 |
+| 周囲の詰まり      | 1〜2 倍                                                | AKASHI    |
+| 警備員の整理      | 0.1 倍                                                 | 仮定      |
 
 天候、傾斜、階段、明るさ、年齢差は未実装なので入れていない。
 

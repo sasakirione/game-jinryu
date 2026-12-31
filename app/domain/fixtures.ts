@@ -1,5 +1,5 @@
 import type { Rules, Stage } from "./stage";
-import { parseMap, type Passage } from "./venue";
+import { type Passage, parseMap } from "./venue";
 
 /** テスト用の小さな舞台 */
 export const rules: Rules = {
@@ -41,12 +41,7 @@ export const stageOf = (
 });
 
 /** 条件を満たすまで進める。終わらない変異や退行は、回り続けずに失敗させる */
-export const advanceUntil = <A>(
-  value: A,
-  done: (value: A) => boolean,
-  next: (value: A) => A,
-  limit = 2000,
-): A => {
+export const advanceUntil = <A>(value: A, done: (value: A) => boolean, next: (value: A) => A, limit = 2000): A => {
   let current = value;
   for (let i = 0; !done(current); i++) {
     if (i >= limit) throw new Error(`${limit} 回進めても終わらない`);

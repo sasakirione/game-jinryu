@@ -1,6 +1,6 @@
 import { Data, Result } from "effect";
 import type { Cell } from "../domain/grid";
-import { apply, Command, type Session, start } from "../domain/session";
+import { apply, type Command, type Session, start } from "../domain/session";
 import { click, rejectionMessage, Tool } from "./model";
 import type { Look, Scenario } from "./scenery";
 
@@ -42,7 +42,8 @@ const execute = (screen: Screen, command: Command): Screen => {
       // 時間が進むだけなら理由を残す。フェーズが変わったら消す
       message: isTick && session._tag === screen.session._tag ? screen.message : null,
     }),
-    onFailure: (rejection) => (isTick ? screen : { ...screen, message: rejectionMessage(rejection, screen.look.wording) }),
+    onFailure: (rejection) =>
+      isTick ? screen : { ...screen, message: rejectionMessage(rejection, screen.look.wording) },
   });
 };
 
