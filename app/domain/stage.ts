@@ -15,8 +15,10 @@ export interface Rules {
   readonly exitPerTick: number;
   /** 警備員の整理が届く歩数 */
   readonly guardRadius: number;
-  /** 警備員の近くで危険とみなす人数の上乗せ */
-  readonly guardBonus: number;
+  /** 1 セルに詰め込める人数。満員のセルには踏み出せない */
+  readonly capacity: number;
+  /** 警備員の近くで整理される人数の上限 */
+  readonly orderlyCapacity: number;
   /** 速さの採点で満点になる刻数 */
   readonly parTicks: number;
 }

@@ -13,7 +13,7 @@ import {
   type SimState,
   speedAt,
   step,
-  thresholdAt,
+  capacityAt,
 } from "./simulation";
 import { emptyLayout, type Stage } from "./stage";
 
@@ -171,13 +171,6 @@ describe("simulation", () => {
       expect(outcomeOf(small, openVenue(small, emptyLayout))).toBe("ongoing");
     });
 
-    it("警備員の近くは危険とみなす人数が上がる (仮の効果)", () => {
-      const guarded = openVenue(stage, { fences: new Set(), guards: [2] });
-      expect(thresholdAt(stage, guarded, 0)).toBe(rules.dangerDensity + rules.guardBonus);
-      expect(thresholdAt(stage, openVenue(stage, emptyLayout), 0)).toBe(rules.dangerDensity);
-      const far = openVenue(stage, { fences: new Set(), guards: [4] });
-      expect(thresholdAt(stage, far, 0)).toBe(rules.dangerDensity);
-    });
   });
 
   it("歩みの速さは人ごとに 5 段階", () => {
@@ -206,8 +199,8 @@ describe("simulation", () => {
 
     it("混みすぎたら、いちばん空いた観覧場所へ移る", () => {
       // 4 に 5 人、1 に 2 人、3 に 1 人、5 は空き
-      expect(moved([4, 4, 4, 4, 4, 1, 1, 3]).slice(0, 5)).toEqual([5, 5, 5, 5, 5]);
-      expect(moved([4, 4, 4, 4, 4, 1, 1, 5]).slice(0, 5)).toEqual([3, 3, 3, 3, 3]);
+      expect(moved([4, 4, 4, 4, 4, 1, 1, 3])[0]).toBe(5);
+      expect(moved([4, 4, 4, 4, 4, 1, 1, 5])[0]).toBe(3);
     });
 
     it("隣との差が 1 人以下なら移らない", () => {
@@ -268,6 +261,63 @@ describe("simulation", () => {
     expect(outcomeOf(stage, { ...base, entryPaused: true })).toBe("clear");
     const noEntry = stageOf(["..S"], { audience: 0, arrivals: { everyTicks: 5, total: 2 } });
     expect(outcomeOf(noEntry, openVenue(noEntry, emptyLayout))).toBe("clear");
+  });
+
+  describe("定員と整理", () => {
+    const stage = stageOf(["...#S"], { audience: 0 });
+
+    it("警備員の届く範囲は定員が下がる (仮の効果)", () => {
+      const guarded = openVenue(stage, { fences: new Set(), guards: [2] });
+      expect(capacityAt(stage, guarded, 0)).toBe(rules.orderlyCapacity);
+      expect(capacityAt(stage, openVenue(stage, emptyLayout), 0)).toBe(rules.capacity);
+      const far = openVenue(stage, { fences: new Set(), guards: [4] });
+      expect(capacityAt(stage, far, 0)).toBe(rules.capacity);
+    });
+
+    it("満員のセルには踏み出さず、空きの分だけが踏み出す", () => {
+      const lane = stageOf(["..S"], { audience: 0 });
+      const coming = Array.from({ length: rules.capacity - 1 }, (_, id) => ({
+        ...person(id, 0, 1),
+        toward: 1,
+        progress: 1,
+      }));
+      const people = [...coming, person(7, 0, 1), person(8, 0, 1)];
+      const state = step(lane, { ...openVenue(lane, emptyLayout), people });
+      const heading = state.people.filter((p) => p.at === 0 && p.toward === 1);
+      expect(heading.map((p) => p.id)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    });
+
+    it("前が混んでいれば、同じ近さの空いた隣へ寄る", () => {
+      // 0 -> 1 -> 目的地。下の列からも同じ歩数で行ける
+      const wide = stageOf(["..S", "..S"], { audience: 0 });
+      const people = [0, 0, 0, 1, 1].map((at, id) => person(id, at, CELL_UNITS * 10));
+      const state = step(wide, { ...openVenue(wide, emptyLayout), people });
+      expect(state.people.slice(0, 3).some((p) => p.at === 3)).toBe(true);
+    });
+
+    it("出口の待ち列は、横の空いた出口へ広がる", () => {
+      const gate = stageOf(["SS"], { audience: 0 });
+      const people = [0, 0, 0, 0, 0].map((at, id) => person(id, at, CELL_UNITS * 10));
+      const state = step(gate, { ...openVenue(gate, emptyLayout), people });
+      expect(state.people.some((p) => p.at === 1)).toBe(true);
+    });
+
+    it.prop("どのセルも定員を超えず、警備員の近くは整理の人数を超えない", Crowd, (c) => {
+      const open = stageOf(["E.......", "........", "vvvv....", "........", "...SS..."], {
+        audience: c.audience,
+        arrivals: { everyTicks: 3, total: c.total },
+        fireworksEndTick: c.fireworksEndTick,
+      });
+      let state = openVenue(open, { fences: new Set(), guards: [35] });
+      const initial = densityOf(state.people);
+      for (let i = 0; i < c.ticks; i++) {
+        state = step(open, state);
+        for (const [cell, count] of densityOf(state.people)) {
+          if (open.venue.entries.includes(cell)) continue;
+          expect(count).toBeLessThanOrEqual(Math.max(capacityAt(open, state, cell), initial.get(cell) ?? 0));
+        }
+      }
+    });
   });
 
   it.prop("密度の合計は人数に等しい", { cells: Schema.Array(int(0, 9)) }, ({ cells }) => {

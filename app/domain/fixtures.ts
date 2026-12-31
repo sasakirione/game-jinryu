@@ -9,7 +9,8 @@ export const rules: Rules = {
   jamDensity: 8,
   exitPerTick: 1,
   guardRadius: 2,
-  guardBonus: 3,
+  capacity: 8,
+  orderlyCapacity: 4,
   parTicks: 100,
 };
 

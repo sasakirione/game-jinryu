@@ -1,6 +1,6 @@
 import { Option } from "effect";
 import { type Cell, distanceBetween, neighbors } from "./grid";
-import { type CanStep, distanceField, type Field, nextStep } from "./navigation";
+import { type CanStep, distanceField, type Field, nextStep, UNREACHABLE } from "./navigation";
 import type { Layout, Rules, Stage } from "./stage";
 
 /** 1 セルを渡りきる歩みの量。整数で数えて再現性を保つ */
@@ -79,8 +79,14 @@ export const openVenue = (stage: Stage, layout: Layout): SimState => {
   };
 };
 
+/** その人が場所を占めているセル。踏み出した時点で移ったとみなす */
+export const occupiedBy = (person: Person): Cell => person.toward ?? person.at;
+
 export const densityOf = (people: ReadonlyArray<Person>): ReadonlyMap<Cell, number> =>
-  people.reduce((density, p) => density.set(p.at, (density.get(p.at) ?? 0) + 1), new Map<Cell, number>());
+  people.reduce(
+    (density, p) => density.set(occupiedBy(p), (density.get(occupiedBy(p)) ?? 0) + 1),
+    new Map<Cell, number>(),
+  );
 
 /** 一人なら pace のまま、jamDensity で 1 割まで落ちる */
 export const speedAt = (rules: Rules, pace: number, density: number): number => {
@@ -89,49 +95,100 @@ export const speedAt = (rules: Rules, pace: number, density: number): number => 
   return Math.max(Math.ceil(pace / 10), Math.floor((pace * room) / rules.jamDensity));
 };
 
-export const thresholdAt = (stage: Stage, state: SimState, cell: Cell): number => {
-  const { dangerDensity, guardBonus, guardRadius } = stage.rules;
+export const capacityAt = (stage: Stage, state: SimState, cell: Cell): number => {
+  const { capacity, orderlyCapacity, guardRadius } = stage.rules;
   const guarded = state.layout.guards.some(
     (guard) => distanceBetween(stage.venue.grid, guard, cell) <= guardRadius,
   );
-  return dangerDensity + (guarded ? guardBonus : 0);
+  return guarded ? orderlyCapacity : capacity;
 };
 
 /** 観覧中に混みすぎたら、空いている隣の観覧場所へ移る */
 const roomierViewing = (
   stage: Stage,
   state: SimState,
-  density: ReadonlyMap<Cell, number>,
+  taken: ReadonlyMap<Cell, number>,
   at: Cell,
 ): Cell | null => {
-  const here = density.get(at) ?? 0;
+  const here = taken.get(at) ?? 0;
   if (here <= stage.rules.comfortDensity) return null;
-  const roomier = neighbors(stage.venue.grid, at)
-    .filter((n) => state.routes.toViewing[n] === 0 && state.routes.canStep(at, n))
-    .filter((n) => (density.get(n) ?? 0) < here - 1)
-    .sort((a, b) => (density.get(a) ?? 0) - (density.get(b) ?? 0));
-  return roomier[0] ?? null;
+  const candidates = neighbors(stage.venue.grid, at).filter(
+    (n) => state.routes.toViewing[n] === 0 && state.routes.canStep(at, n),
+  );
+  return emptiest(candidates.filter((n) => (taken.get(n) ?? 0) < here - 1), taken);
 };
 
-const walk = (
+const emptiest = (cells: ReadonlyArray<Cell>, taken: ReadonlyMap<Cell, number>): Cell | null =>
+  [...cells].sort((a, b) => (taken.get(a) ?? 0) - (taken.get(b) ?? 0))[0] ?? null;
+
+/** 目的地へ近づく隣を選ぶ。混んでいれば同じ近さの空いた隣へ寄る */
+const towardGoal = (
   stage: Stage,
   state: SimState,
-  density: ReadonlyMap<Cell, number>,
+  taken: ReadonlyMap<Cell, number>,
+  field: Field,
   person: Person,
-): Person => {
+): Cell | null => {
+  const { grid } = stage.venue;
+  const ahead = Option.getOrNull(nextStep(grid, state.routes.canStep, field, person.at, person.id));
+  const here = taken.get(person.at) ?? 0;
+  if (field[person.at] === UNREACHABLE) return null;
+  if (ahead !== null && (taken.get(ahead) ?? 0) <= stage.rules.comfortDensity) return ahead;
+  const aside = neighbors(grid, person.at).filter(
+    (n) =>
+      field[n] === field[person.at] &&
+      state.routes.canStep(person.at, n) &&
+      (taken.get(n) ?? 0) < here - 1,
+  );
+  return emptiest(aside, taken) ?? ahead;
+};
+
+/** 踏み出すかどうかを決める。taken は踏み出した先も数えた人数 */
+const choose = (
+  stage: Stage,
+  state: SimState,
+  taken: ReadonlyMap<Cell, number>,
+  person: Person,
+): Cell | null => {
   const watching = state.tick < stage.fireworksEndTick;
   const field = watching ? state.routes.toViewing : state.routes.toExit;
-  const settled = watching && field[person.at] === 0;
   const toward =
-    person.toward ??
-    (settled
-      ? roomierViewing(stage, state, density, person.at)
-      : Option.getOrNull(nextStep(stage.venue.grid, state.routes.canStep, field, person.at, person.id)));
-  if (toward === null) return person;
-  const progress = person.progress + speedAt(stage.rules, person.pace, density.get(person.at) ?? 0);
+    watching && field[person.at] === 0
+      ? roomierViewing(stage, state, taken, person.at)
+      : towardGoal(stage, state, taken, field, person);
+  // Stryker disable next-line ConditionalExpression: 等価。null は定員判定を通っても null が返る
+  if (toward === null) return null;
+  return (taken.get(toward) ?? 0) < capacityAt(stage, state, toward) ? toward : null;
+};
+
+type Walking = Person & { readonly toward: Cell };
+
+const isWalking = (person: Person): person is Walking => person.toward !== null;
+
+const advance = (rules: Rules, density: ReadonlyMap<Cell, number>, person: Walking): Person => {
+  const crowd = Math.max(density.get(person.at) ?? 0, density.get(person.toward) ?? 0);
+  const progress = person.progress + speedAt(rules, person.pace, crowd);
   return progress >= CELL_UNITS
-    ? { ...person, at: toward, toward: null, progress: 0 }
-    : { ...person, toward, progress };
+    ? { ...person, at: person.toward, toward: null, progress: 0 }
+    : { ...person, progress };
+};
+
+const claim = (taken: Map<Cell, number>, cell: Cell, delta: number) =>
+  taken.set(cell, (taken.get(cell) ?? 0) + delta);
+
+/** 番号順に踏み出し先を予約していく。可変な予約表はこの関数の外に出ない */
+const walkAll = (stage: Stage, state: SimState, people: ReadonlyArray<Person>): ReadonlyArray<Person> => {
+  const density = densityOf(state.people);
+  const taken = new Map<Cell, number>();
+  for (const p of state.people) claim(taken, occupiedBy(p), 1);
+  return people.map((person) => {
+    if (isWalking(person)) return advance(stage.rules, density, person);
+    const toward = choose(stage, state, taken, person);
+    if (toward === null) return person;
+    claim(taken, person.at, -1);
+    claim(taken, toward, 1);
+    return advance(stage.rules, density, { ...person, toward });
+  });
 };
 
 const arrivalsAt = (stage: Stage, state: SimState, tick: number): ReadonlyArray<Person> => {
@@ -143,22 +200,21 @@ const arrivalsAt = (stage: Stage, state: SimState, tick: number): ReadonlyArray<
 };
 
 export const step = (stage: Stage, state: SimState): SimState => {
-  const density = densityOf(state.people);
   const atExit = state.people
     .filter((p) => p.toward === null && state.routes.toExit[p.at] === 0 && state.tick >= stage.fireworksEndTick)
     .slice(0, stage.rules.exitPerTick);
   const leaving = new Set(atExit.map((p) => p.id));
-  const moved = state.people.filter((p) => !leaving.has(p.id)).map((p) => walk(stage, state, density, p));
+  const moved = walkAll(stage, state, state.people.filter((p) => !leaving.has(p.id)));
   const tick = state.tick + 1;
   const arrived = arrivalsAt(stage, state, tick);
   const people = [...moved, ...arrived];
   const after = densityOf(people);
   const danger = new Map(
     [...after]
-      .filter(([cell, count]) => count >= thresholdAt(stage, state, cell))
+      .filter(([, count]) => count >= stage.rules.dangerDensity)
       .map(([cell]) => [cell, (state.danger.get(cell) ?? 0) + 1]),
   );
-  const crowded = people.filter((p) => (after.get(p.at) ?? 0) > stage.rules.comfortDensity).length;
+  const crowded = people.filter((p) => (after.get(occupiedBy(p)) ?? 0) > stage.rules.comfortDensity).length;
   return {
     ...state,
     tick,

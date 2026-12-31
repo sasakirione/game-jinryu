@@ -2,7 +2,7 @@ import { Data, Result } from "effect";
 import { evaluate, type Score } from "./evaluation";
 import { type Cell, sizeOf } from "./grid";
 import { UNREACHABLE } from "./navigation";
-import { openVenue, outcomeOf, routesFor, type Routes, type SimState, step } from "./simulation";
+import { occupiedBy, openVenue, outcomeOf, routesFor, type Routes, type SimState, step } from "./simulation";
 import { emptyLayout, type Layout, type Stage } from "./stage";
 
 export type PieceKind = "fence" | "guard";
@@ -120,7 +120,7 @@ const effectOf = ({ stage, sim }: Running, intervention: Intervention): Checked<
       if (sim.restricted.has(passage)) return Result.fail("already-restricted");
       const restricted = new Set([...sim.restricted, passage]);
       const routes = routesFor(stage, sim.layout, restricted);
-      const origins = [...sim.people.map((p) => p.toward ?? p.at), ...stage.venue.entries];
+      const origins = [...sim.people.map(occupiedBy), ...stage.venue.entries];
       return allCanLeave(routes, origins)
         ? Result.succeed({ ...sim, restricted, routes })
         : Result.fail("path-blocked");
