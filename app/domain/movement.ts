@@ -1,14 +1,17 @@
 import { CELL_UNITS, densityOf, occupiedBy, type Person } from "./crowd";
 import { type Cell, neighbors } from "./grid";
+import { pressureOf } from "./hazard";
 import { destinationOf, settle } from "./journey";
 import { memoByRef } from "./memo";
-import type { Field } from "./navigation";
+import { type Field, UNREACHABLE } from "./navigation";
 import { speedAt } from "./pedestrian";
+import { halted, type Phase, phaseOf, velocitiesByCell } from "./phase";
 import type { Routes } from "./routes";
 import { sightOf } from "./sight";
 import type { Layout, Stage } from "./stage";
 import { chooseStep } from "./steering";
-import { capacityAt } from "./supervision";
+import { capacityAt, isGuarded } from "./supervision";
+import { limitInto, shoveOf } from "./surge";
 
 /** 歩みを決めるのに要る状況 */
 export interface Walkable {
@@ -34,6 +37,38 @@ const roomierViewing = (stage: Stage, state: Walkable, taken: ReadonlyMap<Cell, 
 const emptiest = (cells: ReadonlyArray<Cell>, taken: ReadonlyMap<Cell, number>): Cell | null =>
   [...cells].sort((a, b) => (taken.get(a) ?? 0) - (taken.get(b) ?? 0))[0] ?? null;
 
+/** from にいる人が to に踏み込める人数の上限 */
+const roomFor = (stage: Stage, { layout }: Walkable, taken: ReadonlyMap<Cell, number>, from: Cell, to: Cell): number =>
+  limitInto(stage.rules, taken.get(from) ?? 0, isGuarded(stage, layout, to));
+
+/** 刻の初めの混み方から決まる、各セルの相 */
+const phasesOf = (stage: Stage, people: ReadonlyArray<Person>): ReadonlyMap<Cell, Phase> => {
+  const thresholds = { onsetDensity: stage.rules.hazard.onsetDensity, turbulence: stage.rules.surge.turbulence };
+  return new Map(
+    [...velocitiesByCell(stage.venue.grid, people)].map(([cell, velocities]) => [
+      cell,
+      phaseOf(thresholds, velocities.length, pressureOf(velocities)),
+    ]),
+  );
+};
+
+/** 乱流の中で立っている人が、目的地と関係なく押し流される先 */
+const shoved = (
+  stage: Stage,
+  state: Walkable,
+  taken: ReadonlyMap<Cell, number>,
+  field: Field,
+  { id, at }: Person,
+): Cell | null => {
+  const options = neighbors(stage.venue.grid, at).filter(
+    (n) =>
+      state.routes.canStep(at, n) &&
+      field[n] !== UNREACHABLE &&
+      (taken.get(n) ?? 0) < roomFor(stage, state, taken, at, n),
+  );
+  return shoveOf({ seed: stage.seed, tick: state.tick, id, chance: stage.rules.surge.shoveChance }, options);
+};
+
 /** 見える混雑を避けながら目的地へ向かう */
 const towardGoal = (
   stage: Stage,
@@ -51,7 +86,7 @@ const towardGoal = (
       field,
       sees: (cell) => sees(person.at, cell),
       crowd: (cell) => (taken.get(cell) ?? 0) - (cell === person.at ? 1 : 0),
-      full: (cell) => (taken.get(cell) ?? 0) >= capacityAt(stage, state, cell),
+      full: (cell) => (taken.get(cell) ?? 0) >= roomFor(stage, state, taken, person.at, cell),
       horizon: stage.rules.sightRadius,
       preference: person.id,
       came: person.came,
@@ -60,13 +95,27 @@ const towardGoal = (
   );
 };
 
+/** この刻の行き先と、そこまでの歩数 */
+const headingOf = (stage: Stage, state: Walkable, person: Person) => {
+  const destination = destinationOf(stage, state.tick, person);
+  const field = destination === "viewing" ? state.routes.toViewing : state.routes.toExit;
+  return { field, watching: destination === "viewing" && field[person.at] === 0 };
+};
+
+type Aim = ReturnType<typeof headingOf>;
+
 /** 踏み出すかどうかを決める。taken は踏み出した先も数えた人数 */
-const choose = (stage: Stage, state: Walkable, taken: ReadonlyMap<Cell, number>, person: Person): Cell | null => {
-  const heading = destinationOf(stage, state.tick, person);
-  const field = heading === "viewing" ? state.routes.toViewing : state.routes.toExit;
-  return heading === "viewing" && field[person.at] === 0
-    ? roomierViewing(stage, state, taken, person.at)
-    : towardGoal(stage, state, taken, field, person);
+const choose = (
+  stage: Stage,
+  state: Walkable,
+  taken: ReadonlyMap<Cell, number>,
+  { field, watching }: Aim,
+  phase: Phase | undefined,
+  person: Person,
+): Cell | null => {
+  const pushed = phase === "turbulent" ? shoved(stage, state, taken, field, person) : null;
+  if (pushed !== null) return pushed;
+  return watching ? roomierViewing(stage, state, taken, person.at) : towardGoal(stage, state, taken, field, person);
 };
 
 type Walking = Person & { readonly toward: Cell };
@@ -89,13 +138,24 @@ const claim = (taken: Map<Cell, number>, cell: Cell, delta: number) => taken.set
  */
 export const walkAll = (stage: Stage, state: Walkable, people: ReadonlyArray<Person>): ReadonlyArray<Person> => {
   const density = densityOf(state.people);
+  const phases = phasesOf(stage, state.people);
   const taken = new Map<Cell, number>();
   for (const p of state.people) claim(taken, occupiedBy(p), 1);
   return people.map((walker) => {
-    if (isWalking(walker)) return advance(density, walker);
-    const arrived = state.routes.toViewing[walker.at] === 0;
-    const person = settle(walker, arrived, state.tick >= stage.dismissalTick);
-    const toward = choose(stage, state, taken, person);
+    const arrived = walker.toward === null && state.routes.toViewing[walker.at] === 0;
+    const person = arrived ? settle(walker, arrived, state.tick >= stage.dismissalTick) : walker;
+    const aim = headingOf(stage, state, person);
+    const phase = phases.get(occupiedBy(person));
+    // 波の止まる番では、誰も足を進められない。観覧中の人は列ではないので除く
+    if (
+      phase === "wave" &&
+      !aim.watching &&
+      halted(stage.rules.surge.wave, state.tick, aim.field[person.at] as number)
+    ) {
+      return person;
+    }
+    if (isWalking(person)) return advance(density, person);
+    const toward = choose(stage, state, taken, aim, phase, person);
     if (toward === null) return person;
     claim(taken, person.at, -1);
     claim(taken, toward, 1);

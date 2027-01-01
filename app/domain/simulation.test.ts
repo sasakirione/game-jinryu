@@ -3,6 +3,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { CELL_UNITS, densityOf, type Person } from "./crowd";
+import { Accident } from "./fall";
 import { type Fences, isFenced } from "./fence";
 import { rules, stageOf } from "./fixtures";
 import { distanceBetween, neighbors } from "./grid";
@@ -153,11 +154,16 @@ describe("simulation", () => {
       ...openVenue(stage, emptyLayout),
       people: Array.from({ length: count }, (_, id) => person(id, at)),
     });
+    /** 並んだ 3 マスが同じ人数。中央は左右から支えられている。出口へは行けないので動かない */
+    const row = (count: number): SimState => ({
+      ...openVenue(stage, emptyLayout),
+      people: Array.from({ length: count * 3 }, (_, id) => person(id, id % 3)),
+    });
     const safe = { ...stage, rules: { ...rules, hazard: { ...rules.hazard, ratePerTick: 0 } } };
 
-    it("stage-result-accident: 基準以上の密度では事故になり、場所が残る", () => {
-      const state = step(stage, stuck(rules.hazard.onsetDensity));
-      expect(state.accident).toBe(0);
+    it("stage-result-accident: 超過密で支え合う場所では群衆なだれになり、倒れ方と場所が残る", () => {
+      const state = step(stage, row(rules.hazard.collapseDensity));
+      expect(state.accident).toEqual(Accident.Collapse({ cell: 1, fallen: [0, 2] }));
       expect(outcomeOf(stage, state)).toBe("accident");
     });
 
@@ -176,21 +182,24 @@ describe("simulation", () => {
       "stage-result-accident: 事故はその刻の抽選が確率を下回ったときだけ起きる",
       { seed: int(0, 10_000) },
       ({ seed }) => {
-        const likely = { ...stage, seed, rules: { ...rules, hazard: { ...rules.hazard, ratePerTick: 0.5 } } };
-        const state = step(likely, stuck(rules.hazard.onsetDensity));
-        expect(state.accident).toBe(drawAt(seed, 1, 0) < (state.risk.get(0) as number) ? 0 : null);
+        const likely = { ...stage, seed, rules: { ...rules, hazard: { ...rules.hazard, ratePerTick: 0.01 } } };
+        const state = step(likely, row(rules.hazard.collapseDensity));
+        const struck = drawAt(seed, 1, 1) < (state.risk.get(1) as number);
+        expect(state.accident !== null).toBe(struck);
       },
     );
 
     it("stage-result-accident: 抽選の値が確率とちょうど同じなら起きない", () => {
-      const ratePerTick = drawAt(stage.seed, 1, 0);
-      const even = {
-        ...stage,
-        rules: { ...rules, hazard: { ...rules.hazard, ratePerTick, saturationTicks: Number.POSITIVE_INFINITY } },
+      // 基準ちょうどの中央は、周りの詰まりでちょうど 2 倍になる
+      const onlyPacked = { onsetDensity: 8, collapseDensity: 8, collapseBoost: 1 };
+      const at = (ratePerTick: number) => {
+        const hazard = { ...rules.hazard, ...onlyPacked, ratePerTick, saturationTicks: Number.POSITIVE_INFINITY };
+        return step({ ...stage, rules: { ...rules, hazard } }, row(8));
       };
-      const state = step(even, stuck(rules.hazard.onsetDensity));
-      expect(state.risk.get(0)).toBe(ratePerTick);
-      expect(state.accident).toBeNull();
+      const even = at(drawAt(stage.seed, 1, 1) / 2);
+      expect(even.risk.get(1)).toBe(drawAt(stage.seed, 1, 1));
+      expect(even.accident).toBeNull();
+      expect(at(drawAt(stage.seed, 1, 1)).accident?._tag).toBe("Collapse");
     });
 
     it("stage-result-risk-duration: 混雑が続くと確率が上がり、空けば数え直す", () => {
@@ -493,7 +502,8 @@ describe("simulation", () => {
     it("出ていった人の分はすぐ空き、後ろの人が踏み出せる", () => {
       const lane = stageOf(["..S"], { audience: 0 });
       const people = [person(0, 1, 1), ...occupying(1, rules.capacity - 1), person(1, 0, 1)];
-      const state = step(lane, { ...openVenue(lane, emptyLayout), people });
+      // 刻 1 は、駅まで 1 歩の混んだ場所が波の進む番
+      const state = step(lane, { ...openVenue(lane, emptyLayout), tick: 1, people });
       expect(state.people.at(-1)?.toward).toBe(1);
     });
   });

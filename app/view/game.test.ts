@@ -48,7 +48,8 @@ describe("game", () => {
   });
 
   it("stage-campaign-failure-keeps-locked: 事故で終わると次は閉じたままで、同じ舞台に再挑戦できる", () => {
-    const crush = stageOf(["vS"], { id: "crush", audience: 6 });
+    // 3 マスが超過密で支え合うので、中央で群衆なだれになる
+    const crush = stageOf(["vvvS"], { id: "crush", audience: 27, dismissalTick: 100 });
     const failed = finish(newGame([scenarioOf(crush), catalog[0]]));
     expect(failed.screen.session).toMatchObject({ outcome: { _tag: "Accident" } });
     expect(Option.isNone(nextScenario(failed))).toBe(true);

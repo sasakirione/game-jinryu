@@ -70,6 +70,7 @@ export const eclipse: Stage = {
     orderlyCapacity: 8,
     parTicks: 1200,
     meter: { reach: 36, density: 2 },
+    surge: { wave: { delay: 2, period: 16 }, turbulence: 3, pushDensity: 8, crushCapacity: 15, shoveChance: 0.05 },
   },
 };
 

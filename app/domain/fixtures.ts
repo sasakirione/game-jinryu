@@ -21,6 +21,7 @@ export const rules: Rules = {
   orderlyCapacity: 4,
   parTicks: 100,
   meter: { reach: 4, density: 2 },
+  surge: { wave: { delay: 1, period: 4 }, turbulence: 3, pushDensity: 7, crushCapacity: 10, shoveChance: 0.5 },
 };
 
 export const stageOf = (
