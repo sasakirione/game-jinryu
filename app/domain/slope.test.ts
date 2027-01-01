@@ -120,7 +120,8 @@ describe("傾斜の端数", () => {
   });
 });
 
-describe("坂と階段の流れ", { timeout: 30_000 }, () => {
+// 何千刻も動かすので、変異テストの計装が入ると CI では 30 秒を超える
+describe("坂と階段の流れ", { timeout: 120_000 }, () => {
   it.prop(
     "terrain-slope-lower-flow: 同じ幅の平らな道より少ない人数しか通れない",
     { ticks: int(350, 500) },
@@ -130,7 +131,7 @@ describe("坂と階段の流れ", { timeout: 30_000 }, () => {
         expect(leftAfter(queue(steepness), c.ticks)).toBeLessThan(flatRoad);
       }
     },
-    { arbitrary: { runs: 4 }, timeout: 30_000 },
+    { arbitrary: { runs: 4 } },
   );
 
   // 幅 4 の橋の先が幅 2 の階段。西が低いので出口へは下り
