@@ -3,7 +3,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { CELL_UNITS, densityOf, occupiedBy, type Person } from "./crowd";
-import { stageOf } from "./fixtures";
+import { ordinary, stageOf } from "./fixtures";
 import type { Heading } from "./flow";
 import { cellAt, xOf } from "./grid";
 import { risksOf } from "./risk";
@@ -25,6 +25,7 @@ const person = (id: number, at: number, pace: number): Person => ({
   pace,
   came: null,
   bound: false,
+  ...ordinary(id),
 });
 
 const LENGTH = 60;
@@ -151,9 +152,9 @@ describe("坂と階段の流れ", { timeout: 30_000 }, () => {
 
   it("terrain-slope-narrowing-stairs: 階段の下が混んでいると、さらに降りられなくなる", () => {
     const above: Rect = { x: 0, y: 0, width: 10, height: 4 };
-    /** 600 刻からの 200 刻で、階段より上にいる人がどれだけ減るか */
+    /** 1000 刻からの 200 刻で、階段より上にいる人がどれだけ減るか。混雑で体調を崩すと遅くなるので、詰まりきるまで待つ */
     const descending = (stage: Stage) => {
-      const early = times(stage, openVenue(stage, emptyLayout), 600);
+      const early = times(stage, openVenue(stage, emptyLayout), 1000);
       const late = times(stage, early, 200);
       return { fewer: countIn(stage, early, above) - countIn(stage, late, above), state: late };
     };

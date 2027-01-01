@@ -24,10 +24,6 @@ export interface ShowView {
   readonly peopleWall: number;
   /** 見えにくい観客が詰め寄るとき、1 セルに入ろうとする上限 */
   readonly crush: number;
-  /** 歩いている人が立ち止まって見上げる、見晴らしのよい所 */
-  readonly vistas: ReadonlySet<Cell>;
-  /** 見晴らしのよい所で立ち止まる人の割合 */
-  readonly watcherShare: number;
   /** 目隠し 1 つが隠す歩数 */
   readonly screenRadius: number;
 }
@@ -49,8 +45,6 @@ export interface Visibility {
   readonly smoke: Smoke | null;
   /** この人数が詰まったセルは、向こうを見通せない */
   readonly blockingCrowd: number;
-  /** 土地勘のある来場者の割合 */
-  readonly localShare: number;
   /** 暗がりの分かれ道で迷った人が、1 刻に立ち止まる割合と周りについていく割合 */
   readonly hesitate: number;
   readonly follow: number;

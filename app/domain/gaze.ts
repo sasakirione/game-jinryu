@@ -1,6 +1,5 @@
 /*
- * 見え方で変わる来場者の判断: 土地勘、暗がりの迷い、花火の見物。
- * pedestrian-behavior の仕様を待たずに、視界に要る分だけを持つ
+ * 見え方で変わる来場者の判断: 暗がりの迷い、花火の見物。土地勘や見物好きは個性 (profile.ts) が決める
  */
 import type { Person } from "./crowd";
 import { headingBetween } from "./flow";
@@ -11,13 +10,7 @@ import type { Layout, Stage } from "./stage";
 import type { ShowView } from "./visibility";
 
 /** 抽選の系列を、事故や歩く速さと分ける */
-const LOCAL = 0x10ca1;
 const WANDER = 0x3a7de;
-const WATCH = 0x5ee;
-
-export const isLocal = (stage: Stage, id: number): boolean =>
-  // Stryker disable next-line EqualityOperator: 等価とみなす。抽選値が割合にちょうど一致するのは 2^-32 の偶然
-  drawAt(stage.seed ^ LOCAL, 0, id) < stage.visibility.localShare;
 
 export const isFork = (grid: Grid, canStep: CanStep, field: Field, at: Cell): boolean =>
   neighbors(grid, at).filter((n) => canStep(at, n) && (field[n] as number) < (field[at] as number)).length >= 2;
@@ -75,17 +68,9 @@ export const hasGoodView = (stage: Stage, density: ReadonlyMap<Cell, number>, ce
   return people < show.peopleWall && !ahead.some((c) => show.obstructions.has(c));
 };
 
-export const isWatching = (stage: Stage, layout: Layout, tick: number, { id, at }: Person): boolean => {
-  const { show } = stage.visibility;
-  return (
-    show !== null &&
-    tick < stage.dismissalTick &&
-    show.vistas.has(at) &&
-    !isScreened(stage, layout, at) &&
-    // Stryker disable next-line EqualityOperator: 等価とみなす。抽選値が割合にちょうど一致するのは 2^-32 の偶然
-    drawAt(stage.seed ^ WATCH, 0, id) < show.watcherShare
-  );
-};
+/** 催しの最中に、見物好きが見晴らしのよい所にいて、目隠しもない */
+export const isWatching = (stage: Stage, layout: Layout, tick: number, { profile, at }: Person): boolean =>
+  profile.watcher && tick < stage.dismissalTick && stage.venue.lookouts.has(at) && !isScreened(stage, layout, at);
 
 /** 見えにくい観客の移る先。見える隣が無ければ、催しの方へ詰める */
 export const betterViewFrom = (

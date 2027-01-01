@@ -5,6 +5,7 @@ import { across, type FenceShape, type Fences, fenceCount, nextShape, sidesOf } 
 import { type Direction, nextDirection, type OneWays } from "./flow";
 import { type Cell, sizeOf } from "./grid";
 import { headingOf } from "./journey";
+import { pushThrough } from "./movement";
 import { UNREACHABLE } from "./navigation";
 import { type Routes, routesFor } from "./routes";
 import { openVenue, outcomeOf, type SimState, step } from "./simulation";
@@ -19,6 +20,10 @@ export type Intervention = Data.TaggedEnum<{
   OneWay: { readonly passage: string; readonly direction: Direction };
   /** 入場を制限して、先の混み具合を見ながら少しずつ入れる */
   Meter: {};
+  /** 警備員が、その通路へ案内する */
+  Guide: { readonly passage: string };
+  /** 警備員の周りの観客に、場所を空けるよう誘導する */
+  ClearSpots: {};
 }>;
 export const Intervention = Data.taggedEnum<Intervention>();
 
@@ -59,7 +64,10 @@ export type Rejection =
   | "already-restricted"
   | "already-paused"
   | "already-one-way"
-  | "already-metered";
+  | "already-metered"
+  | "no-guard"
+  | "already-guiding"
+  | "already-clearing";
 
 type Planning = Data.TaggedEnum.Value<Session, "Planning">;
 type Running = Data.TaggedEnum.Value<Session, "Running">;
@@ -201,7 +209,7 @@ const effectOf = ({ stage, sim }: Running, intervention: Intervention): Checked<
       const routes = routesFor(stage, sim.layout, restricted);
       const origins = [...sim.people.map(occupiedBy), ...stage.venue.entries];
       return allCanLeave(routes, origins)
-        ? Result.succeed({ ...sim, restricted, routes })
+        ? Result.succeed({ ...sim, restricted, routes, people: pushThrough(stage, { ...sim, routes }) })
         : Result.fail("path-blocked");
     },
     PauseEntry: (): Checked<SimState> => {
@@ -214,6 +222,18 @@ const effectOf = ({ stage, sim }: Running, intervention: Intervention): Checked<
       sim.layout.metered
         ? Result.fail("already-metered")
         : Result.succeed({ ...sim, layout: { ...sim.layout, metered: true } }),
+    Guide: ({ passage }): Checked<SimState> => {
+      if (!hasPassage(stage, passage)) return Result.fail("unknown-passage");
+      if (sim.layout.guards.length === 0) return Result.fail("no-guard");
+      if (sim.restricted.has(passage)) return Result.fail("already-restricted");
+      if (sim.guiding === passage) return Result.fail("already-guiding");
+      return Result.succeed({ ...sim, guiding: passage });
+    },
+    ClearSpots: (): Checked<SimState> => {
+      if (sim.layout.guards.length === 0) return Result.fail("no-guard");
+      if (sim.clearing !== null) return Result.fail("already-clearing");
+      return Result.succeed({ ...sim, clearing: sim.tick });
+    },
   });
 
 const intervene = (session: Running, intervention: Intervention): Checked<Session> =>

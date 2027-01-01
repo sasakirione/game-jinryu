@@ -3,7 +3,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
 import { occupiedBy } from "./crowd";
-import { advanceUntil, rules, stageOf } from "./fixtures";
+import { advanceUntil, ordinary, rules, stageOf } from "./fixtures";
 import { againstFlow } from "./flow";
 import { apply, Command, Intervention, remainingInterventions, Session, start } from "./session";
 
@@ -258,7 +258,10 @@ describe("flow-control: 一方通行で断るのは、丘へ行けなくなる�
       ...opened,
       sim: {
         ...opened.sim,
-        people: [...opened.sim.people, { id: 9, at, toward: null, progress: 0, pace: 30, came: null, bound }],
+        people: [
+          ...opened.sim.people,
+          { id: 9, at, toward: null, progress: 0, pace: 30, came: null, bound, ...ordinary(9) },
+        ],
       },
     });
   const outbound = oneWay("lane", "outbound");
@@ -303,6 +306,7 @@ describe("flow-control: 入場の制限が見る向き", () => {
       pace: 30,
       came: null,
       bound: false,
+      ...ordinary(id),
     }));
     return sim(ok(Session.Running({ ...opened, sim: { ...opened.sim, people } }), Command.Tick())).entered;
   };

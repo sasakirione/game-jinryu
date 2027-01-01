@@ -20,6 +20,8 @@ export interface Venue {
   readonly passages: ReadonlyArray<Passage>;
   /** 坂と階段。平らなマスは載せない */
   readonly terrain: Terrain;
+  /** 催しがよく見える通り道。立ち止まって見る人が出る */
+  readonly lookouts: ReadonlySet<Cell>;
 }
 
 /** 文字の地図。'#' 建物、'S' 出口、'v' 観覧場所、'E' 入口、その他は道 */
@@ -40,6 +42,7 @@ export const parseMap = (
     entries: cellsOf("E"),
     passages,
     terrain,
+    lookouts: new Set(),
   };
 };
 

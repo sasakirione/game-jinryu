@@ -1,4 +1,5 @@
 import type { Cell } from "../domain/grid";
+import { standard } from "../domain/profile";
 import type { Stage } from "../domain/stage";
 import { flat } from "../domain/terrain";
 import { cellsIn, type Passage, type Rect, type Venue } from "../domain/venue";
@@ -39,6 +40,11 @@ const venue: Venue = {
   entries: cells({ x: 0, y: 17, width: 1, height: 1 }).concat(cells({ x: grid.width - 1, y: 17, width: 1, height: 1 })),
   passages,
   terrain: flat,
+  // 観覧エリアの手前の通りと、入口からの道の両端は、花火がよく見える
+  lookouts: new Set([
+    ...cells({ x: viewingArea.x, y: 17, width: viewingArea.width, height: 3 }),
+    ...[1, 41].flatMap((x) => cells({ x, width: 8, y: viewingArea.y + viewingArea.height, height: 4 })),
+  ]),
 };
 
 /** 数値はすべて仮値。触りながら調整する */
@@ -46,6 +52,7 @@ export const fireworks: Stage = {
   id: "fireworks",
   name: "花火大会",
   seed: 20261231,
+  mix: standard,
   venue,
   audience: 500,
   arrivals: { everyTicks: 2, total: 100 },
@@ -69,7 +76,7 @@ export const fireworks: Stage = {
     guardRadius: 7,
     capacity: 12,
     orderlyCapacity: 8,
-    parTicks: 1200,
+    parTicks: 2400,
     meter: { reach: 36, density: 2 },
     illness: { ratePerTick: 3e-6, recoveryTicks: 40 },
   },
@@ -91,7 +98,6 @@ export const fireworks: Stage = {
     // 川からの風で、打ち上げの煙が観覧エリアの手前まで流れる
     smoke: { toward: "south", startTick: 30, ticksPerCell: 6, reach: 11 },
     blockingCrowd: 5,
-    localShare: 0.5,
     hesitate: 0.2,
     follow: 0.3,
     show: {
@@ -100,9 +106,6 @@ export const fireworks: Stage = {
       reach: 3,
       peopleWall: 9,
       crush: 2,
-      // 入口から観覧エリアへ向かう道の両端は、川の上がよく見える
-      vistas: new Set([1, 41].flatMap((x) => cells({ x, width: 8, y: viewingArea.y + viewingArea.height, height: 4 }))),
-      watcherShare: 0.15,
       screenRadius: 2,
     },
   },

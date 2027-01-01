@@ -59,6 +59,9 @@ const messages: Readonly<Record<Exclude<Rejection, "path-blocked">, string>> = {
   "already-paused": "入場はもう止めています",
   "already-one-way": "その通路はもう一方通行です",
   "already-metered": "入場はもう制限しています",
+  "no-guard": "警備員がいません",
+  "already-guiding": "もうその通路へ案内しています",
+  "already-clearing": "もう場所を空けるよう誘導しています",
 };
 
 export const rejectionMessage = (rejection: Rejection, wording: Wording): string =>
@@ -153,6 +156,15 @@ export const personPosition = (grid: Grid, person: Person): Point => {
     y: yOf(grid, person.at) + 0.5 + dy + (yOf(grid, to) - yOf(grid, person.at)) * t,
   };
 };
+
+const ADULTS = ["#f4e7cb", "#e2574a", "#5d9fce", "#f2b84b", "#dfa1ad", "#8fbf9a"];
+export const ELDERLY = "#a98bd8";
+
+/** 駒の色と大きさ。連れは同じ色、子どもは小さく、高齢者は色を変える。土地勘は見せない */
+export const pieceStyle = ({ profile }: Pick<Person, "id" | "profile">): { color: string; size: number } => ({
+  color: profile.age === "elderly" ? ELDERLY : (ADULTS[profile.party % ADULTS.length] as string),
+  size: profile.age === "child" ? 0.7 : 1,
+});
 
 export interface Hotspot {
   readonly cell: Cell;

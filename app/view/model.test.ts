@@ -3,18 +3,20 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
 import { fenceCount } from "../domain/fence";
-import { stageOf } from "../domain/fixtures";
+import { ordinary, stageOf } from "../domain/fixtures";
 import { apply, Command, Intervention, Outcome, Session, start } from "../domain/session";
 import { look } from "./fixtures";
 import {
   chevron,
   click,
+  ELDERLY,
   fenceStrips,
   headline,
   hotspots,
   oneWayArrows,
   oneWayNames,
   personPosition,
+  pieceStyle,
   rejectionMessage,
   Tool,
 } from "./model";
@@ -109,8 +111,26 @@ describe("view model: 表示", () => {
 
   it.prop("駒は今いるセルと踏み出し先の間にいる", { id: int(0, 5000), progress: int(0, 99) }, ({ id, progress }) => {
     const grid = stage.venue.grid;
-    const resting = personPosition(grid, { id, at: 1, toward: null, progress: 0, pace: 30, came: null, bound: false });
-    const moving = personPosition(grid, { id, at: 1, toward: 2, progress, pace: 30, came: null, bound: false });
+    const resting = personPosition(grid, {
+      id,
+      at: 1,
+      toward: null,
+      progress: 0,
+      pace: 30,
+      came: null,
+      bound: false,
+      ...ordinary(id),
+    });
+    const moving = personPosition(grid, {
+      id,
+      at: 1,
+      toward: 2,
+      progress,
+      pace: 30,
+      came: null,
+      bound: false,
+      ...ordinary(id),
+    });
     expect(Math.abs(resting.x - 1.5)).toBeLessThanOrEqual(0.35 + 1e-9);
     expect(Math.abs(resting.y - 0.5)).toBeLessThanOrEqual(0.35 + 1e-9);
     expect(moving.x - resting.x).toBeCloseTo(progress / 100, 9);
@@ -119,13 +139,22 @@ describe("view model: 表示", () => {
 
   it("同じセルの人は別の場所に立つ", () => {
     const spots = Array.from({ length: 12 }, (_, id) =>
-      personPosition(stage.venue.grid, { id, at: 0, toward: null, progress: 0, pace: 30, came: null, bound: false }),
+      personPosition(stage.venue.grid, {
+        id,
+        at: 0,
+        toward: null,
+        progress: 0,
+        pace: 30,
+        came: null,
+        bound: false,
+        ...ordinary(id),
+      }),
     );
     expect(new Set(spots.map((s) => `${s.x},${s.y}`)).size).toBe(12);
   });
 
   it("立ち位置のずれは黄金比の列で決まる", () => {
-    const person = { id: 1, at: 7, toward: 2, progress: 50, pace: 30, came: null, bound: false };
+    const person = { id: 1, at: 7, toward: 2, progress: 50, pace: 30, came: null, bound: false, ...ordinary(1) };
     const spot = personPosition(stage.venue.grid, person);
     expect(spot.x).toBeCloseTo(2.5 + (0.618034 - 0.5) * 0.7, 9);
     expect(spot.y).toBeCloseTo(1.5 - 0.5 + (0.754878 - 0.5) * 0.7, 9);
@@ -140,6 +169,7 @@ describe("view model: 表示", () => {
       pace: 30,
       came: null,
       bound: false,
+      ...ordinary(0),
     });
     const half = personPosition(stage.venue.grid, {
       id: 0,
@@ -149,6 +179,7 @@ describe("view model: 表示", () => {
       pace: 30,
       came: null,
       bound: false,
+      ...ordinary(0),
     });
     expect(half.y - from.y).toBeCloseTo(0.5, 9);
   });
@@ -301,5 +332,46 @@ describe("view model: 帰り道の目印", () => {
   it("flow-control-plan-one-way: 向きを指定した通路は、元の帰り道の目印を出さない", () => {
     expect(oneWayNames(venue, new Map([["b", "inbound"]]))).toEqual(new Set(["谷道"]));
     expect(oneWayNames(venue, new Map())).toEqual(new Set());
+  });
+});
+
+describe("view: 駒の見分け", () => {
+  const of = (id: number, age: "child" | "adult" | "elderly", party: number) =>
+    pieceStyle({ id, profile: { ...ordinary(id).profile, age, party } });
+
+  it("pedestrian-behavior-traits-visible: 子どもは小さく、高齢者は色が違う", () => {
+    expect(of(1, "child", 1).size).toBeLessThan(of(1, "adult", 1).size);
+    expect(of(1, "elderly", 1)).toEqual({ size: of(1, "adult", 1).size, color: ELDERLY });
+  });
+
+  it.prop(
+    "pedestrian-behavior-traits-visible: 連れは同じ色。大人の色は高齢者の色と重ならない",
+    { party: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1000 })) },
+    ({ party }) => {
+      expect(of(party + 1, "adult", party).color).toBe(of(party, "adult", party).color);
+      expect(of(party, "adult", party).color).not.toBe(ELDERLY);
+      expect(of(party + 1, "adult", party + 1).color).not.toBe(of(party, "adult", party).color);
+    },
+  );
+});
+
+describe("view: 駒の色と新しい断りの言葉", () => {
+  it("pedestrian-behavior-traits-visible: 色は組の番号の順に使い回し、高齢者は紫", () => {
+    const colors = Array.from(
+      { length: 7 },
+      (_, party) => pieceStyle({ id: party, profile: { ...ordinary(0).profile, party } }).color,
+    );
+    expect(colors).toEqual(["#f4e7cb", "#e2574a", "#5d9fce", "#f2b84b", "#dfa1ad", "#8fbf9a", "#f4e7cb"]);
+    expect(ELDERLY).toBe("#a98bd8");
+  });
+
+  it("警備員への指令を断る理由を伝える", () => {
+    const say = (rejection: "no-guard" | "already-guiding" | "already-clearing") =>
+      rejectionMessage(rejection, look.wording);
+    expect([say("no-guard"), say("already-guiding"), say("already-clearing")]).toEqual([
+      "警備員がいません",
+      "もうその通路へ案内しています",
+      "もう場所を空けるよう誘導しています",
+    ]);
   });
 });

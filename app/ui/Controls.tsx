@@ -170,6 +170,8 @@ function Headquarters({
               </button>
             ))}
           </div>
+          <h2>駒の見分け方</h2>
+          <p>小さい駒は子ども、紫の駒は高齢者。同じ色で固まって歩くのは連れ。</p>
           <p>
             {tool._tag === "MoveGuard" && tool.from !== null
               ? "移動先を地図で選ぶ"

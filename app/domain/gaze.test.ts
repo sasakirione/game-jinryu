@@ -3,8 +3,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import type { Person } from "./crowd";
-import { clearDay, noShow, stageOf } from "./fixtures";
-import { betterViewFrom, hasGoodView, isFork, isLocal, isScreened, isWatching, leaningOf, wanderingOf } from "./gaze";
+import { clearDay, noShow, ordinary, stageOf } from "./fixtures";
+import { betterViewFrom, hasGoodView, isFork, isScreened, isWatching, leaningOf, wanderingOf } from "./gaze";
 import { cellAt, distanceBetween, neighbors, sizeOf } from "./grid";
 import { distanceField } from "./navigation";
 import { emptyLayout, type Layout, type Stage } from "./stage";
@@ -32,39 +32,14 @@ const person = (id: number, where: number, toward: number | null = null): Person
   pace: 30,
   came: null,
   bound: false,
+  ...ordinary(id),
 });
 
-describe("土地勘", () => {
-  it.prop("同じ舞台の同じ人は、いつも同じ", { id: int(0, 10_000) }, ({ id }) => {
-    const stage = staged({}, { localShare: 0.5 });
-    expect(isLocal(stage, id)).toBe(isLocal(stage, id));
-  });
-
-  it.prop("割合が 0 なら誰も持たず、1 なら全員が持つ", { id: int(0, 10_000) }, ({ id }) => {
-    expect(isLocal(staged({}, { localShare: 0 }), id)).toBe(false);
-    expect(isLocal(staged({}, { localShare: 1 }), id)).toBe(true);
-  });
-
-  it("舞台の種が違えば、土地勘、迷い方、見物する人の顔ぶれが変わる", () => {
-    const where = at(2, 2);
-    const base = staged({ vistas: new Set([where]), watcherShare: 0.5 }, { localShare: 0.5, hesitate: 0.5 });
-    const traits = (seed: number) => {
-      const stage = { ...base, seed };
-      return Array.from({ length: 200 }, (_, id) => [
-        isLocal(stage, id),
-        wanderingOf(stage, 1, id),
-        isWatching(stage, emptyLayout, 0, person(id, where)),
-      ]);
-    };
-    const [a, b] = [traits(0), traits(2 ** 24)];
-    for (const i of [0, 1, 2]) expect(a.map((t) => t[i])).not.toEqual(b.map((t) => t[i]));
-  });
-
-  it("持つ人の数は、割合に近い", () => {
-    const stage = staged({}, { localShare: 0.3 });
-    const count = Array.from({ length: 2000 }, (_, id) => isLocal(stage, id)).filter(Boolean).length;
-    expect(count).toBeGreaterThan(500);
-    expect(count).toBeLessThan(700);
+describe("暗がりの迷い方", () => {
+  it("舞台の種が違えば、迷い方が変わる", () => {
+    const base = staged({}, { hesitate: 0.5 });
+    const ways = (seed: number) => Array.from({ length: 200 }, (_, id) => wanderingOf({ ...base, seed }, 1, id));
+    expect(ways(0)).not.toEqual(ways(2 ** 24));
   });
 });
 
@@ -212,26 +187,30 @@ describe("花火の見え方", () => {
 
 describe("立ち止まって見上げる", () => {
   const where = at(2, 2);
-  const stage = staged({ vistas: new Set([where]), watcherShare: 1 });
-  const walker = person(0, where);
+  const lookingFrom = (overrides: Stage) => ({
+    ...overrides,
+    venue: { ...overrides.venue, lookouts: new Set([where]) },
+  });
+  const stage = lookingFrom(staged());
+  const watcher = (id: number, there: number): Person => {
+    const walker = person(id, there);
+    return { ...walker, profile: { ...walker.profile, watcher: true } };
+  };
 
   it("visibility-screen-stops-watchers: 催しの最中に、見晴らしのよい所で立ち止まる", () => {
-    expect(isWatching(stage, emptyLayout, 0, walker)).toBe(true);
-    expect(isWatching(stage, screens(where), 0, walker)).toBe(false);
+    expect(isWatching(stage, emptyLayout, 0, watcher(0, where))).toBe(true);
+    expect(isWatching(stage, screens(where), 0, watcher(0, where))).toBe(false);
   });
 
-  it("催しの後、見晴らしの外、催しの無い舞台では立ち止まらない", () => {
-    expect(isWatching(stage, emptyLayout, 10, walker)).toBe(false);
-    expect(isWatching(stage, emptyLayout, 0, person(0, where + 1))).toBe(false);
-    expect(isWatching(stageOf(rows, { dismissalTick: 10 }), emptyLayout, 0, walker)).toBe(false);
+  it("催しの後、見晴らしの外、見物好きでない人は立ち止まらない", () => {
+    expect(isWatching(stage, emptyLayout, 10, watcher(0, where))).toBe(false);
+    expect(isWatching(stage, emptyLayout, 0, watcher(0, where + 1))).toBe(false);
+    expect(isWatching(stage, emptyLayout, 0, person(0, where))).toBe(false);
   });
 
-  it("立ち止まるのは一部の来場者", () => {
-    const some = staged({ vistas: new Set([where]), watcherShare: 0.4 });
-    const share =
-      Array.from({ length: 2000 }, (_, id) => isWatching(some, emptyLayout, 0, person(id, where))).filter(Boolean)
-        .length / 2000;
-    expect(share).toBeCloseTo(0.4, 1);
+  it("見上げる催しの描写が無い舞台でも、見晴らしがあれば立ち止まる", () => {
+    const plain = lookingFrom(stageOf(rows, { dismissalTick: 10 }));
+    expect(isWatching(plain, emptyLayout, 0, watcher(0, where))).toBe(true);
   });
 });
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { type Ailing, ailingAfter, strikes } from "./ailment";
 import type { Person } from "./crowd";
-import { rules, stageOf } from "./fixtures";
+import { ordinary, rules, stageOf } from "./fixtures";
 import type { Stage } from "./stage";
 import { fairWeather, type Heat } from "./weather";
 
@@ -21,6 +21,7 @@ const person = (id: number, at: number, toward: number | null = null): Person =>
   pace: 30,
   came: null,
   bound: false,
+  ...ordinary(id),
 });
 
 const crowdAt = (cell: number, count: number, from = 0) =>

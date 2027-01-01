@@ -4,13 +4,12 @@ import type { Rect } from "../domain/venue";
 import { conditionsAt } from "../domain/weather";
 import { box, circle, fill, type G, INK, label, RED, reach, rect } from "./canvas";
 import { cellRect, drawFlows, drawTerrain } from "./drawPlan";
-import { fenceStrips, hotspots, personPosition } from "./model";
+import { fenceStrips, hotspots, personPosition, pieceStyle } from "./model";
 import { type Camera, depthOf, type Point, project } from "./projection";
 import { housesOf, Spectacle } from "./scenery";
 import type { Screen } from "./screen";
 import { darkCellsOf, smokyCellsOf } from "./visibility";
 
-const PIECES = ["#f4e7cb", "#e2574a", "#5d9fce", "#f2b84b", "#dfa1ad", "#8fbf9a"];
 const WALLS = ["#c9b79a", "#b7a48c", "#d3c4a8", "#a8977f"];
 const ROOFS = ["#4a5a78", "#5b4c4c", "#3f5563", "#6e4a42"];
 const BURSTS = ["#ffd98a", "#ff8f7a", "#9fd4ff"];
@@ -203,7 +202,7 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
     }),
     ...sim.people.map((person) => {
       const p = personPosition(venue.grid, person);
-      const color = PIECES[person.id % PIECES.length] as string;
+      const { color, size } = pieceStyle(person);
       return at(p.x, p.y, () => {
         // 具合の悪い人は座り込むので、低く白い輪を付けて描く
         if (sim.ailing.has(person.id)) {
@@ -214,7 +213,7 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
           g.stroke();
           return;
         }
-        piece(g, camera, p.x, p.y, color, 1);
+        piece(g, camera, p.x, p.y, color, size);
         if (umbrellas) umbrella(g, camera, p.x, p.y, color);
       });
     }),

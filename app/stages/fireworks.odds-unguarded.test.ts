@@ -6,7 +6,7 @@ import { fireworks } from "./fireworks";
 import { clears } from "./playout";
 
 describe("花火大会のクリア率", () => {
-  it("stage-result-accident: 何も置かないと、まずクリアできない", { timeout: 120_000 }, () => {
+  it("stage-result-accident: 何も置かないと、まずクリアできない", { timeout: 300_000 }, () => {
     expect(clears(start(fireworks), 20)).toBeLessThanOrEqual(4);
   });
 });

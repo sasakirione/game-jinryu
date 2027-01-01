@@ -3,7 +3,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
 import { CELL_UNITS, densityOf, type Person } from "./crowd";
-import { rules, stageOf } from "./fixtures";
+import { ordinary, rules, stageOf } from "./fixtures";
 import { xOf } from "./grid";
 import { apply, Command, Intervention, start } from "./session";
 import { openVenue, type SimState, step } from "./simulation";
@@ -29,6 +29,7 @@ const walker = (id: number, at: number, extra: Partial<Person> = {}): Person => 
   pace: 33,
   came: null,
   bound: false,
+  ...ordinary(id),
   ...extra,
 });
 

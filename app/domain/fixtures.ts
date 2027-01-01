@@ -1,3 +1,6 @@
+import { fresh } from "./condition";
+import type { Person } from "./crowd";
+import { profileOf, uniform } from "./profile";
 import type { Rules, Stage } from "./stage";
 import { type Passage, parseMap } from "./venue";
 import type { ShowView, Visibility } from "./visibility";
@@ -37,7 +40,6 @@ export const clearDay: Visibility = {
   darkTrip: 2,
   smoke: null,
   blockingCrowd: Number.POSITIVE_INFINITY,
-  localShare: 1,
   hesitate: 0,
   follow: 0,
   show: null,
@@ -50,8 +52,6 @@ export const noShow: ShowView = {
   reach: 0,
   peopleWall: Number.POSITIVE_INFINITY,
   crush: 0,
-  vistas: new Set(),
-  watcherShare: 0,
   screenRadius: 0,
 };
 
@@ -63,6 +63,7 @@ export const stageOf = (
   id: "test",
   name: "テスト",
   seed: 1,
+  mix: uniform,
   venue: parseMap(rows, passages),
   audience: 4,
   arrivals: { everyTicks: 3, total: 0 },
@@ -73,6 +74,25 @@ export const stageOf = (
   rules,
   weather: fairWeather,
   visibility: clearDay,
+  ...overrides,
+});
+
+/** 一人で来た土地勘のある、元気な大人 */
+export const ordinary = (id: number): Pick<Person, "profile" | "condition"> => ({
+  profile: profileOf(1, uniform, id),
+  condition: fresh,
+});
+
+/** テスト用の来場者。指定しなければ、一人で来た土地勘のある大人 */
+export const person = (id: number, at: number, overrides: Partial<Person> = {}): Person => ({
+  id,
+  at,
+  toward: null,
+  progress: 0,
+  pace: 100,
+  came: null,
+  bound: false,
+  ...ordinary(id),
   ...overrides,
 });
 

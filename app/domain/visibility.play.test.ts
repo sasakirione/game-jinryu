@@ -3,7 +3,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import type { Person } from "./crowd";
-import { advanceUntil, clearDay, noShow, rules, stageOf } from "./fixtures";
+import { advanceUntil, clearDay, noShow, ordinary, rules, stageOf } from "./fixtures";
 import { openVenue, type SimState, step } from "./simulation";
 import { emptyLayout, type Layout, type Stage } from "./stage";
 import type { ShowView, Visibility } from "./visibility";
@@ -11,6 +11,11 @@ import type { ShowView, Visibility } from "./visibility";
 const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
 const night = (overrides: Partial<Visibility> = {}): Visibility => ({ ...clearDay, duskTick: 0, ...overrides });
+
+const stranger = (id: number): Pick<Person, "profile" | "condition"> => {
+  const { profile, condition } = ordinary(id);
+  return { profile: { ...profile, local: false }, condition };
+};
 
 const person = (id: number, at: number, overrides: Partial<Person> = {}): Person => ({
   id,
@@ -20,6 +25,8 @@ const person = (id: number, at: number, overrides: Partial<Person> = {}): Person
   pace: 30,
   came: null,
   bound: false,
+  // 指定しなければ土地勘の無い人。暗がりで迷うかを調べるため
+  ...stranger(id),
   ...overrides,
 });
 
@@ -71,7 +78,7 @@ describe("visibility-lost-after-dark: 明るいうちに来た人は、暗い帰
   const lostStage = (visibility: Partial<Visibility>, overrides: Partial<Stage> = {}) =>
     stageOf(rows, {
       audience: 1,
-      visibility: night({ duskTick: 1, localShare: 0, hesitate: 1, ...visibility }),
+      visibility: night({ duskTick: 1, hesitate: 1, ...visibility }),
       ...overrides,
     });
   /** 日が暮れた後の刻に、分かれ道に立たせる */
@@ -108,12 +115,12 @@ describe("visibility-lost-after-dark: 明るいうちに来た人は、暗い帰
   });
 
   it.each([
-    ["土地勘がある", lostStage({ localShare: 1 }), emptyLayout],
-    ["まだ暗くない", lostStage({ duskTick: 100 }), emptyLayout],
-    ["照明がある", lostStage({}), { ...emptyLayout, lamps: [here] }],
-    ["暗くなってから来た", lostStage({}, { audience: 0 }), emptyLayout],
-  ])("%s人は迷わない", (_, stage, layout) => {
-    expect(moveOf(stage, dusk(stage, [me], layout))).not.toBeNull();
+    ["土地勘がある", lostStage({}), emptyLayout, person(0, here, ordinary(0))],
+    ["まだ暗くない", lostStage({ duskTick: 100 }), emptyLayout, me],
+    ["照明がある", lostStage({}), { ...emptyLayout, lamps: [here] }, me],
+    ["暗くなってから来た", lostStage({}, { audience: 0 }), emptyLayout, me],
+  ])("%s人は迷わない", (_, stage, layout, who) => {
+    expect(moveOf(stage, dusk(stage, [who], layout))).not.toBeNull();
   });
 
   it("分かれ道でなければ迷わない", () => {
@@ -143,7 +150,7 @@ describe("visibility-blocked-by-crowd: 人混みの中では案内や出口が�
   const rows = ["S....", ".....", ".....", "....."];
   const stage = stageOf(rows, {
     audience: 1,
-    visibility: night({ localShare: 0, hesitate: 1, blockingCrowd: 3 }),
+    visibility: night({ hesitate: 1, blockingCrowd: 3 }),
     rules: { ...rules, guardRadius: 0 },
   });
   const me = person(0, 13);
@@ -161,7 +168,7 @@ describe("visibility-blocked-by-crowd: 人混みの中では案内や出口が�
   it("暗い所では、遠い警備員は見えない", () => {
     const dim = stageOf(["S.......", "........"], {
       audience: 1,
-      visibility: night({ localShare: 0, hesitate: 1, darkSight: 2 }),
+      visibility: night({ hesitate: 1, darkSight: 2 }),
     });
     const from = person(0, 12);
     const at = (guard: number) =>
@@ -234,9 +241,9 @@ describe("visibility-firework-smoke: 花火の煙が流れてくると見通し�
 });
 
 describe("visibility-screen-stops-watchers: 目隠しを置くと立ち止まらない", () => {
-  const show: ShowView = { ...noShow, vistas: new Set([2, 3]), watcherShare: 1 };
-  const stage = stageOf(["S.....v"], { audience: 0, dismissalTick: 50, visibility: { ...clearDay, show } });
-  const walker = person(0, 2, { bound: true });
+  const base = stageOf(["S.....v"], { audience: 0, dismissalTick: 50, visibility: { ...clearDay, show: noShow } });
+  const stage = { ...base, venue: { ...base.venue, lookouts: new Set([2, 3]) } };
+  const walker = person(0, 2, { bound: true, profile: { ...stranger(0).profile, watcher: true } });
   const positionWith = (layout: Layout) => find(times(stage, withPeople(stage, [walker], layout), 8), 0).at;
 
   it("よく見える所では立ち止まり、目隠しを置くと流れが戻る", () => {
