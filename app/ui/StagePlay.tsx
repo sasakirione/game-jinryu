@@ -3,12 +3,11 @@ import { useEffect } from "react";
 import { Command } from "../domain/session";
 import { GameAction } from "../view/game";
 import { headline } from "../view/model";
+import { intervalOf } from "../view/pace";
 import { Action, type Screen } from "../view/screen";
 import { pageTitle } from "../view/title";
 import { Controls } from "./Controls";
 import { useStageCanvas } from "./useStageCanvas";
-
-const TICK_MS = 100;
 
 interface Props {
   readonly screen: Screen;
@@ -18,20 +17,21 @@ interface Props {
 
 /** 1 つの舞台を遊ぶ画面 */
 export function StagePlay({ screen, hasNext, send }: Props) {
-  const { session, look } = screen;
+  const { session, look, pace } = screen;
   const dispatch = (action: Action) => send(GameAction.Play({ action }));
   const { canvasRef, cellAtPointer } = useStageCanvas(screen);
-  const { title, sub } = headline(session, look.wording);
-  const running = session._tag === "Running";
+  const { title, sub } = headline(session, look.wording, pace);
+  // 時間を進める間隔。開場していないか一時停止中なら null
+  const interval = session._tag === "Running" ? Option.getOrNull(intervalOf(pace)) : null;
 
   useEffect(() => {
-    if (!running) return;
+    if (interval === null) return;
     const timer = setInterval(
       () => send(GameAction.Play({ action: Action.Run({ command: Command.Tick() }) })),
-      TICK_MS,
+      interval,
     );
     return () => clearInterval(timer);
-  }, [running, send]);
+  }, [interval, send]);
 
   return (
     <main className={session._tag === "Planning" ? "planning" : "running"}>

@@ -1,0 +1,68 @@
+feature:
+  id: time-control
+  name: 時間の速さの操作
+  description: 実行フェーズの時間を止めたり速めたりして、じっくり見る場面と流す場面をプレイヤーが選べるようにする
+scenarios:
+  - id: time-control-default-speed
+    name: 開場した直後は等速で進む
+    status: agreed
+    given:
+      - 計画フェーズである
+    when: 開場する
+    then:
+      - 時間が等速で進む
+      - 一時停止、等速、2 倍速、4 倍速を選べて、今の速さが分かる
+  - id: time-control-pause
+    name: 一時停止すると時間が止まる
+    status: agreed
+    given:
+      - 実行フェーズである
+    when: 一時停止を選ぶ
+    then:
+      - 来場者も催しの進行も進まない
+      - 止まっていることがプレイヤーに分かる
+  - id: time-control-resume
+    name: 速さを選び直すと時間がまた進む
+    status: agreed
+    given:
+      - 実行フェーズで一時停止している
+    when: 等速、2 倍速、4 倍速のどれかを選ぶ
+    then:
+      - 止めた時点の状態から、選んだ速さで進む
+  - id: time-control-fast-forward
+    name: 2 倍速と 4 倍速では同じ時間で多く進む
+    status: agreed
+    given:
+      - 実行フェーズである
+    when: 2 倍速か 4 倍速を選ぶ
+    then:
+      - 同じ実時間で、等速の 2 倍または 4 倍だけ会場の時間が進む
+  - id: time-control-order-while-paused
+    name: 一時停止中も指令を出せる
+    status: agreed
+    given:
+      - 実行フェーズで一時停止している
+      - 介入の残り手数が 1 以上ある
+    when: 介入を 1 回行う
+    then:
+      - 時間は止まったまま、介入の効果が会場に反映される
+      - 残り手数が 1 減る
+  - id: time-control-same-result
+    name: 速さを変えても起きることは変わらない
+    status: agreed
+    given:
+      - 同じ計画で開場し、同じ会場の時刻に同じ指令を出す
+    when: 速さだけを変えて最後まで進める
+    then:
+      - 会場の様子も、結果も、採点も同じになる
+  - id: time-control-reset
+    name: 開場し直すと等速に戻る
+    status: agreed
+    given:
+      - 前の回で一時停止か早送りを選んでいた
+    when: もう一度挑戦するか、次の舞台へ進んで開場する
+    then:
+      - 時間が等速で進む
+open_questions:
+  - 一時停止中も、時刻によらない飾りの動き (水面や雨など) を止めるか (今は止めない)
+  - キーボードで速さを変えられるようにするか

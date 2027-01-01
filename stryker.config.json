@@ -7,6 +7,7 @@
     "app/domain/**/*.ts",
     "app/view/projection.ts",
     "app/view/model.ts",
+    "app/view/pace.ts",
     "app/view/screen.ts",
     "app/view/rail.ts",
     "app/view/scenery.ts",

@@ -1,5 +1,6 @@
 import { Command, type Session } from "../domain/session";
 import type { Tool } from "../view/model";
+import { PACES, paceLabel } from "../view/pace";
 import { flowsOf, forecastOf, handsOf, ordersOf, progressOf, stockOf } from "../view/rail";
 import { Action, type Screen } from "../view/screen";
 import { ResultPanel } from "./ResultPanel";
@@ -117,6 +118,7 @@ function Headquarters({
   session,
   tool,
   message,
+  pace,
   look,
   onNext,
   onLeave,
@@ -140,6 +142,21 @@ function Headquarters({
         />
       )}
       <h2>本部の進行表</h2>
+      {session._tag === "Running" && (
+        <fieldset className="paces">
+          <legend>時間の速さ</legend>
+          {PACES.map((choice) => (
+            <button
+              type="button"
+              key={choice}
+              aria-pressed={pace === choice}
+              onClick={() => dispatch(Action.Pace({ pace: choice }))}
+            >
+              {paceLabel(choice)}
+            </button>
+          ))}
+        </fieldset>
+      )}
       <label className="meter">
         {look.wording.show}
         <span>{show < 1 ? `${Math.floor(show * 100)}%` : "終了"}</span>

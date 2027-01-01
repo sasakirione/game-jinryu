@@ -278,17 +278,38 @@ button:focus-visible {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
-.orders button {
+/* 時間の速さは 1 列に 4 つ並べる */
+.paces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+}
+.paces legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.orders button,
+.paces button {
   padding: 7px 6px;
   font-size: 12px;
   text-align: left;
   border: 1px solid var(--rule);
   border-radius: 4px;
 }
-.orders button:hover {
+.paces button {
+  text-align: center;
+  white-space: nowrap;
+}
+.orders button:hover,
+.paces button:hover {
   border-color: var(--lamp);
 }
-.orders button[aria-pressed="true"] {
+.orders button[aria-pressed="true"],
+.paces button[aria-pressed="true"] {
   color: var(--night);
   background: var(--lamp);
   border-color: var(--lamp);

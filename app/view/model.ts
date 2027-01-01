@@ -9,6 +9,7 @@ import { Command, Intervention, type PieceKind, type Rejection, type Session } f
 import { type Rules, thresholdsOf } from "../domain/stage";
 import type { Rect, Venue } from "../domain/venue";
 import { conditionsAt } from "../domain/weather";
+import type { Pace } from "./pace";
 import type { Point } from "./projection";
 import type { Wording } from "./scenery";
 
@@ -75,7 +76,11 @@ const accidentName = (accident: Accident | null): string => {
   return accident._tag === "Domino" ? "将棋倒しが発生した" : "群衆なだれが発生した";
 };
 
-export const headline = (session: Session, wording: Wording): { readonly title: string; readonly sub: string } => {
+export const headline = (
+  session: Session,
+  wording: Wording,
+  pace?: Pace,
+): { readonly title: string; readonly sub: string } => {
   const { name } = session.stage;
   if (session._tag === "Planning") return { title: `${name} 警備計画書`, sub: "開場前" };
   if (session._tag === "Finished") {
@@ -85,7 +90,8 @@ export const headline = (session: Session, wording: Wording): { readonly title: 
   const watching = session.sim.tick < session.stage.dismissalTick;
   const phase = watching ? wording.showing : wording.dismissed;
   const rain = conditionsAt(session.stage.weather, session.sim.tick).umbrellas ? "、雨が降っている" : "";
-  return { title: name, sub: `${phase}${rain}` };
+  const halted = pace === "paused" ? " (一時停止中)" : "";
+  return { title: name, sub: `${phase}${rain}${halted}` };
 };
 
 /** 柵を描く細い帯 (セル単位)。立っている辺の上に中心を置く */
