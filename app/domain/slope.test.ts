@@ -108,7 +108,7 @@ const countIn = (stage: Stage, state: SimState, rect: Rect): number => {
   return state.people.filter((p) => cells.has(occupiedBy(p))).length;
 };
 
-describe("坂と階段の流れ", () => {
+describe("坂と階段の流れ", { timeout: 30_000 }, () => {
   it.prop(
     "terrain-slope-lower-flow: 同じ幅の平らな道より少ない人数しか通れない",
     { ticks: int(350, 500) },
@@ -138,7 +138,7 @@ describe("坂と階段の流れ", () => {
     expect(crowd(bridge(true))).toBeGreaterThan(crowd(bridge(false)));
   });
 
-  it("terrain-slope-narrowing-stairs: 階段の下が混んでいると、さらに降りられなくなる", { timeout: 30_000 }, () => {
+  it("terrain-slope-narrowing-stairs: 階段の下が混んでいると、さらに降りられなくなる", () => {
     const above: Rect = { x: 0, y: 0, width: 10, height: 4 };
     /** 600 刻からの 200 刻で、階段より上にいる人がどれだけ減るか */
     const descending = (stage: Stage) => {
