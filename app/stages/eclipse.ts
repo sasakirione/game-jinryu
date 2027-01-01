@@ -73,7 +73,9 @@ export const eclipse: Stage = {
     orderlyCapacity: 8,
     parTicks: 2000,
     meter: { reach: 36, density: 2 },
+    illness: { ratePerTick: 3e-6, recoveryTicks: 40 },
   },
+  weather: { sky: "clear", wbgt: 5, frozen: false, cloudburst: null },
 };
 
 export const eclipseScenario: Scenario = {

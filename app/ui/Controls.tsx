@@ -1,6 +1,6 @@
 import { Command, type Session } from "../domain/session";
 import type { Tool } from "../view/model";
-import { flowsOf, handsOf, ordersOf, progressOf, stockOf } from "../view/rail";
+import { flowsOf, forecastOf, handsOf, ordersOf, progressOf, stockOf } from "../view/rail";
 import { Action, type Screen } from "../view/screen";
 import { ResultPanel } from "./ResultPanel";
 
@@ -28,6 +28,15 @@ function Legend({
 }: Props["screen"] & { readonly session: Of<"Planning">; readonly dispatch: Props["dispatch"] }) {
   return (
     <>
+      <h2>気象の予報</h2>
+      <dl className="forecast">
+        {forecastOf(session.stage).map(({ label, value }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
       <h2>凡例と資機材</h2>
       <div className="legend">
         {stockOf(session).map((stock) => (

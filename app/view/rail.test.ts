@@ -5,8 +5,9 @@ import { Result, Schema } from "effect";
 import { fenceCount } from "../domain/fence";
 import { stageOf } from "../domain/fixtures";
 import { apply, Command, Intervention, Outcome, Session, start } from "../domain/session";
+import { fairWeather } from "../domain/weather";
 import { Tool } from "./model";
-import { flowsOf, handsOf, ordersOf, progressOf, stockOf, verdictOf } from "./rail";
+import { flowsOf, forecastOf, handsOf, ordersOf, progressOf, stockOf, verdictOf } from "./rail";
 
 const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
@@ -150,5 +151,32 @@ describe("rail: 計画中の流れの指定", () => {
       expect(verdictOf(Outcome.Clear({ score }))).toBe("無事故");
       expect(verdictOf(Outcome.Accident())).toBe("事故");
     });
+  });
+});
+
+describe("rail: 天気の予報", () => {
+  const of = (weather: Partial<typeof fairWeather>) =>
+    forecastOf(stageOf(["v.S"], { weather: { ...fairWeather, ...weather } }));
+
+  it("weather-forecast-in-planning: 天気と暑さ指数の区分を出す", () => {
+    expect(of({})).toEqual([
+      { label: "天気", value: "晴れ" },
+      { label: "暑さ", value: "注意 (暑さ指数 20)" },
+    ]);
+  });
+
+  it("weather-forecast-in-planning: 暑さは区分の名前で出す", () => {
+    expect([25, 29, 31].map((wbgt) => of({ wbgt })[1]?.value)).toEqual([
+      "警戒 (暑さ指数 25)",
+      "厳重警戒 (暑さ指数 29)",
+      "危険 (暑さ指数 31)",
+    ]);
+  });
+
+  it("weather-forecast-in-planning: 雨と急な雨は分けて知らせ、凍結は路面を足す", () => {
+    expect(of({ cloudburst: 10 })[0]?.value).toBe("晴れ、途中で急な強い雨");
+    expect(of({ sky: "rain" })[0]?.value).toBe("雨");
+    expect(of({ sky: "rain", cloudburst: 10 })[0]?.value).toBe("雨");
+    expect(of({ frozen: true })[2]).toEqual({ label: "路面", value: "凍結" });
   });
 });

@@ -49,7 +49,7 @@ export const paceFactor = (grid: Grid, terrain: Terrain, from: Cell, to: Cell): 
  * 速さそのものに掛けると、切り上げの刻数に丸まって差が消える。端数は呼び手が次のマスへ持ち越す
  */
 export const strideOn = (speed: number, factor: number): number =>
-  factor === 1 ? speed : Math.max(1, Math.floor((factor * CELL_UNITS) / Math.ceil(CELL_UNITS / speed)));
+  factor === 1 || speed === 0 ? speed : Math.max(1, Math.floor((factor * CELL_UNITS) / Math.ceil(CELL_UNITS / speed)));
 
 export const footingOf = (terrain: Terrain, cell: Cell): number => {
   const incline = terrain.get(cell);

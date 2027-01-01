@@ -1,5 +1,12 @@
 import { type Cell, cellAt, type Grid, sizeOf, xOf, yOf } from "./grid";
 
+/** 直線距離が radius 以内か */
+export const isWithin = (grid: Grid, a: Cell, b: Cell, radius: number): boolean => {
+  const dx = xOf(grid, b) - xOf(grid, a);
+  const dy = yOf(grid, b) - yOf(grid, a);
+  return dx * dx + dy * dy <= radius * radius;
+};
+
 /** radius 以内で、間に opaque のセルが無ければ見える。向きを揃えてたどるので双方向で同じ */
 export const canSee = (grid: Grid, opaque: ReadonlySet<Cell>, a: Cell, b: Cell, radius: number): boolean => {
   const from = Math.min(a, b);
@@ -9,7 +16,7 @@ export const canSee = (grid: Grid, opaque: ReadonlySet<Cell>, a: Cell, b: Cell, 
   const dx = xOf(grid, to) - x;
   const dy = yOf(grid, to) - y;
   // 安い距離の判定を先にして、遠ければ視線をたどらない
-  if (dx * dx + dy * dy > radius * radius) return false;
+  if (!isWithin(grid, from, to, radius)) return false;
   // 視線は混雑の見積もりで何度も引くので、配列を作らず、さえぎられた所で打ち切る
   const steps = Math.max(Math.abs(dx), Math.abs(dy));
   for (let i = 1; i < steps; i++) {

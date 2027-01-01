@@ -181,7 +181,7 @@ describe("坂と階段の危険", () => {
   const risks = (stage: Stage, count: number) => {
     const people = Array.from({ length: 8 * count }, (_, id) => person(id, Math.floor(id / count), 30));
     const danger = new Map(Array.from({ length: 8 }, (_, cell) => [cell, 1]));
-    const found = risksOf(stage, emptyLayout, people, densityOf(people), danger);
+    const found = risksOf(stage, emptyLayout, people, densityOf(people), danger, 1);
     return Array.from({ length: 8 }, (_, cell) => found.get(cell) as number);
   };
   const AnyCrowd = { count: int(6, 12), steepness: Schema.Literals(["gentle", "steep", "stairs"]) };

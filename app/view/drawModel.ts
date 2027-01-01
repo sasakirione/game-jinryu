@@ -1,6 +1,7 @@
 /* 斜め上から見たミニチュア模型 */
 import { xOf, yOf } from "../domain/grid";
 import type { Rect } from "../domain/venue";
+import { conditionsAt } from "../domain/weather";
 import { box, circle, fill, type G, INK, label, RED, reach, rect } from "./canvas";
 import { drawFlows, drawTerrain } from "./drawPlan";
 import { fenceStrips, hotspots, personPosition } from "./model";
@@ -51,6 +52,30 @@ const drawFireworks = (g: G, camera: Camera, bursts: ReadonlyArray<Point>, time:
     }
     g.globalAlpha = 1;
   });
+};
+
+/** 頭の上に差した傘 */
+const umbrella = (g: G, camera: Camera, x: number, y: number, color: string) => {
+  const p = project(camera, x, y, 0);
+  g.fillStyle = color;
+  g.beginPath();
+  g.ellipse(p.x, p.y - 1.05 * camera.scale, 0.45 * camera.scale, 0.3 * camera.scale, 0, Math.PI, Math.PI * 2);
+  g.fill();
+};
+
+/** 画面全体に降る雨脚 */
+const drawRain = (g: G, camera: Camera, time: number) => {
+  const { width, height } = g.canvas;
+  g.strokeStyle = "rgba(190,215,240,.35)";
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let i = 0; i < 220; i++) {
+    const x = (i * 97.3) % width;
+    const y = (i * 61.7 + time * 900) % height;
+    g.moveTo(x, y);
+    g.lineTo(x - camera.scale * 0.25, y + camera.scale);
+  }
+  g.stroke();
 };
 
 /** 皆既に向かって空が暗くなり、太陽が月に隠れる。progress は 0〜1 */
@@ -127,6 +152,7 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
   });
 
   const at = (x: number, y: number, draw: () => void) => ({ depth: depthOf(camera, x, y), draw });
+  const { umbrellas } = conditionsAt(stage.weather, sim.tick);
   const solids = [
     ...towns
       .flatMap(housesOf)
@@ -157,7 +183,20 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
     }),
     ...sim.people.map((person) => {
       const p = personPosition(venue.grid, person);
-      return at(p.x, p.y, () => piece(g, camera, p.x, p.y, PIECES[person.id % PIECES.length] as string, 1));
+      const color = PIECES[person.id % PIECES.length] as string;
+      return at(p.x, p.y, () => {
+        // 具合の悪い人は座り込むので、低く白い輪を付けて描く
+        if (sim.ailing.has(person.id)) {
+          piece(g, camera, p.x, p.y, "#b9a6d8", 0.65);
+          circle(g, camera, p.x, p.y, 0.45);
+          g.strokeStyle = "#fff";
+          g.lineWidth = 1.5;
+          g.stroke();
+          return;
+        }
+        piece(g, camera, p.x, p.y, color, 1);
+        if (umbrellas) umbrella(g, camera, p.x, p.y, color);
+      });
     }),
   ];
   solids.sort((a, b) => a.depth - b.depth).forEach((s) => s.draw());
@@ -174,6 +213,8 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
       Eclipse: ({ sun }) => drawEclipse(g, camera, sun, sim.tick / stage.dismissalTick),
     });
   }
+
+  if (umbrellas) drawRain(g, camera, time);
 
   // 事故の予兆は建物の陰でも見えるよう最前面に置く
   hotspots(venue.grid, sim.risk, rules.hazard.alarmRisk).forEach(({ cell, level }) => {

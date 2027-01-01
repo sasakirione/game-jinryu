@@ -93,6 +93,10 @@ describe("strideOn", () => {
     expect(strideOn(speed, (factor + 1) / 100)).toBeGreaterThanOrEqual(strideOn(speed, factor / 100));
   });
 
+  it.prop("足が出ない刻は、どんな地形でも進まない", { factor: Stride.factor }, ({ factor }) => {
+    expect(strideOn(0, factor / 100)).toBe(0);
+  });
+
   it("平らで 4 刻かかる速さは、0.5 倍で 8 刻ぶん、1.19 倍で 3.4 刻ぶんになる", () => {
     expect(strideOn(26, 0.5)).toBe(12);
     expect(strideOn(26, 1.19)).toBe(29);

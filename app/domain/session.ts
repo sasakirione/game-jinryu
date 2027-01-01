@@ -4,7 +4,7 @@ import { evaluate, type Score } from "./evaluation";
 import { across, type FenceShape, type Fences, fenceCount, nextShape, sidesOf } from "./fence";
 import { type Direction, nextDirection, type OneWays } from "./flow";
 import { type Cell, sizeOf } from "./grid";
-import { destinationOf } from "./journey";
+import { headingOf } from "./journey";
 import { UNREACHABLE } from "./navigation";
 import { type Routes, routesFor } from "./routes";
 import { openVenue, outcomeOf, type SimState, step } from "./simulation";
@@ -131,11 +131,11 @@ const allCanLeave = (routes: Routes, cells: ReadonlyArray<Cell>): boolean =>
 
 /** after の道で、丘へ向かう人と入口が観覧場所へ行けなくなるか。before で行けない場所は数えない */
 const cutsOffViewing = (stage: Stage, sim: SimState, before: Routes, after: Routes): boolean => {
-  const walkers = sim.people.map((p) => ({ cell: occupiedBy(p), bound: p.bound }));
-  // 入口からはこれから丘を目指す人が来る
-  const entries = stage.venue.entries.map((cell) => ({ cell, bound: true }));
+  const walkers = sim.people.map((p) => ({ id: p.id, cell: occupiedBy(p), bound: p.bound }));
+  // 入口からはこれから丘を目指す人が来る。向かう途中の人の行き先は番号によらない
+  const entries = stage.venue.entries.map((cell) => ({ id: 0, cell, bound: true }));
   return [...walkers, ...entries]
-    .filter((someone) => destinationOf(stage, sim.tick, someone) === "viewing")
+    .filter((someone) => headingOf(stage, sim.tick, someone) === "viewing")
     .some(({ cell }) => before.toViewing[cell] !== UNREACHABLE && after.toViewing[cell] === UNREACHABLE);
 };
 

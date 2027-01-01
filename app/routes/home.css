@@ -115,6 +115,19 @@ button:focus-visible {
 }
 
 /* 凡例がそのまま道具箱になる */
+.forecast {
+  margin: 0;
+}
+
+.forecast div {
+  display: flex;
+  gap: 0.75em;
+}
+
+.forecast dd {
+  margin: 0;
+}
+
 .legend {
   display: flex;
   flex-direction: column;

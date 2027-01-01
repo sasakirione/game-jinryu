@@ -71,7 +71,9 @@ export const fireworks: Stage = {
     orderlyCapacity: 8,
     parTicks: 1200,
     meter: { reach: 36, density: 2 },
+    illness: { ratePerTick: 3e-6, recoveryTicks: 40 },
   },
+  weather: { sky: "clear", wbgt: 29, frozen: false, cloudburst: 80 },
 };
 
 export const fireworksScenario: Scenario = {

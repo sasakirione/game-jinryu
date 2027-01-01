@@ -22,13 +22,14 @@ export const dangerOf = (
  */
 const originOf = (grid: Grid, person: Person): Velocity => [xOf(grid, person.at), yOf(grid, person.at)];
 
-/** 事故が起こりうるセルごとの、この刻の確率 */
+/** 事故が起こりうるセルごとの、この刻の確率。slip は路面の滑りやすさの倍率 */
 export const risksOf = (
   stage: Stage,
   layout: Layout,
   people: ReadonlyArray<Person>,
   density: ReadonlyMap<Cell, number>,
   danger: ReadonlyMap<Cell, number>,
+  slip: number,
 ): ReadonlyMap<Cell, number> => {
   const { venue, rules } = stage;
   const occupants = new Map<Cell, Velocity[]>([...danger.keys()].map((cell) => [cell, []]));
@@ -39,18 +40,16 @@ export const risksOf = (
     [...danger].map(([cell, ticks]) => {
       const open = neighbors(venue.grid, cell).filter((n) => !venue.walls.has(n) && !fenced(cell, n));
       const crowdedNeighbors = open.filter(packed).length;
-      return [
-        cell,
-        hazardOf(rules.hazard, {
-          density: density.get(cell) as number,
-          ticks,
-          pressure: pressureOf(occupants.get(cell) as Velocity[]),
-          surrounding: open.length === 0 ? 0 : crowdedNeighbors / open.length,
-          guarded: isGuarded(stage, layout, cell),
-          footing: footingOf(venue.terrain, cell),
-          load: weightAbove(venue.grid, venue.terrain, fenced, packed, cell),
-        }),
-      ];
+      const chance = hazardOf(rules.hazard, {
+        density: density.get(cell) as number,
+        ticks,
+        pressure: pressureOf(occupants.get(cell) as Velocity[]),
+        surrounding: open.length === 0 ? 0 : crowdedNeighbors / open.length,
+        guarded: isGuarded(stage, layout, cell),
+        footing: footingOf(venue.terrain, cell),
+        load: weightAbove(venue.grid, venue.terrain, fenced, packed, cell),
+      });
+      return [cell, Math.min(1, chance * slip)];
     }),
   );
 };

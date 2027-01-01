@@ -94,6 +94,19 @@ describe("view model: 表示", () => {
     });
   });
 
+  it("weather-sudden-rain: 雨が降り出したら見出しに出る", () => {
+    const shower = { ...stage, weather: { ...stage.weather, cloudburst: 3 } };
+    const sub = (tick: number) => {
+      const session = at(tick);
+      return headline({ ...session, stage: shower }, look.wording).sub;
+    };
+    expect([2, 3, 5].map(sub)).toEqual([
+      "演奏中",
+      "演奏中、雨が降っている",
+      "終演、港への帰宅が始まった、雨が降っている",
+    ]);
+  });
+
   it.prop("駒は今いるセルと踏み出し先の間にいる", { id: int(0, 5000), progress: int(0, 99) }, ({ id, progress }) => {
     const grid = stage.venue.grid;
     const resting = personPosition(grid, { id, at: 1, toward: null, progress: 0, pace: 30, came: null, bound: false });

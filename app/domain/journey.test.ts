@@ -4,9 +4,10 @@ import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import type { Person } from "./crowd";
 import { stageOf } from "./fixtures";
-import { destinationOf, settle } from "./journey";
+import { destinationOf, headingOf, settle } from "./journey";
 import { openVenue, type SimState, step } from "./simulation";
 import { emptyLayout, type Stage } from "./stage";
+import { fairWeather, fleesRain } from "./weather";
 
 const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
@@ -101,5 +102,20 @@ describe("journey: 通しの動き", () => {
     const arrived = { ...person(0, 0, true, 1), pace: 1 };
     const state = step(held, { ...openVenue(held, emptyLayout), tick, people: [arrived] });
     expect(state.people[0]).toMatchObject({ bound: false, came });
+  });
+});
+
+describe("journey: 急な雨", () => {
+  const Rain = { tick: int(0, 50), cloudburst: int(0, 50), seed: int(0, 200), id: int(0, 200), bound: Schema.Boolean };
+
+  it.prop("weather-sudden-rain: 観ている人のうち、雨で帰る人だけが先に出口へ向かう", Rain, (c) => {
+    const stage = {
+      dismissalTick: 40,
+      inboundUntil: 45,
+      seed: c.seed,
+      weather: { ...fairWeather, cloudburst: c.cloudburst },
+    };
+    const leaves = !c.bound && fleesRain(stage.weather, c.seed, c.tick, c.id);
+    expect(headingOf(stage, c.tick, c)).toBe(leaves ? "exit" : destinationOf(stage, c.tick, c));
   });
 });

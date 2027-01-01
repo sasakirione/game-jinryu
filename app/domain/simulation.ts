@@ -1,13 +1,15 @@
+import { type Ailing, ailingAfter } from "./ailment";
 import { densityOf, occupiedBy, type Person } from "./crowd";
 import type { Cell } from "./grid";
 import { drawAt } from "./hazard";
-import { destinationOf } from "./journey";
+import { destinationOf, headingOf } from "./journey";
 import { isCrowdedAhead } from "./metering";
 import { walkAll } from "./movement";
 import { paceOf } from "./pedestrian";
 import { dangerOf, risksOf } from "./risk";
 import { type Routes, routesFor } from "./routes";
 import type { Layout, Stage } from "./stage";
+import { conditionsAt, crowdingOf, footprintOf, slipOf } from "./weather";
 
 export interface SimState {
   readonly tick: number;
@@ -25,6 +27,8 @@ export interface SimState {
   readonly risk: ReadonlyMap<Cell, number>;
   /** 事故が起きたセル */
   readonly accident: Cell | null;
+  /** 暑さで具合が悪くなり、立ち止まっている人 */
+  readonly ailing: Ailing;
   /** 延べの人 × 刻と、そのうち混雑していたもの。満足度の採点に使う */
   readonly personTicks: number;
   readonly crowdedTicks: number;
@@ -60,6 +64,7 @@ export const openVenue = (stage: Stage, layout: Layout): SimState => {
     danger: new Map(),
     risk: new Map(),
     accident: null,
+    ailing: new Map(),
     personTicks: 0,
     crowdedTicks: 0,
     routes: routesFor(stage, layout, new Set()),
@@ -99,7 +104,11 @@ const arrivalsAt = (
 export const step = (stage: Stage, state: SimState): SimState => {
   const atExit = state.people
     .filter(
-      (p) => p.toward === null && state.routes.toExit[p.at] === 0 && destinationOf(stage, state.tick, p) === "exit",
+      (p) =>
+        p.toward === null &&
+        !state.ailing.has(p.id) &&
+        state.routes.toExit[p.at] === 0 &&
+        headingOf(stage, state.tick, p) === "exit",
     )
     .slice(0, stage.rules.exitPerTick);
   const leaving = new Set(atExit.map((p) => p.id));
@@ -112,8 +121,12 @@ export const step = (stage: Stage, state: SimState): SimState => {
   const arrived = arrivalsAt(stage, state, tick, moved);
   const people = [...moved, ...arrived];
   const after = densityOf(people);
-  const danger = dangerOf(state.danger, after, stage.rules.hazard.onsetDensity);
-  const risk = risksOf(stage, state.layout, people, after, danger);
+  const conditions = conditionsAt(stage.weather, tick);
+  const footprint = footprintOf(conditions);
+  // 事故は人数ではなく混み方で起こる。傘を差すと同じ人数でも混む
+  const crowding = new Map([...after].map(([cell, count]) => [cell, crowdingOf(count, footprint)]));
+  const danger = dangerOf(state.danger, crowding, stage.rules.hazard.onsetDensity);
+  const risk = risksOf(stage, state.layout, people, crowding, danger, slipOf(conditions.surface));
   const struck = [...risk].find(([cell, p]) => drawAt(stage.seed, tick, cell) < p);
   const crowded = people.filter((p) => (after.get(occupiedBy(p)) ?? 0) > stage.rules.comfortDensity).length;
   return {
@@ -125,6 +138,7 @@ export const step = (stage: Stage, state: SimState): SimState => {
     danger,
     risk,
     accident: struck?.[0] ?? null,
+    ailing: ailingAfter(stage, tick, people, state.ailing),
     personTicks: state.personTicks + people.length,
     crowdedTicks: state.crowdedTicks + crowded,
   };
