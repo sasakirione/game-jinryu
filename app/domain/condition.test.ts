@@ -42,3 +42,17 @@ describe("condition", () => {
     expect(endure({ ...fresh, down }, false, false).down).toBe(Math.max(0, down - 1));
   });
 });
+
+describe("condition: はじめの状態", () => {
+  it("誰も具合が悪くなく、何も覚えていない", () => {
+    expect(fresh).toEqual({
+      distress: 0,
+      down: 0,
+      waited: 0,
+      breaching: false,
+      habit: null,
+      guided: null,
+      cleared: false,
+    });
+  });
+});

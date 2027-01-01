@@ -99,3 +99,22 @@ describe("profile", () => {
     expect(solo("elderly").every((r) => r < 0.85)).toBe(true);
   });
 });
+
+describe("profile: 顔ぶれの固定", () => {
+  const first = Array.from({ length: 1000 }, (_, id) => profileOf(1, standard, id));
+  const count = (test: (p: (typeof first)[number]) => boolean) => first.filter(test).length;
+
+  it("pedestrian-behavior-reproducible: 同じ種なら、いつ遊んでも同じ顔ぶれになる", () => {
+    expect(first.slice(0, 40).map((p) => p.party)).toEqual([
+      0, 0, 0, 0, 4, 4, 6, 7, 8, 9, 10, 10, 12, 12, 12, 12, 16, 17, 18, 19, 20, 20, 20, 23, 23, 23, 26, 27, 28, 29, 30,
+      30, 30, 33, 33, 33, 36, 37, 38, 39,
+    ]);
+    expect([count((p) => p.age === "child"), count((p) => p.age === "elderly"), count((p) => p.helper)]).toEqual([
+      101, 105, 507,
+    ]);
+  });
+
+  it("混ぜない舞台の割合は、すべて 0", () => {
+    expect(Object.values(uniform)).toEqual(Object.keys(standard).map(() => 0));
+  });
+});

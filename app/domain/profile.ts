@@ -104,22 +104,27 @@ const partyOf = (seed: number, mix: Mix, id: number): Pick<Profile, "party" | "p
   const start = id - (id % BLOCK);
   const sizes = partition(Math.round(mix.grouped * BLOCK), (i) => drawAt(seed, Salt.party - i * STRIDE, start));
   const heads = sizes.map((_, i) => start + sizes.slice(0, i).reduce((a, b) => a + b, 0));
-  const index = heads.findIndex((head, i) => id >= head && id < head + (sizes[i] as number));
+  // 組は先頭から詰まっているので、末尾が自分を越える最初の組が自分の組
+  const index = heads.findIndex((head, i) => id < head + (sizes[i] as number));
   return index < 0 ? { party: id, partySize: 1 } : { party: heads[index] as number, partySize: sizes[index] as number };
 };
 
 /** 連れの先頭でない人の割合。子どもはこの中から選ぶ */
 const FOLLOWING_SHARE = 0.62;
 
+/** 抽選値が割合の内側か */
+// Stryker disable next-line EqualityOperator: 等価。抽選値がちょうど割合と一致することはない
+const hit = (draw: number, ratio: number): boolean => draw < ratio;
+
 const ageOf = (seed: number, mix: Mix, id: number, party: number): Age => {
-  if (id !== party && drawAt(seed, Salt.child, id) * mix.grouped * FOLLOWING_SHARE < mix.child) return "child";
-  return drawAt(seed, Salt.elderly, id) * (1 - mix.child) < mix.elderly ? "elderly" : "adult";
+  if (id !== party && hit(drawAt(seed, Salt.child, id) * mix.grouped * FOLLOWING_SHARE, mix.child)) return "child";
+  return hit(drawAt(seed, Salt.elderly, id) * (1 - mix.child), mix.elderly) ? "elderly" : "adult";
 };
 
 export const profileOf = (seed: number, mix: Mix, id: number): Profile => {
   const { party, partySize } = partyOf(seed, mix, id);
   /** 連れで揃う性分は、先頭の番号で抽選する */
-  const shared = (salt: number, ratio: number) => drawAt(seed, salt, party) < ratio;
+  const shared = (salt: number, ratio: number) => hit(drawAt(seed, salt, party), ratio);
   return {
     age: ageOf(seed, mix, id, party),
     party,
@@ -130,7 +135,7 @@ export const profileOf = (seed: number, mix: Mix, id: number): Profile => {
     follower: shared(Salt.follower, mix.follower),
     pushy: shared(Salt.pushy, mix.pushy),
     obedient: shared(Salt.obedient, mix.obedient),
-    helper: drawAt(seed, Salt.helper, id) < mix.helper,
+    helper: hit(drawAt(seed, Salt.helper, id), mix.helper),
     reluctance: drawAt(seed, Salt.reluctance, party),
   };
 };
