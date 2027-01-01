@@ -107,6 +107,7 @@ const accidentOf = (
   risk: ReadonlyMap<Cell, number>,
 ): Accident | null => {
   const struck = [...risk].filter(([cell, p]) => drawAt(stage.seed, tick, cell) < p);
+  // Stryker disable next-line ConditionalExpression: 等価。抽選に当たらないとき、周りを調べる手間を省くだけ
   if (struck.length === 0) return null;
   const site = {
     grid: stage.venue.grid,

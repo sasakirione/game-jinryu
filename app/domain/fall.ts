@@ -33,7 +33,7 @@ const packedAround = (site: Site, cell: Cell): ReadonlyArray<Cell> =>
   );
 
 /** cell へ向かって詰まって進んでいる列を、後ろへたどる。同じ向きにしか進まないので必ず終わる */
-const queueBehind = (site: Site, cell: Cell, heading: Heading): ReadonlyArray<Cell> => {
+const queueBehind = (site: Site, cell: Cell, heading: Heading | undefined): ReadonlyArray<Cell> => {
   const behind = packedAround(site, cell).find(
     (n) => headingBetween(site.grid, n, cell) === heading && site.headings.get(n) === heading,
   );
@@ -45,9 +45,8 @@ export const fallAt = (site: Site, cell: Cell): Accident | null => {
   if ((site.density.get(cell) ?? 0) >= site.collapseDensity && around.length >= SUPPORTS) {
     return Accident.Collapse({ cell, fallen: around });
   }
-  const heading = site.headings.get(cell);
-  if (heading === undefined) return null;
-  const fallen = queueBehind(site, cell, heading);
+  // 向きの無い場所には、後ろも無い
+  const fallen = queueBehind(site, cell, site.headings.get(cell));
   return fallen.length === 0 ? null : Accident.Domino({ cell, fallen });
 };
 

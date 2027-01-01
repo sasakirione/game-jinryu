@@ -309,7 +309,8 @@ describe("view model: 高密度の前兆と事故", () => {
     }));
 
   it("crowd-danger-turbulence: 乱流の場所を、近いものはまとめて知らせる", () => {
-    const people = [...clash(1), ...clash(3), ...clash(15)];
+    // 4 歩以内はまとめる
+    const people = [...clash(1), ...clash(5), ...clash(15)];
     expect(turbulentSpots(grid, rules, people)).toEqual([1, 15]);
   });
 

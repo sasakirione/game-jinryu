@@ -6,9 +6,10 @@ import { CELL_UNITS, densityOf, occupiedBy, type Person } from "./crowd";
 import { Accident } from "./fall";
 import { rules, stageOf } from "./fixtures";
 import { neighbors } from "./grid";
+import { drawAt } from "./hazard";
 import { openVenue, type SimState, step } from "./simulation";
 import { emptyLayout, type Layout, type Stage } from "./stage";
-import { limitInto, shoveOf } from "./surge";
+import { CHANCE_SALT, limitInto, shoveOf } from "./surge";
 
 const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
@@ -129,6 +130,43 @@ describe("乱流", () => {
     expect(shoveOf({ seed: 1, tick: 1, id: 0, chance: 0 }, options)).toBeNull();
     expect(shoveOf({ seed: 1, tick: 1, id: 0, chance: 1 }, [])).toBeNull();
     expect(options).toContain(shoveOf({ seed: 1, tick: 1, id: 0, chance: 1 }, options));
+  });
+});
+
+describe("押し流される先", () => {
+  // 中央 (4) の周りは、上が建物、左が柵、右が満員。空いているのは下 (7) だけ
+  const stage = calm(stageOf([".#.", "...", "..S"], { audience: 0 }));
+  const fences = new Map([[3, "vertical" as const]]);
+  const always = surging(stage, { turbulence: 0, shoveChance: 1, wave: { delay: 1, period: 2 } });
+
+  it.prop(
+    "crowd-danger-turbulence: 建物、柵の向こう、満員の場所へは流されない",
+    { seed: int(0, 10_000) },
+    ({ seed }) => {
+      const people = [...crowd(6, 4), ...crowd(rules.capacity, 5, 100)];
+      const seeded = { ...always, seed };
+      const state = step(seeded, opened(seeded, people, { ...emptyLayout, fences }));
+      const center = state.people.filter((p) => p.id < 100).map(occupiedBy);
+      expect(center.filter((cell) => cell !== 4 && cell !== 7)).toEqual([]);
+    },
+  );
+
+  it("crowd-danger-turbulence: 目的地へ行けない場所では、流されない", () => {
+    const cut = surging(calm(stageOf(["...#S"], { audience: 0 })), { turbulence: 0, shoveChance: 1 });
+    const state = step(cut, opened(cut, crowd(6, 1)));
+    expect(state.people.every((p) => p.toward === null)).toBe(true);
+  });
+
+  it("shoveOf: 抽選の値が確率とちょうど同じなら動かない", () => {
+    const chance = drawAt(1 ^ CHANCE_SALT, 2, 3);
+    expect(shoveOf({ seed: 1, tick: 2, id: 3, chance }, [9])).toBeNull();
+  });
+
+  it("crowd-movement-reproducible: 押し流される先は版をまたいで変わらない", () => {
+    const picks = Array.from({ length: 12 }, (_, id) =>
+      shoveOf({ seed: 12345, tick: 6, id, chance: 0.5 }, [0, 1, 2, 3]),
+    );
+    expect(picks).toEqual([null, null, 0, 0, null, 0, 3, null, 1, null, null, 3]);
   });
 });
 

@@ -1,7 +1,7 @@
 import type { Person } from "./crowd";
 import { isFenced } from "./fence";
 import { type Cell, neighbors } from "./grid";
-import { hazardOf, pressureOf } from "./hazard";
+import { hazardOf, pressureOf, type Velocity } from "./hazard";
 import { velocitiesByCell } from "./phase";
 import type { Layout, Stage } from "./stage";
 import { isGuarded } from "./supervision";
@@ -37,7 +37,7 @@ export const risksOf = (
         hazardOf(rules.hazard, {
           density: density.get(cell) as number,
           ticks,
-          pressure: pressureOf(occupants.get(cell) ?? []),
+          pressure: pressureOf(occupants.get(cell) as Velocity[]),
           surrounding: open.length === 0 ? 0 : packed / open.length,
           guarded: isGuarded(stage, layout, cell),
         }),

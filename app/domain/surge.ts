@@ -17,7 +17,7 @@ export interface Shove {
 }
 
 /** 事故の抽選と重ならないように、種をずらす */
-const CHANCE_SALT = 0x51ed270b;
+export const CHANCE_SALT = 0x51ed270b;
 const WAY_SALT = 0x2c9277b5;
 
 /** 乱流の中の人が押し流される先。動かないときは null */
