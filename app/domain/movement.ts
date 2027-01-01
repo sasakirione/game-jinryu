@@ -1,4 +1,5 @@
 import { CELL_UNITS, densityOf, occupiedBy, type Person } from "./crowd";
+import { betterViewFrom, isFork, isLocal, isWatching, leaningOf, wanderingOf } from "./gaze";
 import { type Cell, neighbors } from "./grid";
 import { destinationOf, settle } from "./journey";
 import { memoByRef } from "./memo";
@@ -10,7 +11,6 @@ import type { Layout, Stage } from "./stage";
 import { chooseStep } from "./steering";
 import { capacityAt } from "./supervision";
 import { denseCells, isDark, paceIn, seesThrough, sightRange } from "./visibility";
-import { betterViewFrom, isFork, isLocal, isWatching, leaningOf, wanderingOf } from "./wayfinding";
 
 /** 歩みを決めるのに要る状況 */
 export interface Walkable {
@@ -108,7 +108,7 @@ const walk = (
   person: Person,
 ): Cell | null => {
   const lost = isLost(stage, state, eyes, field, person);
-  const wandering = lost ? wanderingOf(stage, state.tick, person.id) : "decide";
+  const wandering = lost ? wanderingOf(stage, state.tick, person.id) : null;
   if (wandering === "hesitate") return null;
   if (wandering === "follow" || isBlind(stage, state, density, field, person.at)) {
     const led = leaningOf(stage.venue.grid, state.people, person.at);

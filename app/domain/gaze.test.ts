@@ -4,20 +4,11 @@ import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import type { Person } from "./crowd";
 import { clearDay, noShow, stageOf } from "./fixtures";
+import { betterViewFrom, hasGoodView, isFork, isLocal, isScreened, isWatching, leaningOf, wanderingOf } from "./gaze";
 import { cellAt, distanceBetween, neighbors, sizeOf } from "./grid";
 import { distanceField } from "./navigation";
 import { emptyLayout, type Layout, type Stage } from "./stage";
 import type { ShowView, Visibility } from "./visibility";
-import {
-  betterViewFrom,
-  hasGoodView,
-  isFork,
-  isLocal,
-  isScreened,
-  isWatching,
-  leaningOf,
-  wanderingOf,
-} from "./wayfinding";
 
 const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
@@ -54,6 +45,21 @@ describe("土地勘", () => {
     expect(isLocal(staged({}, { localShare: 1 }), id)).toBe(true);
   });
 
+  it("舞台の種が違えば、土地勘、迷い方、見物する人の顔ぶれが変わる", () => {
+    const where = at(2, 2);
+    const base = staged({ vistas: new Set([where]), watcherShare: 0.5 }, { localShare: 0.5, hesitate: 0.5 });
+    const traits = (seed: number) => {
+      const stage = { ...base, seed };
+      return Array.from({ length: 200 }, (_, id) => [
+        isLocal(stage, id),
+        wanderingOf(stage, 1, id),
+        isWatching(stage, emptyLayout, 0, person(id, where)),
+      ]);
+    };
+    const [a, b] = [traits(0), traits(2 ** 24)];
+    for (const i of [0, 1, 2]) expect(a.map((t) => t[i])).not.toEqual(b.map((t) => t[i]));
+  });
+
   it("持つ人の数は、割合に近い", () => {
     const stage = staged({}, { localShare: 0.3 });
     const count = Array.from({ length: 2000 }, (_, id) => isLocal(stage, id)).filter(Boolean).length;
@@ -67,6 +73,11 @@ describe("分かれ道", () => {
     const field = distanceField(grid, open, [goal]);
     const forward = neighbors(grid, from).filter((n) => (field[n] as number) < (field[from] as number));
     expect(isFork(grid, open, field, from)).toBe(forward.length >= 2);
+  });
+
+  it("目的地までの歩数が同じ隣は、近づく道に数えない", () => {
+    const level = Array.from({ length: sizeOf(grid) }, () => 3);
+    expect(isFork(grid, open, level, at(1, 1))).toBe(false);
   });
 
   it("踏み出せない向きは数えない", () => {
@@ -170,6 +181,23 @@ describe("花火の見え方", () => {
     expect(hasGoodView(east, crowd(), at(6, 0))).toBe(true);
   });
 
+  it.each([
+    ["north", at(3, 2)],
+    ["south", at(3, 6 - 1)],
+    ["east", at(5, 3)],
+    ["west", at(1, 3)],
+  ] as const)("%s の催しは、その方角の建物だけにさえぎられる", (toward, building) => {
+    const from = at(3, 3);
+    const view = (obstruction: number) =>
+      hasGoodView(staged({ toward, reach: 2, obstructions: new Set([obstruction]) }), crowd(), from);
+    expect(view(building)).toBe(false);
+    expect(view(2 * from - building)).toBe(true);
+  });
+
+  it("いちばん奥の列の建物もさえぎる", () => {
+    expect(hasGoodView(staged({ obstructions: new Set([at(3, 0)]) }), crowd(), at(3, 1))).toBe(false);
+  });
+
   it("催しの無い舞台では見えない", () => {
     expect(good(stageOf(rows))).toBe(false);
   });
@@ -244,6 +272,20 @@ describe("見える場所への移動", () => {
       [at(4, 2), 4],
     ]);
     expect(move(blocked)).toBe(at(3, 2));
+  });
+
+  it("詰めるのは催しの方角だけで、ほかの空いた隣へは移らない", () => {
+    const blocked = new Map([
+      [at(3, 4), 2],
+      [at(3, 5), 4],
+      [at(2, 4), 4],
+      [at(4, 4), 4],
+      [at(2, 5), 4],
+      [at(4, 5), 4],
+    ]);
+    const south = staged({ toward: "south" });
+    expect(move(blocked, south)).toBe(at(3, 4));
+    expect(move(new Map([...blocked, [at(3, 4), 3]]), south)).toBeNull();
   });
 
   it("詰める先がいっぱいなら、その場にとどまる", () => {

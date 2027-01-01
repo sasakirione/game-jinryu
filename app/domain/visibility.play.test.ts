@@ -124,13 +124,18 @@ describe("visibility-lost-after-dark: 明るいうちに来た人は、暗い帰
   it("明るいうちに入口から来た人も、暗い帰り道で迷う", () => {
     const stage = stageOf(["S...", "...E"], {
       audience: 0,
-      arrivals: { everyTicks: 1, total: 2 },
-      visibility: night({ duskTick: 2 }),
+      arrivals: { everyTicks: 1, total: 3 },
+      visibility: night({ duskTick: 3 }),
     });
     const after = times(stage, openVenue(stage, emptyLayout), 4);
-    // 刻 1 に来た 1 人だけが明るいうちの来場
-    expect(after.entered).toBe(2);
-    expect(after.daylightEntered).toBe(1);
+    // 刻 1 と 2 に来た 2 人が明るいうちの来場
+    expect(after.entered).toBe(3);
+    expect(after.daylightEntered).toBe(2);
+  });
+
+  it("明るいうちに入口から来た人は、分かれ道で迷う", () => {
+    const stage = lostStage({}, { audience: 0 });
+    expect(moveOf(stage, { ...dusk(stage, [me]), daylightEntered: 1 })).toBeNull();
   });
 });
 
@@ -163,6 +168,40 @@ describe("visibility-blocked-by-crowd: 人混みの中では案内や出口が�
       find(step(dim, withPeople(dim, [from], { ...emptyLayout, guards: [guard] })), 0).toward;
     expect(at(10)).not.toBeNull();
     expect(at(9)).toBeNull();
+  });
+
+  it("暗くても遠くまで見える舞台でも、人垣はさえぎる", () => {
+    const far = { ...stage, visibility: { ...stage.visibility, darkSight: stage.rules.sightRadius } };
+    expect(find(step(far, withPeople(far, [me, ...wall], guard)), 0).toward).toBeNull();
+  });
+
+  describe("前の人についていくのは、先がすべて人垣のときだけ", () => {
+    const open = ["S....", ".....", "....."];
+    const blocking = (overrides: Partial<Stage> = {}) =>
+      stageOf(open, { audience: 0, visibility: { ...clearDay, blockingCrowd: 3 }, ...overrides });
+    const jam = (at: number) => [1, 2, 3].map((id) => person(id, at, { pace: 1 }));
+
+    it("目的地への一歩が 1 つでも空いていれば、自分で選ぶ", () => {
+      const stage = blocking();
+      const downward = [8, 9].map((id) => person(id, 8, { toward: 13, progress: 1 }));
+      const state = step(stage, withPeople(stage, [person(0, 8), ...jam(7), ...downward]));
+      expect(find(state, 0).toward).toBe(3);
+    });
+
+    it("出口で順番を待つ人は、周りにつられて離れない", () => {
+      const stage = blocking({ rules: { ...rules, exitPerTick: 0 } });
+      const away = [5, 6].map((id) => person(id, 0, { toward: 1, progress: 1 }));
+      expect(find(step(stage, withPeople(stage, [person(0, 0), ...away])), 0).toward).toBeNull();
+    });
+
+    it("歩数が同じ隣は、目的地への一歩に数えない", () => {
+      // 下の段の中ほどの 2 マスは、どちらからも出口まで同じ歩数
+      const twoExits = stageOf(["S..S", "...."], { audience: 0, visibility: { ...clearDay, blockingCrowd: 3 } });
+      const westward = [7, 8].map((id) => person(id, 5, { toward: 4, progress: 1 }));
+      const state = step(twoExits, withPeople(twoExits, [person(0, 5), ...jam(1), ...jam(4), ...westward]));
+      // 同じ歩数の空いた隣があっても目的地には近づかないので、見えないまま前の人に続く
+      expect(find(state, 0).toward).toBe(4);
+    });
   });
 
   it("先が見えない来場者は、前の人の動きについていく", () => {
@@ -216,6 +255,14 @@ describe("visibility-crowd-toward-view: 見えにくい観客は見える場所�
   it("花火が上がっている間、見える場所へ移る", () => {
     const state = step(stage, withPeople(stage, [...front, person(0, 4)]));
     expect(find(state, 0).toward).toBe(5);
+  });
+
+  it("警備員が整理している所には、上限を超えて詰め寄らない", () => {
+    const orderly = { ...stage, rules: { ...rules, orderlyCapacity: 1 } };
+    const layout = { ...emptyLayout, guards: [4] };
+    const right = person(3, 5, { pace: 1 });
+    const state = step(orderly, withPeople(orderly, [...front, right, person(0, 4)], layout));
+    expect(find(state, 0).toward).toBeNull();
   });
 
   it("催しが無ければ、その場で見る", () => {
