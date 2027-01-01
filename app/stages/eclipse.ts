@@ -50,7 +50,7 @@ const venue: Venue = {
 export const eclipse: Stage = {
   id: "eclipse",
   name: "日食観測会",
-  seed: 7412,
+  seed: 7413,
   mix: standard,
   venue,
   audience: 400,

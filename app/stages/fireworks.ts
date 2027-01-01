@@ -40,10 +40,10 @@ const venue: Venue = {
   entries: cells({ x: 0, y: 17, width: 1, height: 1 }).concat(cells({ x: grid.width - 1, y: 17, width: 1, height: 1 })),
   passages,
   terrain: flat,
-  // 観覧エリアの手前の通りと、入口からの道の両端は、花火がよく見える
+  // 観覧エリアの手前の通りと、入口からの道の両端は、花火がよく見える。入口の脇まで含めると、入った人が積み上がる
   lookouts: new Set([
     ...cells({ x: viewingArea.x, y: 17, width: viewingArea.width, height: 3 }),
-    ...[1, 41].flatMap((x) => cells({ x, width: 8, y: viewingArea.y + viewingArea.height, height: 4 })),
+    ...[4, 41].flatMap((x) => cells({ x, width: 5, y: viewingArea.y + viewingArea.height, height: 4 })),
   ]),
 };
 

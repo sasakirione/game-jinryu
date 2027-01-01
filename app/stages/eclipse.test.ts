@@ -72,7 +72,9 @@ describe("日食の舞台", () => {
     const restrict = Command.Intervene({ intervention: Intervention.Restrict({ passage: "bridge" }) });
     const closed = ok(ok(start(eclipse), Command.Open()), restrict);
     const later = runTo(closed, dismissalTick + 60);
-    const where = peopleOf(later).map(occupiedBy);
+    // 警備員がいないので、規制を越える人は出る (pedestrian-behavior-imitate-breach)
+    const lawful = peopleOf(later).filter((p) => !p.condition.breaching);
+    const where = lawful.map(occupiedBy);
     expect(where.some((cell) => onDeck.has(cell))).toBe(false);
     expect(where.some((cell) => venue.passages[1]?.cells.has(cell))).toBe(true);
   });

@@ -1,17 +1,20 @@
 import { cellAt } from "../domain/grid";
-import { Command, type Session, start } from "../domain/session";
+import { Command, Intervention, type Session, start } from "../domain/session";
 import { fireworks, grid } from "./fireworks";
 import { ok } from "./playout";
 
-/** 警備員は要所に、照明は暗い脇の通りに、目隠しは入口の先の見晴らしに置く */
+/** 開場直後に入場を止める */
+export const orders = [Intervention.PauseEntry()];
+
+/** 警備員は要所と入口の内側に、照明は暗い脇の通りに、目隠しは入口の先の見晴らしに置く */
 const posts = {
   guard: [
     [9, 17],
     [24, 17],
     [39, 18],
-    [24, 29],
     [12, 30],
-    [32, 30],
+    [5, 19],
+    [44, 19],
   ],
   lamp: [
     [10, 24],

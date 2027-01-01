@@ -481,13 +481,12 @@ export const leaversOf = (stage: Stage, state: Walkable): ReadonlyArray<Person> 
   );
 };
 
-/** 止まっては進む波の止まる番では、足を進められない。観覧中の人は列ではないので除く */
+/** 止まっては進む波の止まる番では、足を進められない。目的地に着いた人は列ではないので除く */
 const isHalted = (stage: Stage, state: Walkable, phase: Phase | undefined, person: Person): boolean => {
   if (phase !== "wave") return false;
   const heading = headingOf(stage, state.tick, person);
   const distance = fieldOf(state.routes, heading)[person.at] as number;
-  const watching = heading === "viewing" && distance === 0;
-  return !watching && halted(stage.rules.surge.wave, state.tick, distance);
+  return distance !== 0 && halted(stage.rules.surge.wave, state.tick, distance);
 };
 
 /**

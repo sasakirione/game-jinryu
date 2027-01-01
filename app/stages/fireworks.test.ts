@@ -4,7 +4,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { isUnlocked, newCampaign } from "../domain/campaign";
 import { start } from "../domain/session";
 import { fireworks } from "./fireworks";
-import { guarded } from "./fireworks.playout";
+import { guarded, orders } from "./fireworks.playout";
 import { catalog } from "./index";
 import { playOut } from "./playout";
 
@@ -19,7 +19,7 @@ describe("花火大会", () => {
     expect(playOut(start(fireworks))).toMatchObject({ outcome: { _tag: "Accident" } });
   });
 
-  it("stage-result-clear: 要所に警備員、照明、目隠しを置けばクリアできる", { timeout: 300_000 }, () => {
-    expect(playOut(guarded)).toMatchObject({ outcome: { _tag: "Clear" } });
+  it("stage-result-clear: 入場を止めて要所に警備員、照明、目隠しを置けばクリアできる", { timeout: 300_000 }, () => {
+    expect(playOut(guarded, orders)).toMatchObject({ outcome: { _tag: "Clear" } });
   });
 });

@@ -39,6 +39,13 @@ describe("場所を空ける誘導", () => {
 
   const elapsed = { clearing: 0, tick: 500 };
 
+  it("pedestrian-behavior-keep-spot: 催しが終わった刻からは、渋る時間が短くなる", () => {
+    const late = { ...stage, inboundUntil: 2000 };
+    const heading = walker(0, 1, { reluctance: 0 }, { bound: true, condition: { ...fresh, cleared: true } });
+    const clearing = 1000 - yieldDelay(0, false);
+    expect(one(late, opened(late, [heading], { clearing, tick: 1000 }, [0]))).toEqual([2]);
+  });
+
   it("pedestrian-behavior-keep-spot: 退いた人は、空けたことを覚える", () => {
     const moved = step(stage, opened(stage, [settled(0)], elapsed, [0])).people[0];
     expect(moved?.condition.cleared).toBe(true);
@@ -201,5 +208,17 @@ describe("追い越し", () => {
     const end = Array.from({ length: 6 }).reduce<SimState>((s) => step(road, s), opened(road, [slow, fast]));
     const [behind, ahead] = end.people.map(occupiedBy);
     expect(ahead).toBeGreaterThan(behind as number);
+  });
+});
+
+describe("止まっては進む波", () => {
+  const stage = stageOf(["v.....S"], { audience: 0, dismissalTick: 1000 });
+  const inbound = Array.from({ length: rules.hazard.onsetDensity }, (_, id) => person(id, 4, { bound: true }));
+  const stepping = (tick: number) =>
+    step(stage, opened(stage, inbound, { tick })).people.filter((p) => occupiedBy(p) !== 4).length;
+
+  it("crowd-danger-stop-and-go: 観覧場所へ向かう途中の人も、止まる番では進めない", () => {
+    expect(stepping(2)).toBe(0);
+    expect(stepping(0)).toBeGreaterThan(0);
   });
 });
