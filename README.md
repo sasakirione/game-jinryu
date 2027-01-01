@@ -37,6 +37,12 @@ pnpm test:mutation:full  # 全件。依存の更新や設定の変更のあと�
 
 `app/stages/catalog.test.ts` が全舞台を検査する。
 
+## 変異テストの速さ
+
+- 最初の失敗で打ち切るので、軽いテストから回す (`test/mutation/order.ts`)。何百刻も動かすテストを足したら `heavyTests` に書く
+- 性質テストの反例は縮小しない (`test/mutation/setup.ts`)
+- CI は `test/mutation/shards.ts` の組に分けて並列に回す。手元で 1 組だけ回すなら `STRYKER_SHARD=walk pnpm test:mutation --incrementalFile reports/walk.json`
+
 ## 変異テストの対象外
 
 - `app/view/canvas.ts`, `app/view/draw*.ts`, `app/view/scenery.ts`, `app/ui/`, `app/routes/`: 描画と配線。画面を目で確かめる

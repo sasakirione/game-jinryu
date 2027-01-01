@@ -29,10 +29,17 @@ jobs:
       - run: pnpm check
 
   mutation:
-    name: 変異テスト
+    name: 変異テスト (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    # 引き継ぐ結果がないと全件実行になり、数時間かかる
-    timeout-minutes: 360
+    timeout-minutes: 60
+    strategy:
+      # 1 つの組で変異が生き残っても、ほかの組の結果は出す
+      fail-fast: false
+      matrix:
+        # test/mutation/shards.ts の組
+        shard: [walk, plan, view, rest]
+    env:
+      STRYKER_SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -42,9 +49,21 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # 前回の結果を引き継いで差分だけ実行する。依存や設定が変わったら全件に戻る
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
         with:
           path: reports/stryker-incremental.json
-          key: stryker-${{ hashFiles('pnpm-lock.yaml', 'stryker.config.json', 'vitest*.config.ts') }}-${{ github.sha }}
-          restore-keys: stryker-${{ hashFiles('pnpm-lock.yaml', 'stryker.config.json', 'vitest*.config.ts') }}-
+          key: stryker-${{ matrix.shard }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.config.mjs', 'test/mutation/shards.ts', 'vitest*.config.ts') }}-${{ github.sha }}
+          restore-keys: stryker-${{ matrix.shard }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.config.mjs', 'test/mutation/shards.ts', 'vitest*.config.ts') }}-
       - run: pnpm test:mutation
+      # 変異が生き残って失敗しても、殺せた分は次に引き継ぐ。殺せていない分は次も必ず実行する
+      - name: 殺せた変異だけ残す
+        if: ${{ !cancelled() && hashFiles('reports/stryker-incremental.json') != '' }}
+        run: |
+          jq -c '.files[].mutants |= map(select(.status == "Killed" or .status == "Timeout" or .status == "Ignored"))' \
+            reports/stryker-incremental.json > reports/killed.json
+          mv reports/killed.json reports/stryker-incremental.json
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && hashFiles('reports/stryker-incremental.json') != '' }}
+        with:
+          path: reports/stryker-incremental.json
+          key: stryker-${{ matrix.shard }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.config.mjs', 'test/mutation/shards.ts', 'vitest*.config.ts') }}-${{ github.sha }}-${{ github.run_attempt }}
