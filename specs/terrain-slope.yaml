@@ -7,7 +7,7 @@ scenarios:
   # 根拠: TOBLER
   - id: terrain-slope-uphill-slower
     name: 上り坂では遅くなる
-    status: draft
+    status: agreed
     given:
       - 平らな道と上り坂に、同じ条件の来場者がいる
     when: 同じだけ時間が進む
@@ -16,7 +16,7 @@ scenarios:
   # 根拠: TOBLER
   - id: terrain-slope-downhill
     name: ゆるい下りは速く、急な下りは遅い
-    status: draft
+    status: agreed
     given:
       - ゆるい下り坂、急な下り坂、平らな道に来場者がいる
     when: 同じだけ時間が進む
@@ -26,7 +26,7 @@ scenarios:
   # 根拠: STAIRS
   - id: terrain-slope-stairs
     name: 階段は遅く、上りは下りより遅い
-    status: draft
+    status: agreed
     given:
       - 平らな道、上り階段、下り階段に来場者がいる
     when: 同じだけ時間が進む
@@ -36,7 +36,7 @@ scenarios:
   # 根拠: FLOW
   - id: terrain-slope-lower-flow
     name: 坂と階段は同じ幅の平らな道より少ない人数しか通せない
-    status: draft
+    status: agreed
     given:
       - 同じ幅の平らな道と階段に、長い行列がある
     when: 同じだけ時間が進む
@@ -45,7 +45,7 @@ scenarios:
   # 根拠: AKASHI
   - id: terrain-slope-narrowing-stairs
     name: 広い通路の先の狭い階段に人が溜まる
-    status: draft
+    status: agreed
     given:
       - 広い橋の先が、半分の幅の階段になっている
     when: 多くの来場者が橋を渡る
@@ -55,7 +55,7 @@ scenarios:
   # 根拠: 傾斜のある路地での事故は ITAEWON。下る人の重みの伝わり方は [仮定]
   - id: terrain-slope-downhill-pressure
     name: 坂の下には上の人の圧力がかかる
-    status: draft
+    status: agreed
     given:
       - 狭い坂道が上から下まで詰まっている
     when: 上から人が入り続ける
@@ -65,7 +65,7 @@ scenarios:
   # 根拠: [仮定]。凹凸や斜面での転びやすさは FLOW と HSE の注意に基づく
   - id: terrain-slope-fall-risk
     name: 坂や階段では転びやすい
-    status: draft
+    status: agreed
     given:
       - 同じ混雑の平らな道と階段がある
     when: 混雑が続く
@@ -74,7 +74,7 @@ scenarios:
   # 根拠: [仮定]
   - id: terrain-slope-visible-in-plan
     name: 計画フェーズで高低差が分かる
-    status: draft
+    status: agreed
     given:
       - 坂や階段のあるステージである
     when: ステージを開始する

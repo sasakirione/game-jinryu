@@ -7,7 +7,7 @@ scenarios:
   # 根拠: [仮定]
   - id: weather-forecast-in-planning
     name: 計画フェーズで天気の予報が分かる
-    status: draft
+    status: agreed
     given:
       - ステージを選んでいる
     when: ステージを開始する
@@ -16,7 +16,7 @@ scenarios:
   # 根拠: 区分は WBGT。混雑で悪化することは [仮定]
   - id: weather-heat-illness
     name: 暑い日に混雑の中にいると具合が悪くなる
-    status: draft
+    status: agreed
     given:
       - 暑さ指数が危険の区分である
       - 混んだ場所と空いた場所に来場者がいる
@@ -27,7 +27,7 @@ scenarios:
   # 根拠: MIAO
   - id: weather-rain-slower
     name: 雨の日は歩みが遅くなる
-    status: draft
+    status: agreed
     given:
       - 晴れのステージと雨のステージに、同じ条件の来場者がいる
     when: 同じだけ時間が進む
@@ -36,7 +36,7 @@ scenarios:
   # 根拠: [仮定]
   - id: weather-umbrellas
     name: 傘を差すと場所を取り、先が見えにくい
-    status: draft
+    status: agreed
     given:
       - 雨が降っていて、来場者が傘を差している
     when: 通路が混み始める
@@ -46,7 +46,7 @@ scenarios:
   # 根拠: 天候の急変が危険要因なのは HSE。一斉に帰る行動は [仮定]
   - id: weather-sudden-rain
     name: 急な雨で観客が一斉に動き出す
-    status: draft
+    status: agreed
     given:
       - 実行フェーズで、観客が花火を見ている
     when: 急に強い雨が降り始める
@@ -55,7 +55,7 @@ scenarios:
   # 根拠: MIAO
   - id: weather-slippery
     name: 濡れた路面や凍った路面は滑りやすい
-    status: draft
+    status: agreed
     given:
       - 路面が濡れているか凍っている
       - 坂や階段が混んでいる

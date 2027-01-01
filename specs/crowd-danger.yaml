@@ -7,7 +7,7 @@ scenarios:
   # 根拠: HELBING07
   - id: crowd-danger-stop-and-go
     name: 混みすぎると流れが止まったり進んだりする
-    status: draft
+    status: agreed
     given:
       - 通路の出口より入口のほうが多くの人を通している
     when: 混雑が進む
@@ -17,7 +17,7 @@ scenarios:
   # 根拠: HELBING07
   - id: crowd-danger-turbulence
     name: さらに詰まると群衆が不規則に揺さぶられる
-    status: draft
+    status: agreed
     given:
       - 流れが止まったり進んだりしている場所がある
     when: そこへさらに人が加わる
@@ -27,7 +27,7 @@ scenarios:
   # 根拠: HELBING07
   - id: crowd-danger-push-for-space
     name: 苦しくなった来場者は空間を求めて押す
-    status: draft
+    status: agreed
     given:
       - 身動きが取れないほど詰まった場所がある
     when: 時間が進む
@@ -37,7 +37,7 @@ scenarios:
   # 根拠: AKASHI
   - id: crowd-danger-domino
     name: 一方向の流れで転ぶと将棋倒しになる
-    status: draft
+    status: agreed
     given:
       - 多くの来場者が同じ方向へ詰まって進んでいる
     when: 前のほうの一人が転ぶ
@@ -46,7 +46,7 @@ scenarios:
   # 根拠: AKASHI
   - id: crowd-danger-collapse
     name: 超過密の場所にすき間ができると群衆なだれになる
-    status: draft
+    status: agreed
     given:
       - 四方から押し合って、互いに支え合っている超過密の場所がある
     when: 誰かがうずくまるなどして、すき間ができる
@@ -56,7 +56,7 @@ scenarios:
   # 根拠: AKASHI
   - id: crowd-danger-opposing-flows
     name: 行きと帰りの流れがぶつかると急に危険になる
-    status: draft
+    status: agreed
     given:
       - 同じ通路を、会場へ向かう人と帰る人が使っている
     when: 花火が終わって帰る人が増える

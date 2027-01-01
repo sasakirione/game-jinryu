@@ -47,7 +47,7 @@ scenarios:
   # 根拠: MOUSSAID10
   - id: pedestrian-behavior-group-together
     name: 連れのいる来場者は離れずに動く
-    status: draft
+    status: agreed
     given:
       - 2 人から 4 人の連れがいる
     when: 一人が遅れる
@@ -57,7 +57,7 @@ scenarios:
   # 根拠: HSE 44
   - id: pedestrian-behavior-wait-at-exit
     name: はぐれた連れを出口の近くで待つ
-    status: draft
+    status: agreed
     given:
       - 帰り道で連れがはぐれた
     when: 先の来場者が出口の近くに着く
@@ -67,7 +67,7 @@ scenarios:
   # 根拠: AKASHI
   - id: pedestrian-behavior-stop-to-watch
     name: 花火がよく見える場所では歩みを止める
-    status: draft
+    status: agreed
     given:
       - 来場者が通路や橋や階段を歩いている
       - そこから花火がよく見える
@@ -78,7 +78,7 @@ scenarios:
   # 根拠: HSE 44
   - id: pedestrian-behavior-keep-spot
     name: 場所を取った観客はなかなか動かない
-    status: draft
+    status: agreed
     given:
       - 観客が見やすい場所で花火を見ている
     when: 警備員がその場所を空けるよう誘導する
@@ -88,7 +88,7 @@ scenarios:
   # 根拠: HSE 45, 46
   - id: pedestrian-behavior-familiar-route
     name: 帰りは知っている道を選びがちである
-    status: draft
+    status: agreed
     given:
       - 駅へ向かう道が複数ある
       - 来場者が来るときに通った道は混んでいる
@@ -99,7 +99,7 @@ scenarios:
   # 根拠: HSE 45
   - id: pedestrian-behavior-follow-others
     name: 道を知らない来場者は周りについていく
-    status: draft
+    status: agreed
     given:
       - 土地勘のない来場者がいる
       - 周りの多くが同じ方向へ歩いている
@@ -109,7 +109,7 @@ scenarios:
   # 根拠: HSE 56, 57
   - id: pedestrian-behavior-obey-guide
     name: 案内が見える来場者は指示に従う
-    status: draft
+    status: agreed
     given:
       - 分かれ道に、目立つ服装の警備員が別の道を案内している
     when: 来場者が警備員の見える所まで来る
@@ -119,7 +119,7 @@ scenarios:
   # 根拠: HSE 54
   - id: pedestrian-behavior-imitate-breach
     name: 規制を破る人が出ると後に続く
-    status: draft
+    status: agreed
     given:
       - 通行規制した通路の近くに、整理する警備員がいない
       - 混雑で待たされている来場者がいる
@@ -129,7 +129,7 @@ scenarios:
   # 根拠: AKASHI
   - id: pedestrian-behavior-late-restriction
     name: 混みきってからの規制は止めにくい
-    status: draft
+    status: agreed
     given:
       - 入口の先がすでに混みきっている
     when: ロープや柵で流入を止めようとする
@@ -139,7 +139,7 @@ scenarios:
   # 根拠: SIEBEN
   - id: pedestrian-behavior-cooperate
     name: 来場者は危険でも身勝手な暴走をしない
-    status: draft
+    status: agreed
     given:
       - 近くで一人が転んだ
       - 周りの混雑がまだひどくない
@@ -149,7 +149,7 @@ scenarios:
   # 根拠: 弱い人の被害は AKASHI。速さの違いは [仮定]
   - id: pedestrian-behavior-vulnerable
     name: 子どもと高齢者は遅く、圧迫に弱い
-    status: draft
+    status: agreed
     given:
       - 子ども連れや高齢者と、大人が同じ混雑の中にいる
     when: 混雑が続く

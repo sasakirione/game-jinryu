@@ -7,7 +7,7 @@ scenarios:
   # 根拠: LIGHT, HSE
   - id: visibility-dark-slower
     name: 暗い場所では遅くなり、つまずきやすい
-    status: draft
+    status: agreed
     given:
       - 照明のある道と暗い道に来場者がいる
     when: 同じだけ時間が進む
@@ -17,7 +17,7 @@ scenarios:
   # 根拠: HSE 48
   - id: visibility-lost-after-dark
     name: 明るいうちに来た人は、暗い帰り道で迷いやすい
-    status: draft
+    status: agreed
     given:
       - 明るいうちに会場へ来た土地勘のない来場者がいる
     when: 暗くなってから帰り始める
@@ -26,7 +26,7 @@ scenarios:
   # 根拠: AKASHI, HSE 128
   - id: visibility-screen-stops-watchers
     name: 通路から花火が見えないようにすると立ち止まらない
-    status: draft
+    status: agreed
     given:
       - 花火がよく見える橋や階段に人が滞っている
     when: 目隠しを置く
@@ -36,7 +36,7 @@ scenarios:
   # 根拠: HSE 124
   - id: visibility-crowd-toward-view
     name: 見えにくい観客は見える場所へ詰め寄る
-    status: draft
+    status: agreed
     given:
       - 建物や人垣で花火が見えにくい観客がいる
     when: 花火が上がる
@@ -45,7 +45,7 @@ scenarios:
   # 根拠: MOUSSAID11 の視野の考え方。人垣で遮られることは [仮定]
   - id: visibility-blocked-by-crowd
     name: 人混みの中では案内や出口が見えない
-    status: draft
+    status: agreed
     given:
       - 来場者と警備員の間に、多くの人がいる
     when: 来場者が行き先を判断する
@@ -55,7 +55,7 @@ scenarios:
   # 根拠: [仮定]。花火の煙が異変の察知を遅らせることは HSE 49
   - id: visibility-firework-smoke
     name: 花火の煙が流れてくると見通しが悪くなる
-    status: draft
+    status: agreed
     given:
       - 煙が会場の風下に流れてくる
     when: 煙の中を来場者が歩く
@@ -65,7 +65,7 @@ scenarios:
   # 根拠: [仮定]
   - id: visibility-player-lighting
     name: 照明を置くと周りが明るくなる
-    status: draft
+    status: agreed
     given:
       - 計画フェーズで、暗い場所がある
     when: 照明を置く
