@@ -152,3 +152,24 @@ describe("rail: 計画中の流れの指定", () => {
     });
   });
 });
+
+describe("rail: 警備員への指令", () => {
+  const guarded = (over: Partial<typeof running.sim> = {}) =>
+    ordersOf({ ...running, sim: { ...running.sim, layout: { ...running.sim.layout, guards: [3] }, ...over } }).filter(
+      (o) => o.id === "clear" || o.id.endsWith("-guide"),
+    );
+
+  it("pedestrian-behavior-obey-guide, pedestrian-behavior-keep-spot: 警備員がいれば、案内と場所を空ける指令が並ぶ", () => {
+    expect(guarded()).toEqual([
+      { id: "a-guide", label: "西通りへ案内", done: false, intervention: Intervention.Guide({ passage: "a" }) },
+      { id: "clear", label: "警備員の周りを空ける", done: false, intervention: Intervention.ClearSpots() },
+    ]);
+  });
+
+  it("出し終えた指令は、今の状態を名前にする", () => {
+    expect(guarded({ guiding: "a", clearing: 0 })).toMatchObject([
+      { label: "西通りへ案内中", done: true },
+      { label: "場所を空けるよう誘導中", done: true },
+    ]);
+  });
+});

@@ -3,6 +3,7 @@ import { fenceCount } from "../domain/fence";
 import type { Direction } from "../domain/flow";
 import { Command, Intervention, type Outcome, remainingInterventions, type Session } from "../domain/session";
 import { pendingOf } from "../domain/simulation";
+import type { Venue } from "../domain/venue";
 import { Tool } from "./model";
 
 type Planning = Extract<Session, { _tag: "Planning" }>;
@@ -44,6 +45,28 @@ const oneWayOrders = (passage: string, name: string, current: Direction | undefi
     intervention: Intervention.OneWay({ passage, direction }),
   }));
 
+/** 警備員がいるときだけ出せる指令 */
+const guardOrders = (
+  passages: Venue["passages"],
+  { layout, guiding, clearing }: Running["sim"],
+): ReadonlyArray<Order> =>
+  layout.guards.length === 0
+    ? []
+    : [
+        ...passages.map(({ id, name }) => ({
+          id: `${id}-guide`,
+          label: guiding === id ? `${name}へ案内中` : `${name}へ案内`,
+          done: guiding === id,
+          intervention: Intervention.Guide({ passage: id }),
+        })),
+        {
+          id: "clear",
+          label: clearing === null ? "警備員の周りを空ける" : "場所を空けるよう誘導中",
+          done: clearing !== null,
+          intervention: Intervention.ClearSpots(),
+        },
+      ];
+
 export const ordersOf = ({ stage, sim }: Running): ReadonlyArray<Order> => [
   ...stage.venue.passages.flatMap(({ id, name }) => {
     const done = sim.restricted.has(id);
@@ -69,6 +92,7 @@ export const ordersOf = ({ stage, sim }: Running): ReadonlyArray<Order> => [
     done: sim.entryPaused,
     intervention: Intervention.PauseEntry(),
   },
+  ...guardOrders(stage.venue.passages, sim),
 ];
 
 export interface Flow {

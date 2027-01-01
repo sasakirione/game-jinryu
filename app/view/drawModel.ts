@@ -3,12 +3,11 @@ import { xOf, yOf } from "../domain/grid";
 import type { Rect } from "../domain/venue";
 import { box, circle, fill, type G, INK, label, RED, reach, rect, stroke } from "./canvas";
 import { drawFlows, steps } from "./drawPlan";
-import { fenceStrips, hotspots, personPosition } from "./model";
+import { fenceStrips, hotspots, personPosition, pieceStyle } from "./model";
 import { type Camera, depthOf, type Point, project } from "./projection";
 import { housesOf, Spectacle } from "./scenery";
 import type { Screen } from "./screen";
 
-const PIECES = ["#f4e7cb", "#e2574a", "#5d9fce", "#f2b84b", "#dfa1ad", "#8fbf9a"];
 const WALLS = ["#c9b79a", "#b7a48c", "#d3c4a8", "#a8977f"];
 const ROOFS = ["#4a5a78", "#5b4c4c", "#3f5563", "#6e4a42"];
 const BURSTS = ["#ffd98a", "#ff8f7a", "#9fd4ff"];
@@ -156,7 +155,8 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
     }),
     ...sim.people.map((person) => {
       const p = personPosition(venue.grid, person);
-      return at(p.x, p.y, () => piece(g, camera, p.x, p.y, PIECES[person.id % PIECES.length] as string, 1));
+      const { color, size } = pieceStyle(person);
+      return at(p.x, p.y, () => piece(g, camera, p.x, p.y, color, size));
     }),
   ];
   solids.sort((a, b) => a.depth - b.depth).forEach((s) => s.draw());

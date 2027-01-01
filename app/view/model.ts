@@ -148,6 +148,15 @@ export const personPosition = (grid: Grid, person: Person): Point => {
   };
 };
 
+const ADULTS = ["#f4e7cb", "#e2574a", "#5d9fce", "#f2b84b", "#dfa1ad", "#8fbf9a"];
+export const ELDERLY = "#a98bd8";
+
+/** 駒の色と大きさ。連れは同じ色、子どもは小さく、高齢者は色を変える。土地勘は見せない */
+export const pieceStyle = ({ profile }: Pick<Person, "id" | "profile">): { color: string; size: number } => ({
+  color: profile.age === "elderly" ? ELDERLY : (ADULTS[profile.party % ADULTS.length] as string),
+  size: profile.age === "child" ? 0.7 : 1,
+});
+
 export interface Hotspot {
   readonly cell: Cell;
   /** 事故の起こりやすさ。1 で最大の警告 */

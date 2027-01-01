@@ -9,12 +9,14 @@ import { look } from "./fixtures";
 import {
   chevron,
   click,
+  ELDERLY,
   fenceStrips,
   headline,
   hotspots,
   oneWayArrows,
   oneWayNames,
   personPosition,
+  pieceStyle,
   rejectionMessage,
   Tool,
 } from "./model";
@@ -318,4 +320,24 @@ describe("view model: 帰り道の目印", () => {
     expect(oneWayNames(venue, new Map([["b", "inbound"]]))).toEqual(new Set(["谷道"]));
     expect(oneWayNames(venue, new Map())).toEqual(new Set());
   });
+});
+
+describe("view: 駒の見分け", () => {
+  const of = (id: number, age: "child" | "adult" | "elderly", party: number) =>
+    pieceStyle({ id, profile: { ...ordinary(id).profile, age, party } });
+
+  it("pedestrian-behavior-traits-visible: 子どもは小さく、高齢者は色が違う", () => {
+    expect(of(1, "child", 1).size).toBeLessThan(of(1, "adult", 1).size);
+    expect(of(1, "elderly", 1)).toEqual({ size: of(1, "adult", 1).size, color: ELDERLY });
+  });
+
+  it.prop(
+    "pedestrian-behavior-traits-visible: 連れは同じ色。大人の色は高齢者の色と重ならない",
+    { party: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1000 })) },
+    ({ party }) => {
+      expect(of(party + 1, "adult", party).color).toBe(of(party, "adult", party).color);
+      expect(of(party, "adult", party).color).not.toBe(ELDERLY);
+      expect(of(party + 1, "adult", party + 1).color).not.toBe(of(party, "adult", party).color);
+    },
+  );
 });
