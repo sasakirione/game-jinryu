@@ -13,6 +13,8 @@ export interface SimState {
   readonly tick: number;
   readonly people: ReadonlyArray<Person>;
   readonly entered: number;
+  /** うち、日が暮れる前に来た人数 */
+  readonly daylightEntered: number;
   readonly left: number;
   readonly layout: Layout;
   readonly restricted: ReadonlySet<string>;
@@ -52,6 +54,7 @@ export const openVenue = (stage: Stage, layout: Layout): SimState => {
       spawn(stage, id, viewing[id % viewing.length] as Cell, false),
     ),
     entered: 0,
+    daylightEntered: 0,
     left: 0,
     layout,
     restricted: new Set(),
@@ -113,7 +116,7 @@ export const step = (stage: Stage, state: SimState): SimState => {
   const people = [...moved, ...arrived];
   const after = densityOf(people);
   const danger = dangerOf(state.danger, after, stage.rules.hazard.onsetDensity);
-  const risk = risksOf(stage, state.layout, people, after, danger);
+  const risk = risksOf(stage, state.layout, people, after, danger, tick);
   const struck = [...risk].find(([cell, p]) => drawAt(stage.seed, tick, cell) < p);
   const crowded = people.filter((p) => (after.get(occupiedBy(p)) ?? 0) > stage.rules.comfortDensity).length;
   return {
@@ -121,6 +124,7 @@ export const step = (stage: Stage, state: SimState): SimState => {
     tick,
     people,
     entered: state.entered + arrived.length,
+    daylightEntered: state.daylightEntered + (tick < stage.visibility.duskTick ? arrived.length : 0),
     left: state.left + leaving.size,
     danger,
     risk,

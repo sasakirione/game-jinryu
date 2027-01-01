@@ -4,6 +4,7 @@ import { type Cell, type Grid, neighbors, xOf, yOf } from "./grid";
 import { hazardOf, pressureOf, type Velocity } from "./hazard";
 import type { Layout, Stage } from "./stage";
 import { isGuarded } from "./supervision";
+import { isDark } from "./visibility";
 
 /** 事故が起こりうる密度のセルと、それが続いている刻数 */
 export const dangerOf = (
@@ -21,13 +22,14 @@ export const dangerOf = (
  */
 const originOf = (grid: Grid, person: Person): Velocity => [xOf(grid, person.at), yOf(grid, person.at)];
 
-/** 事故が起こりうるセルごとの、この刻の確率 */
+/** 事故が起こりうるセルごとの、この刻の確率。暗い所はつまずきやすい */
 export const risksOf = (
   stage: Stage,
   layout: Layout,
   people: ReadonlyArray<Person>,
   density: ReadonlyMap<Cell, number>,
   danger: ReadonlyMap<Cell, number>,
+  tick: number,
 ): ReadonlyMap<Cell, number> => {
   const { venue, rules } = stage;
   const occupants = new Map<Cell, Velocity[]>([...danger.keys()].map((cell) => [cell, []]));
@@ -38,16 +40,15 @@ export const risksOf = (
         (n) => !venue.walls.has(n) && !isFenced(venue.grid, layout.fences, cell, n),
       );
       const packed = open.filter((n) => danger.has(n)).length;
-      return [
-        cell,
-        hazardOf(rules.hazard, {
-          density: density.get(cell) as number,
-          ticks,
-          pressure: pressureOf(occupants.get(cell) as Velocity[]),
-          surrounding: open.length === 0 ? 0 : packed / open.length,
-          guarded: isGuarded(stage, layout, cell),
-        }),
-      ];
+      const chance = hazardOf(rules.hazard, {
+        density: density.get(cell) as number,
+        ticks,
+        pressure: pressureOf(occupants.get(cell) as Velocity[]),
+        surrounding: open.length === 0 ? 0 : packed / open.length,
+        guarded: isGuarded(stage, layout, cell),
+      });
+      const trip = isDark(stage, layout, tick, cell) ? stage.visibility.darkTrip : 1;
+      return [cell, Math.min(1, chance * trip)];
     }),
   );
 };
