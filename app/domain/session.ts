@@ -2,7 +2,9 @@ import { Data, Result } from "effect";
 import { occupiedBy } from "./crowd";
 import { evaluate, type Score } from "./evaluation";
 import { across, type FenceShape, type Fences, fenceCount, nextShape, sidesOf } from "./fence";
+import { type Direction, nextDirection, type OneWays } from "./flow";
 import { type Cell, sizeOf } from "./grid";
+import { destinationOf } from "./journey";
 import { UNREACHABLE } from "./navigation";
 import { type Routes, routesFor } from "./routes";
 import { openVenue, outcomeOf, type SimState, step } from "./simulation";
@@ -14,12 +16,18 @@ export type Intervention = Data.TaggedEnum<{
   MoveGuard: { readonly from: Cell; readonly to: Cell };
   Restrict: { readonly passage: string };
   PauseEntry: {};
+  OneWay: { readonly passage: string; readonly direction: Direction };
+  /** 入場を制限して、先の混み具合を見ながら少しずつ入れる */
+  Meter: {};
 }>;
 export const Intervention = Data.taggedEnum<Intervention>();
 
 export type Command = Data.TaggedEnum<{
   /** 警備員は置くか取り除く。柵は押すたびに 横 → 縦 → L 字 → 無し と変わる */
   Toggle: { readonly piece: PieceKind; readonly cell: Cell };
+  /** 押すたびに 指定なし → 行き専用 → 帰り専用 と変わる */
+  ToggleOneWay: { readonly passage: string };
+  ToggleMeter: {};
   Open: {};
   Intervene: { readonly intervention: Intervention };
   Tick: {};
@@ -49,7 +57,9 @@ export type Rejection =
   | "no-guard-there"
   | "unknown-passage"
   | "already-restricted"
-  | "already-paused";
+  | "already-paused"
+  | "already-one-way"
+  | "already-metered";
 
 type Planning = Data.TaggedEnum.Value<Session, "Planning">;
 type Running = Data.TaggedEnum.Value<Session, "Running">;
@@ -119,11 +129,47 @@ const toggleGuard = ({ stage, layout }: Planning, cell: Cell): Checked<Session> 
 const allCanLeave = (routes: Routes, cells: ReadonlyArray<Cell>): boolean =>
   cells.every((cell) => routes.toExit[cell] !== UNREACHABLE);
 
+/** after の道で、丘へ向かう人と入口が観覧場所へ行けなくなるか。before で行けない場所は数えない */
+const cutsOffViewing = (stage: Stage, sim: SimState, before: Routes, after: Routes): boolean => {
+  const heading = (bound: boolean) => destinationOf(stage, sim.tick, { bound });
+  const walkers = sim.people.filter((p) => heading(p.bound) === "viewing").map(occupiedBy);
+  const entries = heading(true) === "viewing" ? stage.venue.entries : [];
+  return [...walkers, ...entries].some(
+    (cell) => before.toViewing[cell] !== UNREACHABLE && after.toViewing[cell] === UNREACHABLE,
+  );
+};
+
 const open = ({ stage, layout }: Planning): Checked<Session> => {
   const sim = openVenue(stage, layout);
   const origins = [...stage.venue.viewing, ...stage.venue.entries];
-  return allCanLeave(sim.routes, origins)
+  const twoWay = routesFor(stage, { ...layout, oneWays: new Map() }, sim.restricted);
+  return allCanLeave(sim.routes, origins) && !cutsOffViewing(stage, sim, twoWay, sim.routes)
     ? Result.succeed(Session.Running({ stage, sim, used: 0 }))
+    : Result.fail("path-blocked");
+};
+
+const hasPassage = (stage: Stage, id: string): boolean => stage.venue.passages.some((p) => p.id === id);
+
+const withOneWay = (oneWays: OneWays, passage: string, direction: Direction | null): OneWays => {
+  const others = [...oneWays].filter(([id]) => id !== passage);
+  return new Map(direction === null ? others : [...others, [passage, direction]]);
+};
+
+const toggleOneWay = ({ stage, layout }: Planning, passage: string): Checked<Session> => {
+  if (!hasPassage(stage, passage)) return Result.fail("unknown-passage");
+  const oneWays = withOneWay(layout.oneWays, passage, nextDirection(layout.oneWays.get(passage) ?? null));
+  return Result.succeed(Session.Planning({ stage, layout: { ...layout, oneWays } }));
+};
+
+const imposeOneWay = (stage: Stage, sim: SimState, passage: string, direction: Direction): Checked<SimState> => {
+  if (!hasPassage(stage, passage)) return Result.fail("unknown-passage");
+  if (sim.layout.oneWays.has(passage)) return Result.fail("already-one-way");
+  if (sim.restricted.has(passage)) return Result.fail("already-restricted");
+  const layout = { ...sim.layout, oneWays: withOneWay(sim.layout.oneWays, passage, direction) };
+  const routes = routesFor(stage, layout, sim.restricted);
+  const origins = [...sim.people.map(occupiedBy), ...stage.venue.entries];
+  return allCanLeave(routes, origins) && !cutsOffViewing(stage, sim, sim.routes, routes)
+    ? Result.succeed({ ...sim, layout, routes })
     : Result.fail("path-blocked");
 };
 
@@ -136,7 +182,7 @@ const effectOf = ({ stage, sim }: Running, intervention: Intervention): Checked<
       return Result.succeed({ ...sim, layout: { ...sim.layout, guards } });
     },
     Restrict: ({ passage }): Checked<SimState> => {
-      if (!stage.venue.passages.some((p) => p.id === passage)) return Result.fail("unknown-passage");
+      if (!hasPassage(stage, passage)) return Result.fail("unknown-passage");
       if (sim.restricted.has(passage)) return Result.fail("already-restricted");
       const restricted = new Set([...sim.restricted, passage]);
       const routes = routesFor(stage, sim.layout, restricted);
@@ -150,6 +196,11 @@ const effectOf = ({ stage, sim }: Running, intervention: Intervention): Checked<
       const turnedAway = stage.venue.entries.length === 0 ? 0 : stage.arrivals.total - sim.entered;
       return Result.succeed({ ...sim, entryPaused: true, turnedAway });
     },
+    OneWay: ({ passage, direction }): Checked<SimState> => imposeOneWay(stage, sim, passage, direction),
+    Meter: (): Checked<SimState> =>
+      sim.layout.metered
+        ? Result.fail("already-metered")
+        : Result.succeed({ ...sim, layout: { ...sim.layout, metered: true } }),
   });
 
 const intervene = (session: Running, intervention: Intervention): Checked<Session> =>
@@ -191,6 +242,12 @@ export const apply = (session: Session, command: Command): Checked<Session> =>
     Toggle: ({ piece, cell }) => {
       if (session._tag !== "Planning") return wrongPhase;
       return piece === "fence" ? toggleFence(session, cell) : toggleGuard(session, cell);
+    },
+    ToggleOneWay: ({ passage }) => (session._tag === "Planning" ? toggleOneWay(session, passage) : wrongPhase),
+    ToggleMeter: () => {
+      if (session._tag !== "Planning") return wrongPhase;
+      const layout = { ...session.layout, metered: !session.layout.metered };
+      return Result.succeed(Session.Planning({ stage: session.stage, layout }));
     },
     Open: () => (session._tag === "Planning" ? open(session) : wrongPhase),
     Intervene: ({ intervention }) => (session._tag === "Running" ? intervene(session, intervention) : wrongPhase),

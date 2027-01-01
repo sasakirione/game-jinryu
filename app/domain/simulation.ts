@@ -2,6 +2,7 @@ import { densityOf, occupiedBy, type Person } from "./crowd";
 import type { Cell } from "./grid";
 import { drawAt } from "./hazard";
 import { destinationOf } from "./journey";
+import { isCrowdedAhead } from "./metering";
 import { walkAll } from "./movement";
 import { paceOf } from "./pedestrian";
 import { dangerOf, risksOf } from "./risk";
@@ -65,10 +66,32 @@ export const openVenue = (stage: Stage, layout: Layout): SimState => {
   };
 };
 
-const arrivalsAt = (stage: Stage, state: SimState, tick: number): ReadonlyArray<Person> => {
+/** 今の刻に人を通す入口。入場を制限している間は、先が混んでいる入口は待たせる */
+const admitting = (
+  stage: Stage,
+  { layout, routes }: SimState,
+  tick: number,
+  people: ReadonlyArray<Person>,
+): ReadonlyArray<Cell> => {
+  const { grid, entries } = stage.venue;
+  if (!layout.metered) return entries;
+  const heading = destinationOf(stage, tick, { bound: true });
+  const field = heading === "viewing" ? routes.toViewing : routes.toExit;
+  const density = densityOf(people);
+  return entries.filter(
+    (entry) => !isCrowdedAhead({ grid, canStep: routes.canStep, field }, density, entry, stage.rules.meter),
+  );
+};
+
+const arrivalsAt = (
+  stage: Stage,
+  state: SimState,
+  tick: number,
+  walking: ReadonlyArray<Person>,
+): ReadonlyArray<Person> => {
   const { everyTicks, total } = stage.arrivals;
   if (state.entryPaused || tick % everyTicks !== 0) return [];
-  return stage.venue.entries
+  return admitting(stage, state, tick, walking)
     .slice(0, Math.max(0, total - state.entered))
     .map((cell, i) => spawn(stage, stage.audience + state.entered + i, cell, true));
 };
@@ -86,7 +109,7 @@ export const step = (stage: Stage, state: SimState): SimState => {
     state.people.filter((p) => !leaving.has(p.id)),
   );
   const tick = state.tick + 1;
-  const arrived = arrivalsAt(stage, state, tick);
+  const arrived = arrivalsAt(stage, state, tick, moved);
   const people = [...moved, ...arrived];
   const after = densityOf(people);
   const danger = dangerOf(state.danger, after, stage.rules.hazard.onsetDensity);

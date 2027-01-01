@@ -1,6 +1,8 @@
 import type { Fences } from "./fence";
+import type { OneWays } from "./flow";
 import type { Cell } from "./grid";
 import type { Hazard } from "./hazard";
+import type { Meter } from "./metering";
 import type { Venue } from "./venue";
 
 /** 数値はどれも仮値。specs/ の open_questions が決まったら見直す */
@@ -20,6 +22,8 @@ export interface Rules {
   readonly orderlyCapacity: number;
   /** 速さの採点で満点になる刻数 */
   readonly parTicks: number;
+  /** 入場を制限したときに、待たせる基準 */
+  readonly meter: Meter;
 }
 
 export interface Stage {
@@ -44,6 +48,9 @@ export interface Stage {
 export interface Layout {
   readonly fences: Fences;
   readonly guards: ReadonlyArray<Cell>;
+  readonly oneWays: OneWays;
+  /** 入場を制限しているか */
+  readonly metered: boolean;
 }
 
-export const emptyLayout: Layout = { fences: new Map(), guards: [] };
+export const emptyLayout: Layout = { fences: new Map(), guards: [], oneWays: new Map(), metered: false };

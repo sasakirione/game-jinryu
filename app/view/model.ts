@@ -49,6 +49,8 @@ const messages: Readonly<Record<Exclude<Rejection, "path-blocked">, string>> = {
   "unknown-passage": "その通路はありません",
   "already-restricted": "その通路はもう規制しています",
   "already-paused": "入場はもう止めています",
+  "already-one-way": "その通路はもう一方通行です",
+  "already-metered": "入場はもう制限しています",
 };
 
 export const rejectionMessage = (rejection: Rejection, wording: Wording): string =>

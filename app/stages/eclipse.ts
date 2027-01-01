@@ -19,8 +19,8 @@ export const hill: Rect = { x: 36, y: 4, width: 12, height: 24 };
 const cells = (rect: Rect): ReadonlyArray<Cell> => cellsIn(grid, rect);
 
 const passages: ReadonlyArray<Passage> = [
-  { id: "bridge", name: "橋", cells: new Set(cells(deck)) },
-  { id: "trail", name: "谷道", cells: new Set(cells(trail)) },
+  { id: "bridge", name: "橋", cells: new Set(cells(deck)), inbound: "east" },
+  { id: "trail", name: "谷道", cells: new Set(cells(trail)), inbound: "east" },
 ];
 
 const open = new Set([deck, stairs, landing, trail].flatMap(cells));
@@ -69,6 +69,7 @@ export const eclipse: Stage = {
     capacity: 12,
     orderlyCapacity: 8,
     parTicks: 1200,
+    meter: { reach: 12, density: 3 },
   },
 };
 

@@ -16,8 +16,8 @@ const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetw
  *15 . . . . S
  */
 const rows = ["Evv..", ".....", ".###.", "....S"];
-const west = { id: "west", name: "西", cells: new Set([10, 15]) };
-const east = { id: "east", name: "東", cells: new Set([14]) };
+const west = { id: "west", name: "西", cells: new Set([10, 15]), inbound: "north" as const };
+const east = { id: "east", name: "東", cells: new Set([14]), inbound: "north" as const };
 const stage = stageOf(
   rows,
   { audience: 2, arrivals: { everyTicks: 2, total: 6 }, dismissalTick: 4, interventions: 2 },
@@ -275,7 +275,9 @@ describe("session: 境界", () => {
   });
 
   it("規制の確認は、踏み出した先から出口へ行けるかを見る", () => {
-    const lane = stageOf(["v..S"], { audience: 0 }, [{ id: "lane", name: "道", cells: new Set([2]) }]);
+    const lane = stageOf(["v..S"], { audience: 0 }, [
+      { id: "lane", name: "道", cells: new Set([2]), inbound: "north" as const },
+    ]);
     const opened = run(start(lane), Command.Open()) as Extract<Session, { _tag: "Running" }>;
     const person = { id: 0, at: 1, toward: 2, progress: 10, pace: 30, came: null, bound: false };
     const entering = Session.Running({ ...opened, sim: { ...opened.sim, people: [person] } });

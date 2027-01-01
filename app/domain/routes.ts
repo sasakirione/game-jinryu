@@ -1,4 +1,5 @@
 import { isFenced } from "./fence";
+import { againstFlow } from "./flow";
 import { type CanStep, distanceField, type Field } from "./navigation";
 import type { Layout, Stage } from "./stage";
 
@@ -12,10 +13,15 @@ export interface Routes {
 export const routesFor = (stage: Stage, layout: Layout, restricted: ReadonlySet<string>): Routes => {
   const { venue } = stage;
   const closed = venue.passages.filter((p) => restricted.has(p.id));
+  const oneWays = venue.passages.flatMap((p) => {
+    const direction = layout.oneWays.get(p.id);
+    return direction === undefined ? [] : [{ ...p, direction }];
+  });
   const canStep: CanStep = (from, to) =>
     !venue.walls.has(to) &&
     !isFenced(venue.grid, layout.fences, from, to) &&
-    closed.every((p) => p.cells.has(from) || !p.cells.has(to));
+    closed.every((p) => p.cells.has(from) || !p.cells.has(to)) &&
+    oneWays.every((p) => !againstFlow(venue.grid, p, from, to));
   return {
     canStep,
     toExit: distanceField(venue.grid, canStep, venue.exits),

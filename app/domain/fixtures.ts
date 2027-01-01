@@ -20,6 +20,7 @@ export const rules: Rules = {
   capacity: 8,
   orderlyCapacity: 4,
   parTicks: 100,
+  meter: { reach: 4, density: 2 },
 };
 
 export const stageOf = (

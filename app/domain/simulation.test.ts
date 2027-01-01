@@ -58,7 +58,7 @@ describe("simulation", () => {
       [28, "corner"],
       [29, "horizontal"],
     ]);
-    let state = openVenue(stage, { fences, guards: [] });
+    let state = openVenue(stage, { ...emptyLayout, fences, guards: [] });
     for (let i = 0; i < c.ticks; i++) {
       const before = new Map(state.people.map((p) => [p.id, p]));
       state = step(stage, state);
@@ -78,7 +78,11 @@ describe("simulation", () => {
 
   it("crowd-movement-blocked-by-fence: 柵を避ける道があれば遠回りして駅に着く", () => {
     const stage = stageOf(["v..", "##.", "...", "S.."], { audience: 1 });
-    const state = times(stage, openVenue(stage, { fences: new Map([[7, "horizontal"]]), guards: [] }), 60);
+    const state = times(
+      stage,
+      openVenue(stage, { ...emptyLayout, fences: new Map([[7, "horizontal"]]), guards: [] }),
+      60,
+    );
     expect(state.left).toBe(1);
   });
 
@@ -89,7 +93,7 @@ describe("simulation", () => {
       [1, "horizontal"],
     ]);
     const people = [person(0, 0), person(1, 3)];
-    const state = times(stage, { ...openVenue(stage, { fences, guards: [] }), people }, 20);
+    const state = times(stage, { ...openVenue(stage, { ...emptyLayout, fences, guards: [] }), people }, 20);
     expect(state.left).toBe(2);
   });
 
@@ -216,7 +220,9 @@ describe("simulation", () => {
         progress: 1,
       });
       const riskAt = (people: ReadonlyArray<Person>, cell: number, guards: ReadonlyArray<number> = []) =>
-        step(lane, { ...openVenue(lane, { fences: new Map(), guards }), people }).risk.get(cell) as number;
+        step(lane, { ...openVenue(lane, { ...emptyLayout, fences: new Map(), guards }), people }).risk.get(
+          cell,
+        ) as number;
       const same = Array.from({ length: 6 }, (_, id) => moving(id, 0, 1));
       const clash = [...same.slice(0, 3), ...[3, 4, 5].map((id) => moving(id, 2, 1))];
 
@@ -240,7 +246,7 @@ describe("simulation", () => {
           cells.flatMap((cell) => Array.from({ length: 6 }, (_, i) => moving(cell * 10 + i, cell, cell)));
         const risk = (rows: string, fences: Fences) => {
           const narrow = { ...lane, venue: stageOf([rows]).venue };
-          const base = openVenue(narrow, { fences, guards: [] });
+          const base = openVenue(narrow, { ...emptyLayout, fences, guards: [] });
           return step(narrow, { ...base, people: crowd([1, 2]) }).risk.get(1) as number;
         };
         const open = risk("vvvS", new Map());
@@ -319,7 +325,7 @@ describe("simulation", () => {
     it("観覧場所でない隣や、柵のある隣には移らない", () => {
       const crowd = [4, 4, 4, 1, 1, 3, 3, 5, 5];
       expect(moved(crowd).slice(0, 3)).not.toContain(7);
-      const fenced = openVenue(stage, { fences: new Map([[4, "vertical"]]), guards: [] });
+      const fenced = openVenue(stage, { ...emptyLayout, fences: new Map([[4, "vertical"]]), guards: [] });
       const state = step(stage, { ...at([4, 4, 4, 4]), routes: fenced.routes });
       expect(state.people.map((p) => p.at)).not.toContain(5);
     });
@@ -385,10 +391,10 @@ describe("simulation", () => {
     const stage = stageOf(["...#S"], { audience: 0 });
 
     it("警備員の届く範囲は定員が下がる (仮の効果)", () => {
-      const guarded = openVenue(stage, { fences: new Map(), guards: [2] });
+      const guarded = openVenue(stage, { ...emptyLayout, fences: new Map(), guards: [2] });
       expect(capacityAt(stage, guarded, 0)).toBe(rules.orderlyCapacity);
       expect(capacityAt(stage, openVenue(stage, emptyLayout), 0)).toBe(rules.capacity);
-      const far = openVenue(stage, { fences: new Map(), guards: [4] });
+      const far = openVenue(stage, { ...emptyLayout, fences: new Map(), guards: [4] });
       expect(capacityAt(stage, far, 0)).toBe(rules.capacity);
     });
 
@@ -426,7 +432,7 @@ describe("simulation", () => {
         arrivals: { everyTicks: 3, total: c.total },
         dismissalTick: c.dismissalTick,
       });
-      let state = openVenue(open, { fences: new Map(), guards: [35] });
+      let state = openVenue(open, { ...emptyLayout, fences: new Map(), guards: [35] });
       const initial = densityOf(state.people);
       for (let i = 0; i < c.ticks; i++) {
         state = step(open, state);
@@ -467,7 +473,9 @@ describe("simulation", () => {
     });
 
     it("規制された通路には、寄るためにも入らない", () => {
-      const closed = stageOf(["..S", "..S"], { audience: 0 }, [{ id: "low", name: "下", cells: new Set([3]) }]);
+      const closed = stageOf(["..S", "..S"], { audience: 0 }, [
+        { id: "low", name: "下", cells: new Set([3]), inbound: "north" as const },
+      ]);
       const base = openVenue(closed, emptyLayout);
       const routes = routesFor(closed, emptyLayout, new Set(["low"]));
       const people = [person(0, 0), ...occupying(0, 4), ...occupying(1, 3)];

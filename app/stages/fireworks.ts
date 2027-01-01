@@ -23,6 +23,8 @@ const passages: ReadonlyArray<Passage> = streets.map(({ id, name, x, width }) =>
   id,
   name,
   cells: new Set(cells({ x, width, y: block.y, height: block.height })),
+  // 会場は北、駅は南
+  inbound: "north",
 }));
 
 const open = new Set(passages.flatMap((p) => [...p.cells]));
@@ -66,6 +68,7 @@ export const fireworks: Stage = {
     capacity: 12,
     orderlyCapacity: 8,
     parTicks: 1200,
+    meter: { reach: 12, density: 3 },
   },
 };
 

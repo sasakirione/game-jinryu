@@ -1,3 +1,4 @@
+import type { Heading } from "./flow";
 import { type Cell, cellAt, type Grid, sizeOf } from "./grid";
 
 /** 通行規制をかけられる通路 */
@@ -5,6 +6,8 @@ export interface Passage {
   readonly id: string;
   readonly name: string;
   readonly cells: ReadonlySet<Cell>;
+  /** 会場へ向かう行きの向き */
+  readonly inbound: Heading;
 }
 
 export interface Venue {
