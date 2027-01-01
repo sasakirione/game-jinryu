@@ -1,12 +1,13 @@
 /* 真上から見た警備計画書 */
-import { xOf, yOf } from "../domain/grid";
-import type { Layout } from "../domain/stage";
+import { type Cell, type Grid, xOf, yOf } from "../domain/grid";
+import type { Layout, Stage } from "../domain/stage";
 import type { Rect, Venue } from "../domain/venue";
 import { circle, fill, type G, INK, label, RED, reach, rect, stroke } from "./canvas";
 import { chevron, fenceStrips, oneWayArrows, oneWayNames } from "./model";
 import type { Camera } from "./projection";
 import { housesOf, type Labeled } from "./scenery";
 import type { Screen } from "./screen";
+import { darkCellsOf } from "./visibility";
 
 const PAPER = "#f6f1e4";
 
@@ -22,6 +23,29 @@ export const steps = ({ x, y, width, height }: Rect) =>
         [x + width, y + i + 0.5, 0],
       ] as const,
   );
+
+export const cellRect = (grid: Grid, cell: Cell) => {
+  const x = xOf(grid, cell);
+  const y = yOf(grid, cell);
+  return rect(x, y, x + 1, y + 1);
+};
+
+/** 日が暮れた後に暗くなる所と、照明、目隠し */
+const drawNightPlan = (g: G, camera: Camera, stage: Stage, layout: Layout) => {
+  const { grid } = stage.venue;
+  darkCellsOf(stage, layout, stage.visibility.duskTick).forEach((cell) =>
+    fill(g, camera, cellRect(grid, cell), "rgba(38,54,79,.22)"),
+  );
+  layout.screens.forEach((cell) => fill(g, camera, cellRect(grid, cell), INK));
+  layout.lamps.forEach((cell) => {
+    const x = xOf(grid, cell) + 0.5;
+    const y = yOf(grid, cell) + 0.5;
+    circle(g, camera, x, y, 0.75);
+    g.fillStyle = "#ffd24a";
+    g.fill();
+    label(g, camera, "灯", x, y, 0.9, INK, "#ffd24a");
+  });
+};
 
 /** 一方通行の矢印と、制限中の入口の枠。図面と模型で共通 */
 export const drawFlows = (g: G, camera: Camera, venue: Venue, { oneWays, metered }: Layout, color: string) => {
@@ -184,6 +208,8 @@ export const drawPlan = (g: G, camera: Camera, { session, tool, look }: Screen) 
     );
   });
   if (session._tag === "Planning") {
+    // 開場前でも、暮れた後の明るさを見せる
+    drawNightPlan(g, camera, session.stage, session.layout);
     drawFlows(g, camera, session.stage.venue, session.layout, RED);
     fenceStrips(grid, session.layout.fences, 0.3).forEach((strip) => fill(g, camera, corners(strip), RED));
     session.layout.guards.forEach((cell) => {

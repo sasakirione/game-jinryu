@@ -63,4 +63,11 @@ export interface Layout {
   readonly screens: ReadonlyArray<Cell>;
 }
 
-export const emptyLayout: Layout = { fences: new Map(), guards: [], oneWays: new Map(), metered: false, lamps: [], screens: [] };
+export const emptyLayout: Layout = {
+  fences: new Map(),
+  guards: [],
+  oneWays: new Map(),
+  metered: false,
+  lamps: [],
+  screens: [],
+};

@@ -7,7 +7,16 @@ import { cellAt, distanceBetween, sizeOf } from "./grid";
 import { canSee } from "./sight";
 import type { Layout, Stage } from "./stage";
 import { emptyLayout } from "./stage";
-import { denseCells, isDark, isSmoky, paceIn, type Smoke, seesThrough, sightRange, type Visibility } from "./visibility";
+import {
+  denseCells,
+  isDark,
+  isSmoky,
+  paceIn,
+  type Smoke,
+  seesThrough,
+  sightRange,
+  type Visibility,
+} from "./visibility";
 
 const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
@@ -107,7 +116,10 @@ describe("人垣", () => {
       const density = new Map(people);
       const dense = denseCells(density, blocking);
       expect([...dense].sort()).toEqual(
-        [...density].filter(([, n]) => n >= blocking).map(([c]) => c).sort(),
+        [...density]
+          .filter(([, n]) => n >= blocking)
+          .map(([c]) => c)
+          .sort(),
       );
     },
   );

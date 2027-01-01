@@ -91,9 +91,7 @@ export const sightRange = (stage: Stage, layout: Layout, tick: number, cell: Cel
 };
 
 export const paceIn = (stage: Stage, layout: Layout, tick: number, cell: Cell, pace: number): number =>
-  isDark(stage, layout, tick, cell)
-    ? Math.max(1, Math.floor((pace * stage.visibility.darkPacePercent) / 100))
-    : pace;
+  isDark(stage, layout, tick, cell) ? Math.max(1, Math.floor((pace * stage.visibility.darkPacePercent) / 100)) : pace;
 
 /** 向こうが見通せないほど人が詰まったセル */
 export const denseCells = (density: ReadonlyMap<Cell, number>, blocking: number): ReadonlySet<Cell> =>

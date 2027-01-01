@@ -61,12 +61,7 @@ const toShow = (grid: Grid, { toward, reach }: ShowView, cell: Cell): ReadonlyAr
     .map(({ x, y }) => y * grid.width + x);
 };
 
-export const hasGoodView = (
-  stage: Stage,
-  layout: Layout,
-  density: ReadonlyMap<Cell, number>,
-  cell: Cell,
-): boolean => {
+export const hasGoodView = (stage: Stage, layout: Layout, density: ReadonlyMap<Cell, number>, cell: Cell): boolean => {
   const { show } = stage.visibility;
   if (show === null || isScreened(stage, layout, cell)) return false;
   const ahead = toShow(stage.venue.grid, show, cell);

@@ -198,11 +198,11 @@ describe("visibility-screen-stops-watchers: 目隠しを置くと立ち止まら
   const show: ShowView = { ...noShow, vistas: new Set([2, 3]), watcherShare: 1 };
   const stage = stageOf(["S.....v"], { audience: 0, dismissalTick: 50, visibility: { ...clearDay, show } });
   const walker = person(0, 2, { bound: true });
-  const after = (layout: Layout) => find(times(stage, withPeople(stage, [walker], layout), 8), 0).at;
+  const positionWith = (layout: Layout) => find(times(stage, withPeople(stage, [walker], layout), 8), 0).at;
 
   it("よく見える所では立ち止まり、目隠しを置くと流れが戻る", () => {
-    expect(after(emptyLayout)).toBe(2);
-    expect(after({ ...emptyLayout, screens: [2, 3] })).toBeGreaterThan(3);
+    expect(positionWith(emptyLayout)).toBe(2);
+    expect(positionWith({ ...emptyLayout, screens: [2, 3] })).toBeGreaterThan(3);
   });
 });
 

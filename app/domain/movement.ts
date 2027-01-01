@@ -111,9 +111,7 @@ const walk = (
   if (wandering === "follow" || isBlind(stage, state, density, field, person.at)) {
     const led = leaningOf(stage.venue.grid, state.people, person.at);
     const open =
-      led !== null &&
-      state.routes.canStep(person.at, led) &&
-      (taken.get(led) ?? 0) < capacityAt(stage, state, led);
+      led !== null && state.routes.canStep(person.at, led) && (taken.get(led) ?? 0) < capacityAt(stage, state, led);
     if (open) return led;
   }
   return towardGoal(stage, state, sees, taken, field, person);
@@ -127,7 +125,9 @@ const watchFrom = (stage: Stage, state: Walkable, taken: ReadonlyMap<Cell, numbe
     state.layout,
     taken,
     (n) =>
-      state.routes.toViewing[n] === 0 && state.routes.canStep(at, n) && (taken.get(n) ?? 0) < capacityAt(stage, state, n),
+      state.routes.toViewing[n] === 0 &&
+      state.routes.canStep(at, n) &&
+      (taken.get(n) ?? 0) < capacityAt(stage, state, n),
     at,
   );
 
@@ -152,12 +152,7 @@ type Walking = Person & { readonly toward: Cell };
 
 const isWalking = (person: Person): person is Walking => person.toward !== null;
 
-const advance = (
-  stage: Stage,
-  state: Walkable,
-  density: ReadonlyMap<Cell, number>,
-  person: Walking,
-): Person => {
+const advance = (stage: Stage, state: Walkable, density: ReadonlyMap<Cell, number>, person: Walking): Person => {
   const crowd = Math.max(density.get(person.at) ?? 0, density.get(person.toward) ?? 0);
   const pace = paceIn(stage, state.layout, state.tick, person.at, person.pace);
   const progress = person.progress + speedAt(pace, crowd);

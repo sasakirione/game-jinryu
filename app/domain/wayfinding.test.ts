@@ -81,11 +81,7 @@ describe("周りの流れ", () => {
   const here = at(3, 3);
 
   it("visibility-lost-after-dark: 周りでいちばん多くの人が向かう方へ一歩ずれる", () => {
-    const people = [
-      person(1, at(3, 2), at(2, 2)),
-      person(2, here, at(2, 3)),
-      person(3, at(4, 3), at(4, 2)),
-    ];
+    const people = [person(1, at(3, 2), at(2, 2)), person(2, here, at(2, 3)), person(3, at(4, 3), at(4, 2))];
     expect(leaningOf(grid, people, here)).toBe(at(2, 3));
   });
 
