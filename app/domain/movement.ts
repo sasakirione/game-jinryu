@@ -188,13 +188,14 @@ const wayFor = (stage: Stage, state: Walkable, person: Person, heading: Destinat
   return via !== undefined && fieldOf(via, heading)[person.at] !== UNREACHABLE ? via : routes;
 };
 
-/** 誘導中の観覧場所には入らない。空けた人は、その周りにも戻らない */
+/** 誘導中の観覧場所には入らない。空けた人は、その周りにも戻らない。帰り道はふさがない */
 const keptOut =
   (stage: Stage, state: Walkable, person: Person) =>
   (cell: Cell): boolean => {
     const inZone = (c: Cell) => isGuarded(stage, state.layout, c);
     return (
       state.clearing !== null &&
+      headingOf(stage, state.tick, person) === "viewing" &&
       !inZone(person.at) &&
       inZone(cell) &&
       (person.condition.cleared || stage.venue.viewing.includes(cell))

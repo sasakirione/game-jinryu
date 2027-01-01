@@ -76,6 +76,11 @@ describe("場所を空ける誘導", () => {
     const near = walker(0, 1, {}, { bound: true });
     expect(one(stage, opened(stage, [near], {}, [0]))).toEqual([0]);
   });
+
+  it("pedestrian-behavior-keep-spot: 場所を空けた人も、帰りは警備員の周りを通れる", () => {
+    const leaving = walker(0, 0, {}, { condition: { ...fresh, cleared: true } });
+    expect(one(stage, opened(stage, [leaving], { clearing: 0, tick: 1000 }, [3]))).toEqual([1]);
+  });
 });
 
 describe("案内と道のこだわり", () => {
