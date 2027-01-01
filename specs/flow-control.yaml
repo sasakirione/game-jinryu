@@ -1,0 +1,108 @@
+# 出典の ID は docs/research/crowd-management.md を参照
+feature:
+  id: flow-control
+  name: 流れの制御
+  description: 止めるか通すかの二択ではなく、向きと量を絞って群衆をさばく
+scenarios:
+  - id: flow-control-plan-one-way
+    name: 計画フェーズで通路を一方通行にしておく
+    status: agreed
+    given:
+      - 計画フェーズである
+    when: 通路の一方通行の指定を繰り返し押す
+    then:
+      - 指定なし、行き専用、帰り専用、指定なしの順に変わる
+      - 指定した向きが見取り図に表示される
+      - 介入の手数は減らない
+  - id: flow-control-plan-metering
+    name: 計画フェーズで入場の制限を決めておく
+    status: agreed
+    given:
+      - 計画フェーズである
+    when: 入場の制限を押す
+    then:
+      - 開場したときから入場が制限される
+      - もう一度押すと制限しない状態に戻る
+      - 介入の手数は減らない
+  - id: flow-control-plan-blocked
+    name: 目的地へ行けなくなる計画では開場できない
+    status: agreed
+    given:
+      - 一方通行の指定のせいで、目的地へ行けなくなる観客か入口がある
+    when: 開場する
+    then:
+      - 開場しない
+      - 道が塞がることがプレイヤーに伝わる
+  - id: flow-control-no-release
+    name: 開場後は一方通行と入場の制限を解除できない
+    status: agreed
+    given:
+      - 実行フェーズで、通路が一方通行になっているか、入場が制限されている
+    when: 同じ通路の向きを変えるか、同じ制限をもう一度指示する
+    then:
+      - 何も変わらず、残り手数は減らない
+      - すでに出していることがプレイヤーに伝わる
+  # 根拠: AKASHI (一方通行にした通路では行きと帰りがぶつからない)
+  - id: flow-control-one-way
+    name: 通路を一方通行にすると逆向きに歩けない
+    status: agreed
+    given:
+      - 実行フェーズである
+      - 介入の残り手数が 1 以上ある
+    when: 通路を「行き」か「帰り」の一方通行にする
+    then:
+      - 通路の中では、指定と逆の向きに進む来場者がいなくなる
+      - 残り手数が 1 減る
+  - id: flow-control-one-way-detour
+    name: 逆向きに行きたい来場者は別の道へ向かう
+    status: agreed
+    given:
+      - 一方通行の通路とは別に、目的地へ行ける道がある
+      - 通路を使えない向きの来場者が、通路の外にいる
+    when: 時間が進む
+    then:
+      - 来場者は別の道を通って目的地へ向かう
+  - id: flow-control-one-way-inside
+    name: 逆向きで通路の中にいた来場者は流れに乗って外へ出る
+    status: agreed
+    given:
+      - 通路の中を、指定と逆の向きへ歩いている来場者がいる
+    when: その通路を一方通行にする
+    then:
+      - 来場者は指定の向きに通路を出てから、目的地へ向かい直す
+  - id: flow-control-one-way-blocked
+    name: 目的地へ行けなくなる一方通行はできない
+    status: agreed
+    given:
+      - 一方通行にすると、目的地へ行けなくなる来場者か入口がある
+    when: その通路を一方通行にしようとする
+    then:
+      - 一方通行にならず、残り手数は減らない
+      - 道が塞がることがプレイヤーに伝わる
+  # 根拠: AKASHI (流入の制限は混む前に行う)
+  - id: flow-control-metering
+    name: 入場を制限すると先の混み具合を見て少しずつ入れる
+    status: agreed
+    given:
+      - 実行フェーズである
+      - 介入の残り手数が 1 以上ある
+      - 会場の外から来場者が入ってきている
+    when: 入場を制限する
+    then:
+      - 入口の先が混んでいる間は、新しい来場者が入らない
+      - 先がすけば、また入り始める
+      - 残り手数が 1 減る
+  - id: flow-control-metering-waiting
+    name: 待たされた来場者は帰らずに後で入る
+    status: agreed
+    given:
+      - 入場を制限していて、外で待っている来場者がいる
+    when: 時間が進み、入口の先がすく
+    then:
+      - 待っていた来場者が順に会場へ入る
+      - 待たせた来場者は、帰らせた人数には数えない
+      - 全員が入って帰るまで、舞台はクリアにならない
+open_questions:
+  - 混んでいると見なす人数と、先を見る範囲 (通しプレイで調整する仮値)
+  - 計画中に指定した一方通行や入場の制限を、費用の採点に数えるか (今は数えない)
+  - 通路の手前で少しずつ流す規制を足すか
