@@ -54,8 +54,9 @@ describe("場所を空ける誘導", () => {
   it("pedestrian-behavior-keep-spot: 通りがかりの人と、帰る人は退かない", () => {
     const passing = walker(0, 1, { reluctance: 0 }, { bound: true });
     expect(one(stage, opened(stage, [passing], elapsed, [1]))).toEqual([0]);
-    const leaving = walker(0, 1, { reluctance: 0 });
-    expect(one(stage, opened(stage, [leaving], { clearing: 0, tick: 1000 }, [0]))).toEqual([2]);
+    // 出口側に警備員がいる。退くなら 4、帰るなら 6 (出口)
+    const leaving = walker(0, 5, { reluctance: 0 }, { condition: { ...fresh, cleared: true } });
+    expect(one(stage, opened(stage, [leaving], { clearing: 0, tick: 1000 }, [6]))).toEqual([6]);
   });
 
   it("pedestrian-behavior-keep-spot: 空けた人は周りに戻らず、指令が無ければ誰でも近づける", () => {
@@ -71,6 +72,7 @@ describe("場所を空ける誘導", () => {
       );
     expect(back(true, 0)).toEqual([3]);
     expect(back(false, 0)).toEqual([2]);
+    expect(back(true, null)).toEqual([2]);
     const near = walker(0, 1, {}, { bound: true });
     expect(one(stage, opened(stage, [near], {}, [0]))).toEqual([0]);
   });
