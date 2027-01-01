@@ -341,3 +341,24 @@ describe("view: 駒の見分け", () => {
     },
   );
 });
+
+describe("view: 駒の色と新しい断りの言葉", () => {
+  it("pedestrian-behavior-traits-visible: 色は組の番号の順に使い回し、高齢者は紫", () => {
+    const colors = Array.from(
+      { length: 7 },
+      (_, party) => pieceStyle({ id: party, profile: { ...ordinary(0).profile, party } }).color,
+    );
+    expect(colors).toEqual(["#f4e7cb", "#e2574a", "#5d9fce", "#f2b84b", "#dfa1ad", "#8fbf9a", "#f4e7cb"]);
+    expect(ELDERLY).toBe("#a98bd8");
+  });
+
+  it("警備員への指令を断る理由を伝える", () => {
+    const say = (rejection: "no-guard" | "already-guiding" | "already-clearing") =>
+      rejectionMessage(rejection, look.wording);
+    expect([say("no-guard"), say("already-guiding"), say("already-clearing")]).toEqual([
+      "警備員がいません",
+      "もうその通路へ案内しています",
+      "もう場所を空けるよう誘導しています",
+    ]);
+  });
+});

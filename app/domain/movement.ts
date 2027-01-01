@@ -61,7 +61,7 @@ const perceive = (stage: Stage, state: Walkable, scene: Scene, person: Person): 
   const { routes, layout, guiding } = state;
   const { condition, profile, at } = person;
   const passage = person.bound ? stage.venue.passages.find((p) => p.cells.has(at)) : undefined;
-  const informed = guiding !== null && profile.obedient && layout.guards.some((g) => sightFor(stage)(at, g));
+  const seesGuide = profile.obedient && layout.guards.some((g) => sightFor(stage)(at, g));
   const heading = destinationOf(stage, state.tick, person);
   const tempted = startsBreaching(
     stage.venue.grid,
@@ -79,7 +79,7 @@ const perceive = (stage: Stage, state: Walkable, scene: Scene, person: Person): 
     condition: {
       ...condition,
       habit: passage?.id ?? condition.habit,
-      guided: informed ? guiding : condition.guided,
+      guided: (seesGuide ? guiding : null) ?? condition.guided,
       breaching: condition.breaching || tempted,
     },
   };
@@ -118,22 +118,24 @@ const wayFor = (stage: Stage, state: Walkable, person: Person, heading: Destinat
     };
   }
   const passage = preferredPassage(stage.venue.passages, person, heading === "exit");
+  // Stryker disable next-line ConditionalExpression: 等価。null という通路は無いので、引いても同じ
   const via = passage === null ? undefined : routes.via.get(passage);
   // こだわりの道が使えなければ、ふつうの道
   return via !== undefined && fieldOf(via, heading)[person.at] !== UNREACHABLE ? via : routes;
 };
 
 /** 誘導中の観覧場所には入らない。空けた人は、その周りにも戻らない */
-const keptOut = (stage: Stage, state: Walkable, person: Person, way: Way): Way => {
-  if (state.clearing === null) return way;
-  const inZone = (cell: Cell) => isGuarded(stage, state.layout, cell);
-  return {
-    ...way,
-    canStep: (from, to) =>
-      way.canStep(from, to) &&
-      (inZone(from) || !inZone(to) || !(person.condition.cleared || stage.venue.viewing.includes(to))),
+const keptOut =
+  (stage: Stage, state: Walkable, person: Person) =>
+  (cell: Cell): boolean => {
+    const inZone = (c: Cell) => isGuarded(stage, state.layout, c);
+    return (
+      state.clearing !== null &&
+      !inZone(person.at) &&
+      inZone(cell) &&
+      (person.condition.cleared || stage.venue.viewing.includes(cell))
+    );
   };
-};
 
 /** 観覧中に混みすぎたら、空いている隣の観覧場所へ移る */
 const roomierViewing = (
@@ -141,11 +143,15 @@ const roomierViewing = (
   state: Walkable,
   way: Way,
   taken: ReadonlyMap<Cell, number>,
-  at: Cell,
+  person: Person,
 ): Cell | null => {
+  const { at } = person;
+  const barred = keptOut(stage, state, person);
   const here = taken.get(at) ?? 0;
   if (here <= stage.rules.comfortDensity) return null;
-  const candidates = neighbors(stage.venue.grid, at).filter((n) => way.toViewing[n] === 0 && way.canStep(at, n));
+  const candidates = neighbors(stage.venue.grid, at).filter(
+    (n) => way.toViewing[n] === 0 && way.canStep(at, n) && !barred(n),
+  );
   const roomier = candidates.filter((n) => (taken.get(n) ?? 0) < Math.min(here - 1, capacityAt(stage, state, n)));
   return emptiest(roomier, taken);
 };
@@ -167,9 +173,10 @@ const towardGoal = (
   const sight = sightFor(stage);
   const sees = (cell: Cell) => sight(person.at, cell);
   const mild = (scene.density.get(person.at) ?? 0) < stage.rules.hazard.onsetDensity;
+  const barred = keptOut(stage, state, person);
   // 転んだ人のマスは、混みきっていなければ避けて通る
   const full = (cell: Cell) =>
-    (taken.get(cell) ?? 0) >= capacityAt(stage, state, cell) || (mild && scene.fallen.includes(cell));
+    (taken.get(cell) ?? 0) >= capacityAt(stage, state, cell) || (mild && scene.fallen.includes(cell)) || barred(cell);
   const { canStep } = way;
   const followed =
     person.profile.local || person.condition.guided !== null
@@ -201,7 +208,8 @@ const isWaiting = (stage: Stage, state: Walkable, parties: Scene["parties"], per
   return waitsForParty(
     { field: fieldOf(state.routes, heading), sees: (cell) => sight(person.at, cell), goingHome: heading === "exit" },
     person,
-    mates.filter((mate) => mate.id !== person.id),
+    // 自分が混じっていても、自分より遅れてはいないので影響しない
+    mates,
   );
 };
 
@@ -234,7 +242,7 @@ const decide = (
   const stay = { person, toward: null };
   if (person.condition.down > 0 || isHelping(stage, scene, person)) return stay;
   const heading = destinationOf(stage, state.tick, person);
-  const way = keptOut(stage, state, person, wayFor(stage, state, person, heading));
+  const way = wayFor(stage, state, person, heading);
   const spectating = heading === "viewing" && (person.condition.cleared || way.toViewing[person.at] === 0);
   if (spectating && yields(stage, state, person)) {
     const toward = stepAway(
@@ -256,7 +264,7 @@ const decide = (
   if (isWatching(stage, state, person)) return stay;
   const toward =
     heading === "viewing" && way.toViewing[person.at] === 0
-      ? roomierViewing(stage, state, way, taken, person.at)
+      ? roomierViewing(stage, state, way, taken, person)
       : towardGoal(stage, state, scene, taken, way, heading, person);
   return { person, toward };
 };

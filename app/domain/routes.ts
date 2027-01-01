@@ -56,5 +56,7 @@ export const routesFor = (stage: Stage, layout: Layout, restricted: ReadonlySet<
       (cell) => !shut.has(cell) && [...shut].some((s) => distanceBetween(venue.grid, cell, s) <= NEAR_REACH),
     ),
   );
-  return { ...base, open: closed.length === 0 ? base : wayOf(physical), via, closed: shut, nearClosed };
+  // Stryker disable next-line ConditionalExpression: 等価。規制が無ければ同じ道になるので、計算を省くだけ
+  const open = closed.length === 0 ? base : wayOf(physical);
+  return { ...base, open, via, closed: shut, nearClosed };
 };
