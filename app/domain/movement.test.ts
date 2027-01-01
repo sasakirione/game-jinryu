@@ -187,3 +187,14 @@ describe("手を貸す", () => {
     expect(step(stage, opened(stage, [fallen(0, 4)])).people).toHaveLength(1);
   });
 });
+
+describe("追い越し", () => {
+  it("pedestrian-behavior-own-pace: 速い来場者は、すき間があれば遅い来場者を追い越す", () => {
+    const road = stageOf(["..........S"], { audience: 0 });
+    const slow = walker(0, 2, {}, { pace: 25 });
+    const fast = walker(1, 0, {}, { pace: 100 });
+    const end = Array.from({ length: 6 }).reduce<SimState>((s) => step(road, s), opened(road, [slow, fast]));
+    const [behind, ahead] = end.people.map(occupiedBy);
+    expect(ahead).toBeGreaterThan(behind as number);
+  });
+});
