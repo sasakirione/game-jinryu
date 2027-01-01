@@ -16,7 +16,7 @@ const hazard: Hazard = {
   alarmRisk: 0.01,
 };
 
-const calm: Exposure = { density: 5, ticks: 0, pressure: 0, surrounding: 0, guarded: false };
+const calm: Exposure = { density: 5, ticks: 0, pressure: 0, surrounding: 0, guarded: false, footing: 1, load: 0 };
 
 const AnyExposure = {
   density: int(0, 20),
@@ -24,9 +24,25 @@ const AnyExposure = {
   pressure: int(0, 100),
   surrounding: int(0, 4),
   guarded: Schema.Boolean,
+  footing: int(10, 20),
+  load: int(0, 30),
 };
-type Raw = { density: number; ticks: number; pressure: number; surrounding: number; guarded: boolean };
-const exposure = (r: Raw): Exposure => ({ ...r, pressure: r.pressure / 100, surrounding: r.surrounding / 4 });
+type Raw = {
+  density: number;
+  ticks: number;
+  pressure: number;
+  surrounding: number;
+  guarded: boolean;
+  footing: number;
+  load: number;
+};
+const exposure = (r: Raw): Exposure => ({
+  ...r,
+  pressure: r.pressure / 100,
+  surrounding: r.surrounding / 4,
+  footing: r.footing / 10,
+  load: r.load / 10,
+});
 const risk = (e: Exposure) => hazardOf(hazard, e);
 
 describe("hazardOf", () => {
@@ -155,5 +171,22 @@ describe("drawAt", () => {
       for (let i = 0; i < n; i++) bins[Math.floor(at(i) * 10)]! += 1;
       for (const count of bins) expect(Math.abs(count - n / 10)).toBeLessThan(200);
     }
+  });
+});
+
+describe("hazardOf の地形", () => {
+  it.prop(
+    "terrain-slope-fall-risk, terrain-slope-downhill-pressure: 足場が悪いほど、上の重みがかかるほど危ない",
+    AnyExposure,
+    (r) => {
+      const e = exposure(r);
+      expect(risk({ ...e, footing: e.footing + 0.5 })).toBeGreaterThanOrEqual(risk(e));
+      expect(risk({ ...e, load: e.load + 0.5 })).toBeGreaterThanOrEqual(risk(e));
+    },
+  );
+
+  it("足場と重みは、それぞれ掛け算で効く", () => {
+    expect(hazardOf(hazard, { ...calm, footing: 2 })).toBeCloseTo(2 * hazardOf(hazard, calm), 10);
+    expect(hazardOf(hazard, { ...calm, load: 0.5 })).toBeCloseTo(1.5 * hazardOf(hazard, calm), 10);
   });
 });

@@ -6,6 +6,7 @@ import { CELL_UNITS, densityOf, occupiedBy, type Person } from "./crowd";
 import { stageOf } from "./fixtures";
 import type { Heading } from "./flow";
 import { cellAt, xOf } from "./grid";
+import { risksOf } from "./risk";
 import { openVenue, type SimState, step } from "./simulation";
 import { emptyLayout, type Stage } from "./stage";
 import { inclineOn, type Steepness, type Terrain } from "./terrain";
@@ -152,5 +153,41 @@ describe("坂と階段の流れ", () => {
     // 階段の下の平らな所が満員で、階段の人も進めない
     expect(densityOf(jammed.state.people).get(cellAt(stage.venue.grid, 14, 2))).toBe(stage.rules.capacity);
     expect(countIn(stage, jammed.state, { x: 10, y: 1, width: 4, height: 2 })).toBeGreaterThan(0);
+  });
+});
+
+describe("坂と階段の危険", () => {
+  // 西が低い、幅 1 の詰まった坂。x = 0 は坂を下りきった平らな所
+  const alley = (steepness: Steepness | null) => {
+    const stage = inclined(
+      ["........"],
+      steepness === null ? null : { x: 1, y: 0, width: 7, height: 1 },
+      steepness ?? "stairs",
+      "east",
+    );
+    return { ...stage, rules: { ...stage.rules, hazard: { ...stage.rules.hazard, ratePerTick: 1e-6 } } };
+  };
+  const risks = (stage: Stage, count: number) => {
+    const people = Array.from({ length: 8 * count }, (_, id) => person(id, Math.floor(id / count), 30));
+    const danger = new Map(Array.from({ length: 8 }, (_, cell) => [cell, 1]));
+    const found = risksOf(stage, emptyLayout, people, densityOf(people), danger);
+    return Array.from({ length: 8 }, (_, cell) => found.get(cell) as number);
+  };
+  const AnyCrowd = { count: int(6, 12), steepness: Schema.Literals(["gentle", "steep", "stairs"]) };
+
+  it.prop(
+    "terrain-slope-downhill-pressure: 坂の下ほど危なく、同じ密度の平らな道より危ない",
+    AnyCrowd,
+    ({ count, steepness }) => {
+      const sloping = risks(alley(steepness), count);
+      const level = risks(alley(null), count);
+      // 両端は詰まった隣が 1 つだけで比べられないので、内側を見る
+      for (let x = 1; x < 6; x++) expect(sloping[x]).toBeGreaterThan(sloping[x + 1] as number);
+      for (let x = 0; x < 7; x++) expect(sloping[x]).toBeGreaterThan(level[x] as number);
+    },
+  );
+
+  it("terrain-slope-fall-risk: 上の重みがない一番上の段でも、階段は平らより危ない", () => {
+    expect((risks(alley("stairs"), 6)[7] as number) / (risks(alley(null), 6)[7] as number)).toBeCloseTo(2);
   });
 });

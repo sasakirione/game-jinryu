@@ -4,6 +4,7 @@ import { type Cell, type Grid, neighbors, xOf, yOf } from "./grid";
 import { hazardOf, pressureOf, type Velocity } from "./hazard";
 import type { Layout, Stage } from "./stage";
 import { isGuarded } from "./supervision";
+import { footingOf, weightAbove } from "./terrain";
 
 /** 事故が起こりうる密度のセルと、それが続いている刻数 */
 export const dangerOf = (
@@ -32,20 +33,22 @@ export const risksOf = (
   const { venue, rules } = stage;
   const occupants = new Map<Cell, Velocity[]>([...danger.keys()].map((cell) => [cell, []]));
   for (const p of people) occupants.get(occupiedBy(p))?.push(originOf(venue.grid, p));
+  const fenced = (a: Cell, b: Cell) => isFenced(venue.grid, layout.fences, a, b);
+  const packed = (cell: Cell) => danger.has(cell);
   return new Map(
     [...danger].map(([cell, ticks]) => {
-      const open = neighbors(venue.grid, cell).filter(
-        (n) => !venue.walls.has(n) && !isFenced(venue.grid, layout.fences, cell, n),
-      );
-      const packed = open.filter((n) => danger.has(n)).length;
+      const open = neighbors(venue.grid, cell).filter((n) => !venue.walls.has(n) && !fenced(cell, n));
+      const crowdedNeighbors = open.filter(packed).length;
       return [
         cell,
         hazardOf(rules.hazard, {
           density: density.get(cell) as number,
           ticks,
           pressure: pressureOf(occupants.get(cell) as Velocity[]),
-          surrounding: open.length === 0 ? 0 : packed / open.length,
+          surrounding: open.length === 0 ? 0 : crowdedNeighbors / open.length,
           guarded: isGuarded(stage, layout, cell),
+          footing: footingOf(venue.terrain, cell),
+          load: weightAbove(venue.grid, venue.terrain, fenced, packed, cell),
         }),
       ];
     }),

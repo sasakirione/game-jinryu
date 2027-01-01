@@ -25,16 +25,22 @@ export interface Exposure {
   /** 通れる隣のうち、同じく詰まっている割合 (0〜1) */
   readonly surrounding: number;
   readonly guarded: boolean;
+  /** 足場の悪さの倍率 (平らで乾いていれば 1) */
+  readonly footing: number;
+  /** 高い側に詰まった人の重み。0 ならかかっていない */
+  readonly load: number;
 }
 
-export const hazardOf = (hazard: Hazard, { density, ticks, pressure, surrounding, guarded }: Exposure): number => {
+export const hazardOf = (hazard: Hazard, exposure: Exposure): number => {
+  const { density, ticks, pressure, surrounding, guarded, footing, load } = exposure;
   if (density < hazard.onsetDensity) return 0;
   const over = density - hazard.onsetDensity + 1;
   const base = hazard.ratePerTick * over ** 2 * (density >= hazard.collapseDensity ? hazard.collapseBoost : 1);
   const lasting = 1 + Math.min(1, ticks / hazard.saturationTicks);
   const turbulent = 1 + 2 * pressure;
   const packed = 1 + surrounding;
-  return Math.min(1, base * lasting * turbulent * packed * (guarded ? hazard.guardCalm : 1));
+  const terrain = footing * (1 + load);
+  return Math.min(1, base * lasting * turbulent * packed * terrain * (guarded ? hazard.guardCalm : 1));
 };
 
 /** 2 次元の値。pressureOf は分散なので、全体を同じだけずらしても結果は変わらない */
