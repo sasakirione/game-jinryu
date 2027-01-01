@@ -5,6 +5,7 @@ import type { Cell } from "./grid";
 import type { Hazard } from "./hazard";
 import type { Meter } from "./metering";
 import type { Venue } from "./venue";
+import type { Visibility } from "./visibility";
 import type { Weather } from "./weather";
 
 /** 数値はどれも仮値。specs/ の open_questions が決まったら見直す */
@@ -45,10 +46,17 @@ export interface Stage {
   /** 催しの後も、向かう途中の人が観覧場所を目指し続ける期限。dismissalTick 以下なら全員がすぐ帰る */
   readonly inboundUntil: number;
   readonly interventions: number;
-  readonly limits: { readonly fences: number; readonly guards: number };
+  readonly limits: {
+    readonly fences: number;
+    readonly guards: number;
+    readonly lamps: number;
+    readonly screens: number;
+  };
   readonly rules: Rules;
   /** 舞台ごとに固定の天気。開場前に予報として分かる */
   readonly weather: Weather;
+  /** 明るさと見通し */
+  readonly visibility: Visibility;
 }
 
 export interface Layout {
@@ -57,6 +65,15 @@ export interface Layout {
   readonly oneWays: OneWays;
   /** 入場を制限しているか */
   readonly metered: boolean;
+  readonly lamps: ReadonlyArray<Cell>;
+  readonly screens: ReadonlyArray<Cell>;
 }
 
-export const emptyLayout: Layout = { fences: new Map(), guards: [], oneWays: new Map(), metered: false };
+export const emptyLayout: Layout = {
+  fences: new Map(),
+  guards: [],
+  oneWays: new Map(),
+  metered: false,
+  lamps: [],
+  screens: [],
+};

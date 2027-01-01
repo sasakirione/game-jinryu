@@ -52,7 +52,7 @@ export const fireworks: Stage = {
   dismissalTick: 100,
   inboundUntil: 0,
   interventions: 3,
-  limits: { fences: 24, guards: 6 },
+  limits: { fences: 24, guards: 6, lamps: 6, screens: 4 },
   rules: {
     hazard: {
       onsetDensity: 5,
@@ -74,6 +74,38 @@ export const fireworks: Stage = {
     illness: { ratePerTick: 3e-6, recoveryTicks: 40 },
   },
   weather: { sky: "clear", wbgt: 29, frozen: false, cloudburst: 80 },
+  visibility: {
+    // 打ち上げの途中で日が暮れる
+    duskTick: 50,
+    // 観覧エリアと中央通り、駅前だけに明かりがある。脇の通りは暗い
+    litCells: new Set([
+      ...cells(viewingArea),
+      ...cells({ x: streets[1].x, width: streets[1].width, y: block.y, height: station.y - block.y }),
+      ...cells({ x: station.x, width: station.width, y: block.y + block.height, height: 4 }),
+    ]),
+    lampRadius: 4,
+    darkSight: 5,
+    smokeSight: 3,
+    darkPacePercent: 90,
+    darkTrip: 1.2,
+    // 川からの風で、打ち上げの煙が観覧エリアの手前まで流れる
+    smoke: { toward: "south", startTick: 30, ticksPerCell: 6, reach: 11 },
+    blockingCrowd: 5,
+    localShare: 0.5,
+    hesitate: 0.2,
+    follow: 0.3,
+    show: {
+      toward: "north",
+      obstructions: new Set(cells(block).filter((c) => !open.has(c))),
+      reach: 3,
+      peopleWall: 9,
+      crush: 2,
+      // 入口から観覧エリアへ向かう道の両端は、川の上がよく見える
+      vistas: new Set([1, 41].flatMap((x) => cells({ x, width: 8, y: viewingArea.y + viewingArea.height, height: 4 }))),
+      watcherShare: 0.15,
+      screenRadius: 2,
+    },
+  },
 };
 
 export const fireworksScenario: Scenario = {

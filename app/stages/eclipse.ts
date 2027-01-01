@@ -54,7 +54,7 @@ export const eclipse: Stage = {
   dismissalTick: 100,
   inboundUntil: 400,
   interventions: 3,
-  limits: { fences: 24, guards: 6 },
+  limits: { fences: 24, guards: 6, lamps: 0, screens: 0 },
   rules: {
     hazard: {
       onsetDensity: 5,
@@ -76,6 +76,21 @@ export const eclipse: Stage = {
     illness: { ratePerTick: 3e-6, recoveryTicks: 40 },
   },
   weather: { sky: "clear", wbgt: 5, frozen: false, cloudburst: null },
+  visibility: {
+    duskTick: Number.POSITIVE_INFINITY,
+    litCells: new Set(),
+    lampRadius: 3,
+    darkSight: 5,
+    smokeSight: 3,
+    darkPacePercent: 80,
+    darkTrip: 2,
+    smoke: null,
+    blockingCrowd: Number.POSITIVE_INFINITY,
+    localShare: 1,
+    hesitate: 0,
+    follow: 0,
+    show: null,
+  },
 };
 
 export const eclipseScenario: Scenario = {

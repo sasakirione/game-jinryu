@@ -21,6 +21,11 @@ export interface Stock {
 export const stockOf = ({ stage, layout }: Planning): ReadonlyArray<Stock> => [
   { tool: Tool.Fence(), name: "柵", placed: fenceCount(layout.fences), limit: stage.limits.fences },
   { tool: Tool.Guard(), name: "警備員", placed: layout.guards.length, limit: stage.limits.guards },
+  // 照明と目隠しは、持っている舞台だけ出す
+  ...[
+    { tool: Tool.Lamp(), name: "照明", placed: layout.lamps.length, limit: stage.limits.lamps },
+    { tool: Tool.Screen(), name: "目隠し", placed: layout.screens.length, limit: stage.limits.screens },
+  ].filter(({ limit }) => limit > 0),
 ];
 
 /** 手数 1 つにつき 1 つの印。true はまだ使える */

@@ -3,11 +3,12 @@ import { xOf, yOf } from "../domain/grid";
 import type { Rect } from "../domain/venue";
 import { conditionsAt } from "../domain/weather";
 import { box, circle, fill, type G, INK, label, RED, reach, rect } from "./canvas";
-import { drawFlows, drawTerrain } from "./drawPlan";
+import { cellRect, drawFlows, drawTerrain } from "./drawPlan";
 import { fenceStrips, hotspots, personPosition } from "./model";
 import { type Camera, depthOf, type Point, project } from "./projection";
 import { housesOf, Spectacle } from "./scenery";
 import type { Screen } from "./screen";
+import { darkCellsOf, smokyCellsOf } from "./visibility";
 
 const PIECES = ["#f4e7cb", "#e2574a", "#5d9fce", "#f2b84b", "#dfa1ad", "#8fbf9a"];
 const WALLS = ["#c9b79a", "#b7a48c", "#d3c4a8", "#a8977f"];
@@ -143,6 +144,8 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
       }),
     );
 
+  darkCellsOf(stage, sim.layout, sim.tick).forEach((cell) => fill(g, camera, cellRect(grid, cell), "rgba(8,12,34,.4)"));
+
   drawFlows(g, camera, venue, sim.layout, "#ffd24a");
 
   sim.layout.guards.forEach((cell) => {
@@ -167,6 +170,23 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
     ...fenceStrips(venue.grid, sim.layout.fences, 0.24).map(({ x, y, width, height }) =>
       at(x + width / 2, y + height / 2, () => box(g, camera, x, y, x + width, y + height, 0.7, "#dc4438", "#fff3e0")),
     ),
+    ...sim.layout.screens.map((cell) => {
+      const x = xOf(grid, cell);
+      const y = yOf(grid, cell);
+      return at(x + 0.5, y + 0.5, () => box(g, camera, x, y + 0.35, x + 1, y + 0.65, 1.4, "#2f3b52", "#8a97ad"));
+    }),
+    ...sim.layout.lamps.map((cell) => {
+      const x = xOf(grid, cell) + 0.5;
+      const y = yOf(grid, cell) + 0.5;
+      return at(x, y, () => {
+        box(g, camera, x - 0.08, y - 0.08, x + 0.08, y + 0.08, 2, "#6b7488", "#6b7488");
+        const head = project(camera, x, y, 2);
+        g.beginPath();
+        g.arc(head.x, head.y, camera.scale * 0.35, 0, Math.PI * 2);
+        g.fillStyle = "#ffe9a8";
+        g.fill();
+      });
+    }),
     ...sim.layout.guards.map((cell) => {
       const x = xOf(venue.grid, cell) + 0.5;
       const y = yOf(venue.grid, cell) + 0.5;
@@ -200,6 +220,8 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
     }),
   ];
   solids.sort((a, b) => a.depth - b.depth).forEach((s) => s.draw());
+  // 煙は人より手前を漂う
+  smokyCellsOf(stage, sim.tick).forEach((cell) => fill(g, camera, cellRect(grid, cell), "rgba(190,190,200,.22)"));
   // 改札は北側なので、駅舎は人より後ろ (南) に低く置く
   gates.forEach(({ rect: gate, label: text }) => {
     box(g, camera, gate.x, gate.y, gate.x + gate.width, gate.y + gate.height, 0.6, "#cbbd9f", "#41658a");

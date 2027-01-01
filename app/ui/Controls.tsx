@@ -48,7 +48,7 @@ function Legend({
           />
         ))}
       </div>
-      <p>地図を押して置く。警備員はもう一度押すと取り除く。</p>
+      <p>地図を押して置く。柵のほかは、もう一度押すと取り除く。</p>
       <p>柵はマスの境目に立つ。押すたびに横、縦、L 字、撤去の順に変わる。</p>
       <h2>流れの指定</h2>
       <div className="orders">
@@ -83,8 +83,9 @@ function ToolRow({
 }: ReturnType<typeof stockOf>[number] & { readonly pressed: boolean; readonly onSelect: (tool: Tool) => void }) {
   return (
     <button type="button" className="tool" aria-pressed={pressed} onClick={() => onSelect(tool)}>
-      <span className={`glyph ${tool._tag === "Fence" ? "fence" : "guard"}`} aria-hidden="true">
+      <span className={`glyph ${tool._tag.toLowerCase()}`} aria-hidden="true">
         {tool._tag === "Guard" && "警"}
+        {tool._tag === "Lamp" && "灯"}
       </span>
       {name}
       <small>残り {limit - placed}</small>

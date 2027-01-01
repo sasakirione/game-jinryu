@@ -12,6 +12,7 @@
     "app/view/scenery.ts",
     "app/view/game.ts",
     "app/view/terrain.ts",
+    "app/view/visibility.ts",
     "!app/**/*.test.ts",
     "!app/domain/fixtures.ts"
   ],

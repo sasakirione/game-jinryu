@@ -3,7 +3,7 @@ import { CELL_UNITS, type Person } from "../domain/crowd";
 import { type Fences, sidesOf } from "../domain/fence";
 import { allowedHeading, type Heading, type OneWays } from "../domain/flow";
 import { type Cell, distanceBetween, type Grid, xOf, yOf } from "../domain/grid";
-import { Command, Intervention, type Rejection, type Session } from "../domain/session";
+import { Command, Intervention, type PieceKind, type Rejection, type Session } from "../domain/session";
 import type { Rect, Venue } from "../domain/venue";
 import { conditionsAt } from "../domain/weather";
 import type { Point } from "./projection";
@@ -12,6 +12,8 @@ import type { Wording } from "./scenery";
 export type Tool = Data.TaggedEnum<{
   Fence: {};
   Guard: {};
+  Lamp: {};
+  Screen: {};
   /** from が null の間は、移す警備員を選んでいる */
   MoveGuard: { readonly from: Cell | null };
 }>;
@@ -24,9 +26,13 @@ export interface Click {
 
 export const click = (session: Session, tool: Tool, cell: Cell): Click => {
   const nothing = { tool, command: null };
+  const put = (piece: PieceKind): Click =>
+    session._tag === "Planning" ? { tool, command: Command.Toggle({ piece, cell }) } : nothing;
   return Tool.$match(tool, {
-    Fence: () => (session._tag === "Planning" ? { tool, command: Command.Toggle({ piece: "fence", cell }) } : nothing),
-    Guard: () => (session._tag === "Planning" ? { tool, command: Command.Toggle({ piece: "guard", cell }) } : nothing),
+    Fence: () => put("fence"),
+    Guard: () => put("guard"),
+    Lamp: () => put("lamp"),
+    Screen: () => put("screen"),
     MoveGuard: ({ from }): Click => {
       if (session._tag !== "Running") return nothing;
       if (from === null) {

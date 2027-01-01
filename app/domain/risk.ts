@@ -5,6 +5,7 @@ import { hazardOf, pressureOf, type Velocity } from "./hazard";
 import type { Layout, Stage } from "./stage";
 import { isGuarded } from "./supervision";
 import { footingOf, weightAbove } from "./terrain";
+import { isDark } from "./visibility";
 
 /** 事故が起こりうる密度のセルと、それが続いている刻数 */
 export const dangerOf = (
@@ -22,7 +23,7 @@ export const dangerOf = (
  */
 const originOf = (grid: Grid, person: Person): Velocity => [xOf(grid, person.at), yOf(grid, person.at)];
 
-/** 事故が起こりうるセルごとの、この刻の確率。slip は路面の滑りやすさの倍率 */
+/** 事故が起こりうるセルごとの、この刻の確率。slip は路面の滑りやすさの倍率で、暗い所はつまずきやすい */
 export const risksOf = (
   stage: Stage,
   layout: Layout,
@@ -30,6 +31,7 @@ export const risksOf = (
   density: ReadonlyMap<Cell, number>,
   danger: ReadonlyMap<Cell, number>,
   slip: number,
+  tick: number,
 ): ReadonlyMap<Cell, number> => {
   const { venue, rules } = stage;
   const occupants = new Map<Cell, Velocity[]>([...danger.keys()].map((cell) => [cell, []]));
@@ -49,7 +51,8 @@ export const risksOf = (
         footing: footingOf(venue.terrain, cell),
         load: weightAbove(venue.grid, venue.terrain, fenced, packed, cell),
       });
-      return [cell, Math.min(1, chance * slip)];
+      const trip = isDark(stage, layout, tick, cell) ? stage.visibility.darkTrip : 1;
+      return [cell, Math.min(1, chance * slip * trip)];
     }),
   );
 };

@@ -10,7 +10,7 @@ import { type Routes, routesFor } from "./routes";
 import { openVenue, outcomeOf, type SimState, step } from "./simulation";
 import { emptyLayout, type Layout, type Stage } from "./stage";
 
-export type PieceKind = "fence" | "guard";
+export type PieceKind = "fence" | "guard" | "lamp" | "screen";
 
 export type Intervention = Data.TaggedEnum<{
   MoveGuard: { readonly from: Cell; readonly to: Cell };
@@ -23,7 +23,7 @@ export type Intervention = Data.TaggedEnum<{
 export const Intervention = Data.taggedEnum<Intervention>();
 
 export type Command = Data.TaggedEnum<{
-  /** 警備員は置くか取り除く。柵は押すたびに 横 → 縦 → L 字 → 無し と変わる */
+  /** 警備員、照明、目隠しは置くか取り除く。柵は押すたびに 横 → 縦 → L 字 → 無し と変わる */
   Toggle: { readonly piece: PieceKind; readonly cell: Cell };
   /** 押すたびに 指定なし → 行き専用 → 帰り専用 と変わる */
   ToggleOneWay: { readonly passage: string };
@@ -116,13 +116,26 @@ const toggleFence = ({ stage, layout }: Planning, cell: Cell): Checked<Session> 
   );
 };
 
-const toggleGuard = ({ stage, layout }: Planning, cell: Cell): Checked<Session> => {
-  const place = (guards: ReadonlyArray<Cell>) =>
-    Result.succeed(Session.Planning({ stage, layout: { ...layout, guards } }));
-  if (layout.guards.includes(cell)) return place(layout.guards.filter((c) => c !== cell));
-  if (!canPlaceGuard(stage, layout, cell)) return Result.fail("not-placeable");
-  if (layout.guards.length >= stage.limits.guards) return Result.fail("limit-reached");
-  return place([...layout.guards, cell]);
+/** 1 マスに 1 つ置くもの。placeable は新しく置けるマスか */
+const spots = {
+  guard: { key: "guards", placeable: canPlaceGuard },
+  lamp: { key: "lamps", placeable: (stage: Stage, _: Layout, cell: Cell) => isFree(stage, cell) },
+  screen: {
+    key: "screens",
+    // 観覧場所は見るための場所なので、目隠しは立てない
+    placeable: (stage: Stage, _: Layout, cell: Cell) => isFree(stage, cell) && !stage.venue.viewing.includes(cell),
+  },
+} as const;
+
+const toggleSpot = ({ stage, layout }: Planning, piece: keyof typeof spots, cell: Cell): Checked<Session> => {
+  const { key, placeable } = spots[piece];
+  const placed = layout[key];
+  const place = (cells: ReadonlyArray<Cell>) =>
+    Result.succeed(Session.Planning({ stage, layout: { ...layout, [key]: cells } }));
+  if (placed.includes(cell)) return place(placed.filter((c) => c !== cell));
+  if (!placeable(stage, layout, cell)) return Result.fail("not-placeable");
+  if (placed.length >= stage.limits[key]) return Result.fail("limit-reached");
+  return place([...placed, cell]);
 };
 
 /** 指定の場所すべてから出口へ行けるか */
@@ -241,7 +254,7 @@ export const apply = (session: Session, command: Command): Checked<Session> =>
   Command.$match(command, {
     Toggle: ({ piece, cell }) => {
       if (session._tag !== "Planning") return wrongPhase;
-      return piece === "fence" ? toggleFence(session, cell) : toggleGuard(session, cell);
+      return piece === "fence" ? toggleFence(session, cell) : toggleSpot(session, piece, cell);
     },
     ToggleOneWay: ({ passage }) => (session._tag === "Planning" ? toggleOneWay(session, passage) : wrongPhase),
     ToggleMeter: () => {
