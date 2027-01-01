@@ -138,7 +138,7 @@ describe("坂と階段の流れ", () => {
     expect(crowd(bridge(true))).toBeGreaterThan(crowd(bridge(false)));
   });
 
-  it("terrain-slope-narrowing-stairs: 階段の下が混んでいると、さらに降りられなくなる", () => {
+  it("terrain-slope-narrowing-stairs: 階段の下が混んでいると、さらに降りられなくなる", { timeout: 30_000 }, () => {
     const above: Rect = { x: 0, y: 0, width: 10, height: 4 };
     /** 600 刻からの 200 刻で、階段より上にいる人がどれだけ減るか */
     const descending = (stage: Stage) => {

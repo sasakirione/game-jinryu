@@ -1,6 +1,6 @@
 import type { Cell } from "../domain/grid";
 import type { Stage } from "../domain/stage";
-import { flat } from "../domain/terrain";
+import { inclineOn } from "../domain/terrain";
 import { cellsIn, type Passage, type Rect, type Venue } from "../domain/venue";
 import { type Scenario, Spectacle } from "../view/scenery";
 
@@ -39,7 +39,8 @@ const venue: Venue = {
   // 入口はバス乗り場の前。橋に近い側に置く
   entries: cells({ x: terminal.x + terminal.width + 1, y: terminal.y + 1, width: 1, height: 2 }),
   passages,
-  terrain: flat,
+  // 橋の側が高い。丘から帰る人は上る
+  terrain: inclineOn(cells(stairs), { steepness: "stairs", up: "north" }),
 };
 
 /** 数値はすべて仮値。触りながら調整する */
@@ -58,7 +59,7 @@ export const eclipse: Stage = {
     hazard: {
       onsetDensity: 5,
       collapseDensity: 10,
-      ratePerTick: 3e-7,
+      ratePerTick: 2e-7,
       collapseBoost: 20,
       saturationTicks: 100,
       guardCalm: 0.1,
@@ -70,7 +71,7 @@ export const eclipse: Stage = {
     guardRadius: 7,
     capacity: 12,
     orderlyCapacity: 8,
-    parTicks: 1200,
+    parTicks: 2000,
     meter: { reach: 36, density: 2 },
   },
 };
@@ -90,7 +91,6 @@ export const eclipseScenario: Scenario = {
       waters: [{ rect: gorge, label: "渓谷", ripples: [2, 26, 30] }],
       floors: [deck, stairs, landing, trail],
       crossings: passages.map(({ name }, i) => ({ name, rect: i === 0 ? deck : trail, heading: "west" })),
-      stairs: [stairs],
       stalls,
       gatherings: [{ rect: hill, label: "観測の丘" }],
       towns: [],

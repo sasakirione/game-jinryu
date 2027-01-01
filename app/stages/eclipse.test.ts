@@ -4,11 +4,13 @@ import { describe, expect, it } from "@effect/vitest";
 import { isUnlocked, newCampaign, recordClear } from "../domain/campaign";
 import { occupiedBy } from "../domain/crowd";
 import { advanceUntil } from "../domain/fixtures";
-import { xOf } from "../domain/grid";
+import { cellAt, xOf } from "../domain/grid";
 import { UNREACHABLE } from "../domain/navigation";
 import { routesFor } from "../domain/routes";
 import { Command, Intervention, type Session, start } from "../domain/session";
 import { emptyLayout } from "../domain/stage";
+import { paceFactor } from "../domain/terrain";
+import { cellsIn } from "../domain/venue";
 import { deck, eclipse, gorge, stairs } from "./eclipse";
 import { guarded, orders } from "./eclipse.playout";
 import { catalog } from "./index";
@@ -50,8 +52,18 @@ describe("日食の舞台", () => {
     expect(lengths(["trail"])).toEqual(lengths([]));
   });
 
+  it("stage-eclipse-stairs-terrain: 階段は橋の側が高く、丘から帰る人は上るので遅い", () => {
+    expect([...venue.terrain.keys()]).toEqual(cellsIn(venue.grid, stairs));
+    const top = cellAt(venue.grid, stairs.x, stairs.y);
+    const below = cellAt(venue.grid, stairs.x, stairs.y + 1);
+    expect(venue.terrain.get(top)).toEqual({ steepness: "stairs", up: "north" });
+    // 帰りは北へ上り、行きは南へ下る
+    expect(paceFactor(venue.grid, venue.terrain, below, top)).toBe(0.47);
+    expect(paceFactor(venue.grid, venue.terrain, top, below)).toBe(0.54);
+  });
+
   it("stage-eclipse-latecomers: 日食の後、橋の上で帰る人と来る人がすれ違う", () => {
-    const session = runTo(ok(start(eclipse), Command.Open()), dismissalTick + 50);
+    const session = runTo(ok(start(eclipse), Command.Open()), dismissalTick + 200);
     const crossing = peopleOf(session).filter((p) => onDeck.has(occupiedBy(p)));
     expect(new Set(crossing.map((p) => p.bound))).toEqual(new Set([true, false]));
   });

@@ -69,8 +69,6 @@ export interface Scenery {
   /** 水の上の通れる床 */
   readonly floors: ReadonlyArray<Rect>;
   readonly crossings: ReadonlyArray<Crossing>;
-  /** 段を描く場所。段は南北に並ぶ */
-  readonly stairs: ReadonlyArray<Rect>;
   /** 通れない屋台 */
   readonly stalls: ReadonlyArray<Rect>;
   /** 観客が集まる場所 */

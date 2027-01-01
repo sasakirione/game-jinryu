@@ -16,7 +16,6 @@ export const look: Look = {
     waters: [],
     floors: [],
     crossings: [],
-    stairs: [],
     stalls: [],
     gatherings: [],
     towns: [],

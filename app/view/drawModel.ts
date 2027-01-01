@@ -2,7 +2,7 @@
 import { xOf, yOf } from "../domain/grid";
 import type { Rect } from "../domain/venue";
 import { box, circle, fill, type G, INK, label, RED, reach, rect, stroke } from "./canvas";
-import { drawFlows, steps } from "./drawPlan";
+import { drawFlows, drawTerrain } from "./drawPlan";
 import { fenceStrips, hotspots, personPosition } from "./model";
 import { type Camera, depthOf, type Point, project } from "./projection";
 import { housesOf, Spectacle } from "./scenery";
@@ -75,7 +75,7 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
   const { sim, stage } = session;
   const { venue, rules } = stage;
   const { grid } = venue;
-  const { palette, waters, floors, stairs, stalls, gatherings, towns, gates, spectacle } = look.scenery;
+  const { palette, waters, floors, stalls, gatherings, towns, gates, spectacle } = look.scenery;
   fill(
     g,
     camera,
@@ -101,12 +101,13 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
   fill(g, camera, rect(0, 0, grid.width, grid.height), palette.ground);
   waters.forEach((area) => fill(g, camera, corners(area.rect), "#28506b"));
   floors.forEach((floor) => fill(g, camera, corners(floor), palette.ground));
-  stairs.flatMap(steps).forEach((step) => stroke(g, camera, step, "rgba(0,0,0,.45)", 2, false));
   gatherings.forEach((area) => fill(g, camera, corners(area.rect), palette.gathering));
   towns.forEach(({ rect: town, roads }) => {
     fill(g, camera, corners(town), "#58606a");
     roads.forEach((road) => fill(g, camera, corners({ ...town, x: road.x, width: road.width }), palette.ground));
   });
+  // 舞台の地面を塗り終えてから重ねる
+  drawTerrain(g, camera, venue, "rgba(0,0,0,.45)", 2);
   venue.passages
     .filter((p) => sim.restricted.has(p.id))
     .forEach((p) =>

@@ -88,7 +88,6 @@ export const fireworksScenario: Scenario = {
       palette: { ground: "#77726c", gathering: "#56705a" },
       floors: [],
       crossings: [],
-      stairs: [],
       stalls: [],
       waters: [{ rect: river, label: "川 (打ち上げ場所)", ripples: [1.2, 2.6, 4.4] }],
       gatherings: [{ rect: viewingArea, label: "観覧エリア" }],

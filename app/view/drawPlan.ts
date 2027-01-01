@@ -7,20 +7,23 @@ import { chevron, fenceStrips, oneWayArrows, oneWayNames } from "./model";
 import type { Camera } from "./projection";
 import { housesOf, type Labeled } from "./scenery";
 import type { Screen } from "./screen";
+import { terrainSigns, terrainStrokes } from "./terrain";
 
 const PAPER = "#f6f1e4";
 
 const corners = ({ x, y, width, height }: Rect) => rect(x, y, x + width, y + height);
 
-/** 階段の段を表す横線 */
-export const steps = ({ x, y, width, height }: Rect) =>
-  Array.from(
-    { length: height },
-    (_, i) =>
-      [
-        [x, y + i + 0.5, 0],
-        [x + width, y + i + 0.5, 0],
-      ] as const,
+/** 段の線と、坂の上を指す矢じり。図面と模型で共通 */
+export const drawTerrain = (g: G, camera: Camera, { grid, terrain }: Venue, color: string, width: number) =>
+  terrainStrokes(grid, terrain).forEach((line) =>
+    stroke(
+      g,
+      camera,
+      line.map(({ x, y }) => [x, y, 0] as const),
+      color,
+      width,
+      false,
+    ),
   );
 
 /** 一方通行の矢印と、制限中の入口の枠。図面と模型で共通 */
@@ -48,7 +51,7 @@ const name = (g: G, camera: Camera, { rect: area, label: text }: Labeled, size: 
 
 export const drawPlan = (g: G, camera: Camera, { session, tool, look }: Screen) => {
   const { grid } = session.stage.venue;
-  const { waters, floors, crossings, stairs, stalls, gatherings, towns, gates } = look.scenery;
+  const { waters, floors, crossings, stalls, gatherings, towns, gates } = look.scenery;
   fill(g, camera, rect(0, 0, grid.width, grid.height), PAPER);
   for (let x = 0; x <= grid.width; x++)
     stroke(
@@ -94,7 +97,7 @@ export const drawPlan = (g: G, camera: Camera, { session, tool, look }: Screen) 
   floors.forEach((floor) => stroke(g, camera, corners(floor), INK, 2.5));
   // 輪郭の後に塗って、床どうしのつなぎ目の線を消す
   floors.forEach((floor) => fill(g, camera, corners(floor), PAPER));
-  stairs.flatMap(steps).forEach((step) => stroke(g, camera, step, INK, 1, false));
+  drawTerrain(g, camera, session.stage.venue, INK, 1);
   stalls.forEach((stall) => {
     fill(g, camera, corners(stall), "rgba(197,53,44,.25)");
     stroke(g, camera, corners(stall), INK, 1.2);
@@ -206,4 +209,8 @@ export const drawPlan = (g: G, camera: Camera, { session, tool, look }: Screen) 
   waters.forEach((area) => name(g, camera, area, 1.1));
   gatherings.forEach((area) => name(g, camera, area, 1.4));
   gates.forEach((area) => name(g, camera, area, 1.4));
+  // 高低差は置き場所を決める材料なので、いちばん上に書く
+  terrainSigns(grid, session.stage.venue.terrain).forEach(({ text, at }) =>
+    label(g, camera, text, at.x, at.y, 0.9, INK, PAPER),
+  );
 };
