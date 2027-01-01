@@ -69,7 +69,7 @@ export const eclipse: Stage = {
     capacity: 12,
     orderlyCapacity: 8,
     parTicks: 1200,
-    meter: { reach: 12, density: 3 },
+    meter: { reach: 36, density: 2 },
   },
 };
 
