@@ -9,7 +9,7 @@ import { cellAt, xOf } from "./grid";
 import { risksOf } from "./risk";
 import { openVenue, type SimState, step } from "./simulation";
 import { emptyLayout, type Stage } from "./stage";
-import { inclineOn, type Steepness, type Terrain } from "./terrain";
+import { inclineOn, type Steepness, strideOn, type Terrain } from "./terrain";
 import { cellsIn, type Rect } from "./venue";
 
 const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
@@ -107,6 +107,17 @@ const countIn = (stage: Stage, state: SimState, rect: Rect): number => {
   const cells = new Set(cellsIn(stage.venue.grid, rect));
   return state.people.filter((p) => cells.has(occupiedBy(p))).length;
 };
+
+describe("傾斜の端数", () => {
+  it.prop("平らな道で余った歩みは、坂へ持ち越さない", Walk, ({ pace }) => {
+    // 2 マス目から上り坂。踏み出した刻の歩みは、坂の 1 刻ぶんだけになる
+    const stage = inclined([road], { x: 2, y: 0, width: 1, height: 1 }, "gentle", "east");
+    const from = { ...openVenue(stage, emptyLayout), people: [person(0, 0, pace)] };
+    const onSlope = (state: SimState): SimState =>
+      (state.people[0] as Person).toward === 2 ? state : onSlope(step(stage, state));
+    expect((onSlope(from).people[0] as Person).progress).toBe(strideOn(pace, 0.84));
+  });
+});
 
 describe("坂と階段の流れ", { timeout: 30_000 }, () => {
   it.prop(

@@ -1,7 +1,7 @@
 /* 斜め上から見たミニチュア模型 */
 import { xOf, yOf } from "../domain/grid";
 import type { Rect } from "../domain/venue";
-import { box, circle, fill, type G, INK, label, RED, reach, rect, stroke } from "./canvas";
+import { box, circle, fill, type G, INK, label, RED, reach, rect } from "./canvas";
 import { drawFlows, drawTerrain } from "./drawPlan";
 import { fenceStrips, hotspots, personPosition } from "./model";
 import { type Camera, depthOf, type Point, project } from "./projection";

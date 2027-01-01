@@ -30,6 +30,7 @@ const strokesIn = (grid: Grid, cell: Cell, { steepness, up }: Incline): Readonly
     );
   }
   // ゆるい坂は矢じりを間引いて、急な坂と見分ける
+  // Stryker disable next-line ArithmeticOperator: 等価。x + y と x - y は偶奇が同じ
   if (steepness === "gentle" && (x + y) % 2 !== 0) return [];
   return [chevron({ x: x + 0.5, y: y + 0.5, heading: up }, 0.3)];
 };
@@ -46,17 +47,13 @@ const areasOf = (grid: Grid, terrain: Terrain) => {
       const other = terrain.get(cell);
       return other?.steepness === incline.steepness && other.up === incline.up;
     };
-    const cells = [start];
-    seen.add(start);
+    // Set は、たどっている間に足した要素も順に回る
+    const cells = new Set([start]);
     for (const cell of cells) {
-      for (const next of neighbors(grid, cell)) {
-        if (!seen.has(next) && same(next)) {
-          seen.add(next);
-          cells.push(next);
-        }
-      }
+      for (const next of neighbors(grid, cell).filter(same)) cells.add(next);
     }
-    return [{ incline, cells }];
+    for (const cell of cells) seen.add(cell);
+    return [{ incline, cells: [...cells] }];
   });
 };
 

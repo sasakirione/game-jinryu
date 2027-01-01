@@ -1,7 +1,7 @@
 /* 坂と階段。速さ、転びやすさ、上にいる人の重みが変わる。根拠は docs/research/crowd-management.md */
 import { CELL_UNITS } from "./crowd";
 import { type Heading, headingBetween, opposite } from "./flow";
-import { type Cell, type Grid, xOf, yOf } from "./grid";
+import { type Cell, type Grid, neighbors } from "./grid";
 
 /** 傾斜の段階。平らなマスは地形に載せない */
 export type Steepness = "gentle" | "steep" | "stairs";
@@ -56,15 +56,6 @@ export const footingOf = (terrain: Terrain, cell: Cell): number => {
   return incline === undefined ? 1 : effects[incline.steepness].footing;
 };
 
-const beyond: Readonly<Record<Heading, (grid: Grid, cell: Cell) => Cell | null>> = {
-  north: (grid, cell) => (yOf(grid, cell) > 0 ? cell - grid.width : null),
-  south: (grid, cell) => (yOf(grid, cell) < grid.height - 1 ? cell + grid.width : null),
-  east: (grid, cell) => (xOf(grid, cell) < grid.width - 1 ? cell + 1 : null),
-  west: (grid, cell) => (xOf(grid, cell) > 0 ? cell - 1 : null),
-};
-
-const headings = Object.keys(beyond) as ReadonlyArray<Heading>;
-
 /**
  * cell より高い側に途切れず詰まっている坂や階段の重み。いちばん重い向きを取る。
  * 坂を下りきった平らなマスにもかかる。blocked は柵のように重みを受け止める境目
@@ -76,12 +67,17 @@ export const weightAbove = (
   packed: (cell: Cell) => boolean,
   cell: Cell,
 ): number => {
-  const along = (from: Cell, heading: Heading): number => {
-    const next = beyond[heading](grid, from);
-    if (next === null || !packed(next) || blocked(from, next)) return 0;
-    const incline = terrain.get(next);
-    // 高い側が同じ向きのマスだけをたどるので、必ず会場の端で止まる
-    return incline?.up === heading ? effects[incline.steepness].weight + along(next, heading) : 0;
-  };
-  return Math.max(...headings.map((heading) => along(cell, heading)));
+  /** only は、たどり始めた後の向き。高い側が同じ向きのマスだけをたどるので、必ず会場の端で止まる */
+  const above = (from: Cell, only: Heading | null): number =>
+    Math.max(
+      0,
+      ...neighbors(grid, from).map((next) => {
+        const heading = headingBetween(grid, from, next);
+        const incline = terrain.get(next);
+        if ((only !== null && heading !== only) || incline?.up !== heading) return 0;
+        if (!packed(next) || blocked(from, next)) return 0;
+        return effects[incline.steepness].weight + above(next, heading);
+      }),
+    );
+  return above(cell, null);
 };

@@ -150,6 +150,16 @@ describe("weightAbove", () => {
     expect(load(slope("stairs"), new Set([0, 1, 2, 3, 4, 5]), 5, fenced)).toBeCloseTo(0.3);
   });
 
+  it("重みは角を曲がって伝わらない", () => {
+    // 南の端から北へ 1 段上り、そこから東へ上る。東の段の重みは南まで届かない
+    const corner: Terrain = new Map([
+      ...inclineOn([cellAt(grid, 2, 2)], { steepness: "stairs", up: "north" }),
+      ...inclineOn([cellAt(grid, 3, 2)], { steepness: "stairs", up: "east" }),
+    ]);
+    expect(weightAbove(grid, corner, open, () => true, cellAt(grid, 2, 3))).toBeCloseTo(0.3);
+    expect(weightAbove(grid, corner, open, () => true, cellAt(grid, 2, 2))).toBeCloseTo(0.3);
+  });
+
   it("傾斜の重みはゆるい坂、急な坂、階段の順に大きい", () => {
     const pair = new Set([0, 1]);
     const [gentle, steep, stairs] = (["gentle", "steep", "stairs"] as const).map((s) => load(slope(s), pair, 1));
