@@ -1,9 +1,10 @@
 import { Data } from "effect";
 import { CELL_UNITS, type Person } from "../domain/crowd";
 import { type Fences, sidesOf } from "../domain/fence";
+import { allowedHeading, type Heading, type OneWays } from "../domain/flow";
 import { type Cell, distanceBetween, type Grid, xOf, yOf } from "../domain/grid";
 import { Command, Intervention, type Rejection, type Session } from "../domain/session";
-import type { Rect } from "../domain/venue";
+import type { Rect, Venue } from "../domain/venue";
 import type { Point } from "./projection";
 import type { Wording } from "./scenery";
 
@@ -77,6 +78,50 @@ export const fenceStrips = (grid: Grid, fences: Fences, thickness: number): Read
         : { x: x + 1 - thickness / 2, y, width: thickness, height: 1 },
     );
   });
+
+export interface Arrow extends Point {
+  readonly heading: Heading;
+}
+
+/** 通路の長さに対する矢印の位置。中央は通路の名前が使う */
+const ARROW_SPOTS = [0.2, 0.8];
+
+/** 一方通行の通路に描く矢印。通してよい向きを指す */
+export const oneWayArrows = (venue: Venue, oneWays: OneWays): ReadonlyArray<Arrow> =>
+  venue.passages.flatMap(({ id, cells, inbound }) => {
+    const direction = oneWays.get(id);
+    if (direction === undefined) return [];
+    const heading = allowedHeading(inbound, direction);
+    const xs = [...cells].map((cell) => xOf(venue.grid, cell));
+    const ys = [...cells].map((cell) => yOf(venue.grid, cell));
+    const left = Math.min(...xs);
+    const top = Math.min(...ys);
+    const width = Math.max(...xs) + 1 - left;
+    const height = Math.max(...ys) + 1 - top;
+    const upright = heading === "north" || heading === "south";
+    return ARROW_SPOTS.map((spot) => ({
+      x: left + width * (upright ? 0.5 : spot),
+      y: top + height * (upright ? spot : 0.5),
+      heading,
+    }));
+  });
+
+const aim: Readonly<Record<Heading, Point>> = {
+  north: { x: 0, y: -1 },
+  south: { x: 0, y: 1 },
+  east: { x: 1, y: 0 },
+  west: { x: -1, y: 0 },
+};
+
+/** 矢じりの折れ線。左の羽、先、右の羽の順 */
+export const chevron = ({ x, y, heading }: Arrow, size: number): readonly [Point, Point, Point] => {
+  const d = aim[heading];
+  const wing = (side: number): Point => ({
+    x: x - d.x * size * 0.5 - d.y * size * side,
+    y: y - d.y * size * 0.5 + d.x * size * side,
+  });
+  return [wing(1), { x: x + d.x * size * 0.5, y: y + d.y * size * 0.5 }, wing(-1)];
+};
 
 const fraction = (value: number): number => value - Math.floor(value);
 

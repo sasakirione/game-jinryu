@@ -1,6 +1,7 @@
 /* 右の欄 (凡例と本部の進行表) に出す値 */
 import { fenceCount } from "../domain/fence";
-import { Intervention, type Outcome, remainingInterventions, type Session } from "../domain/session";
+import type { Direction } from "../domain/flow";
+import { Command, Intervention, type Outcome, remainingInterventions, type Session } from "../domain/session";
 import { pendingOf } from "../domain/simulation";
 import { Tool } from "./model";
 
@@ -31,21 +32,68 @@ export interface Order {
   readonly intervention: Intervention;
 }
 
+const directions: ReadonlyArray<Direction> = ["inbound", "outbound"];
+const only: Readonly<Record<Direction, string>> = { inbound: "行き専用", outbound: "帰り専用" };
+
+/** 通路の向きの指令。一度出したら、出した向きだけを見せる */
+const oneWayOrders = (passage: string, name: string, current: Direction | undefined): ReadonlyArray<Order> =>
+  (current === undefined ? directions : [current]).map((direction) => ({
+    id: `${passage}-${direction}`,
+    label: current === undefined ? `${name}を${only[direction]}に` : `${name}は${only[direction]}`,
+    done: current !== undefined,
+    intervention: Intervention.OneWay({ passage, direction }),
+  }));
+
 export const ordersOf = ({ stage, sim }: Running): ReadonlyArray<Order> => [
-  ...stage.venue.passages.map(({ id, name }) => {
+  ...stage.venue.passages.flatMap(({ id, name }) => {
     const done = sim.restricted.has(id);
-    return {
-      id,
-      label: done ? `${name}は規制中` : `${name}を規制`,
-      done,
-      intervention: Intervention.Restrict({ passage: id }),
-    };
+    return [
+      {
+        id,
+        label: done ? `${name}は規制中` : `${name}を規制`,
+        done,
+        intervention: Intervention.Restrict({ passage: id }),
+      },
+      ...oneWayOrders(id, name, sim.layout.oneWays.get(id)),
+    ];
   }),
+  {
+    id: "meter",
+    label: sim.layout.metered ? "入場は制限中" : "入場を制限",
+    done: sim.layout.metered,
+    intervention: Intervention.Meter(),
+  },
   {
     id: "entry",
     label: sim.entryPaused ? "入場は停止中" : "入場を停止",
     done: sim.entryPaused,
     intervention: Intervention.PauseEntry(),
+  },
+];
+
+export interface Flow {
+  readonly id: string;
+  readonly label: string;
+  readonly pressed: boolean;
+  readonly command: Command;
+}
+
+/** 計画中の流れの指定。名前は今の指定を表す */
+export const flowsOf = ({ stage, layout }: Planning): ReadonlyArray<Flow> => [
+  ...stage.venue.passages.map(({ id, name }) => {
+    const direction = layout.oneWays.get(id);
+    return {
+      id,
+      label: `${name}: ${direction === undefined ? "両方向" : only[direction]}`,
+      pressed: direction !== undefined,
+      command: Command.ToggleOneWay({ passage: id }),
+    };
+  }),
+  {
+    id: "meter",
+    label: layout.metered ? "入場: 少しずつ" : "入場: 制限なし",
+    pressed: layout.metered,
+    command: Command.ToggleMeter(),
   },
 ];
 

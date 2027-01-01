@@ -1,6 +1,6 @@
 import { Command, type Session } from "../domain/session";
 import type { Tool } from "../view/model";
-import { handsOf, ordersOf, progressOf, stockOf } from "../view/rail";
+import { flowsOf, handsOf, ordersOf, progressOf, stockOf } from "../view/rail";
 import { Action, type Screen } from "../view/screen";
 import { ResultPanel } from "./ResultPanel";
 
@@ -41,6 +41,19 @@ function Legend({
       </div>
       <p>地図を押して置く。警備員はもう一度押すと取り除く。</p>
       <p>柵はマスの境目に立つ。押すたびに横、縦、L 字、撤去の順に変わる。</p>
+      <h2>流れの指定</h2>
+      <div className="orders">
+        {flowsOf(session).map((flow) => (
+          <button
+            type="button"
+            key={flow.id}
+            aria-pressed={flow.pressed}
+            onClick={() => dispatch(Action.Run({ command: flow.command }))}
+          >
+            {flow.label}
+          </button>
+        ))}
+      </div>
       <Message text={message} />
       <button type="button" className="seal" onClick={() => dispatch(Action.Run({ command: Command.Open() }))}>
         開場

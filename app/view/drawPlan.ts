@@ -1,8 +1,9 @@
 /* 真上から見た警備計画書 */
 import { xOf, yOf } from "../domain/grid";
-import type { Rect } from "../domain/venue";
+import type { Layout } from "../domain/stage";
+import type { Rect, Venue } from "../domain/venue";
 import { circle, fill, type G, INK, label, RED, reach, rect, stroke } from "./canvas";
-import { fenceStrips } from "./model";
+import { chevron, fenceStrips, oneWayArrows } from "./model";
 import type { Camera } from "./projection";
 import { housesOf, type Labeled } from "./scenery";
 import type { Screen } from "./screen";
@@ -21,6 +22,26 @@ export const steps = ({ x, y, width, height }: Rect) =>
         [x + width, y + i + 0.5, 0],
       ] as const,
   );
+
+/** 一方通行の矢印と、制限中の入口の枠。図面と模型で共通 */
+export const drawFlows = (g: G, camera: Camera, venue: Venue, { oneWays, metered }: Layout, color: string) => {
+  oneWayArrows(venue, oneWays).forEach((arrow) =>
+    stroke(
+      g,
+      camera,
+      chevron(arrow, 2).map(({ x, y }) => [x, y, 0] as const),
+      color,
+      4,
+      false,
+    ),
+  );
+  if (!metered) return;
+  venue.entries.forEach((cell) => {
+    const x = xOf(venue.grid, cell);
+    const y = yOf(venue.grid, cell);
+    stroke(g, camera, rect(x - 0.3, y - 0.3, x + 1.3, y + 1.3), color, 3);
+  });
+};
 
 const name = (g: G, camera: Camera, { rect: area, label: text }: Labeled, size: number) =>
   label(g, camera, text, area.x + area.width / 2, area.y + area.height / 2, size, INK, PAPER);
@@ -156,6 +177,7 @@ export const drawPlan = (g: G, camera: Camera, { session, tool, look }: Screen) 
     label(g, camera, text, x, y, 1.1, INK, PAPER);
   });
   if (session._tag === "Planning") {
+    drawFlows(g, camera, session.stage.venue, session.layout, RED);
     fenceStrips(grid, session.layout.fences, 0.3).forEach((strip) => fill(g, camera, corners(strip), RED));
     session.layout.guards.forEach((cell) => {
       const x = xOf(grid, cell) + 0.5;

@@ -6,7 +6,7 @@ import { fenceCount } from "../domain/fence";
 import { stageOf } from "../domain/fixtures";
 import { apply, Command, Intervention, Outcome, Session, start } from "../domain/session";
 import { Tool } from "./model";
-import { handsOf, ordersOf, progressOf, stockOf, verdictOf } from "./rail";
+import { flowsOf, handsOf, ordersOf, progressOf, stockOf, verdictOf } from "./rail";
 
 const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
@@ -53,6 +53,19 @@ describe("rail: 指令の一覧", () => {
   it("stage-flow-restrict-passage, stage-flow-pause-entry: 通路の規制と入場の停止が並ぶ", () => {
     expect(ordersOf(running)).toEqual([
       { id: "a", label: "西通りを規制", done: false, intervention: Intervention.Restrict({ passage: "a" }) },
+      {
+        id: "a-inbound",
+        label: "西通りを行き専用に",
+        done: false,
+        intervention: Intervention.OneWay({ passage: "a", direction: "inbound" }),
+      },
+      {
+        id: "a-outbound",
+        label: "西通りを帰り専用に",
+        done: false,
+        intervention: Intervention.OneWay({ passage: "a", direction: "outbound" }),
+      },
+      { id: "meter", label: "入場を制限", done: false, intervention: Intervention.Meter() },
       { id: "entry", label: "入場を停止", done: false, intervention: Intervention.PauseEntry() },
     ]);
   });
@@ -60,45 +73,82 @@ describe("rail: 指令の一覧", () => {
   it("出し終えた指令は、今の状態を名前にする", () => {
     expect(ordersOf(withSim({ restricted: new Set(["a"]), entryPaused: true }))).toMatchObject([
       { label: "西通りは規制中", done: true },
+      { label: "西通りを行き専用に" },
+      { label: "西通りを帰り専用に" },
+      { label: "入場を制限", done: false },
       { label: "入場は停止中", done: true },
+    ]);
+  });
+
+  it("flow-control-no-release: 一方通行にした通路は、向きの指令を 1 つにまとめる", () => {
+    const layout = { ...running.sim.layout, oneWays: new Map([["a", "outbound" as const]]), metered: true };
+    expect(ordersOf(withSim({ layout }))).toMatchObject([
+      { label: "西通りを規制" },
+      { id: "a-outbound", label: "西通りは帰り専用", done: true },
+      { label: "入場は制限中", done: true },
+      { label: "入場を停止" },
     ]);
   });
 });
 
-describe("rail: 進み具合", () => {
-  it("催しの経過と、駅に着いた人数を出す", () => {
-    expect(progressOf(running)).toEqual({ show: 0, present: 4, home: 0, expected: 10 });
-    expect(progressOf(withSim({ tick: 5, left: 3 }))).toMatchObject({ show: 0.5, home: 3, expected: 13 });
+describe("rail: 計画中の流れの指定", () => {
+  it("flow-control-plan-one-way, flow-control-plan-metering: 今の指定を名前にして並べる", () => {
+    expect(flowsOf(planning)).toEqual([
+      { id: "a", label: "西通り: 両方向", pressed: false, command: Command.ToggleOneWay({ passage: "a" }) },
+      { id: "meter", label: "入場: 制限なし", pressed: false, command: Command.ToggleMeter() },
+    ]);
   });
 
-  it("stage-flow-pause-entry: 入場を止めたら、これから来る人は数えない", () => {
-    expect(progressOf(withSim({ entryPaused: true })).expected).toBe(4);
+  it.prop("押した回数が指定に表れる", { presses: int(0, 8) }, ({ presses }) => {
+    const pressed = Array.from({ length: presses }).reduce<Session>(
+      (s) => Result.getOrThrow(apply(s, Command.ToggleOneWay({ passage: "a" }))),
+      planning,
+    ) as typeof planning;
+    const [way] = flowsOf(pressed);
+    expect(way?.label).toBe(["西通り: 両方向", "西通り: 行き専用", "西通り: 帰り専用"][presses % 3]);
+    expect(way?.pressed).toBe(presses % 3 !== 0);
   });
 
-  it("催しが無い舞台は、最初から催し終了", () => {
-    const quiet = stageOf(["v...S"]);
-    const opened = Result.getOrThrow(apply(start(quiet), Command.Open())) as typeof running;
-    expect(progressOf(opened).show).toBe(1);
+  it("入場の制限を押すと、名前と押し込みが変わる", () => {
+    const metered = Result.getOrThrow(apply(planning, Command.ToggleMeter())) as typeof planning;
+    expect(flowsOf(metered)[1]).toMatchObject({ label: "入場: 少しずつ", pressed: true });
   });
 
-  it.prop(
-    "催しの経過は 0 以上 1 以下で、時間とともに戻らない。帰った人は全体を超えない",
-    { tick: int(0, 100), later: int(0, 100), left: int(0, 50) },
-    ({ tick, later, left }) => {
-      const before = progressOf(withSim({ tick, left }));
-      const after = progressOf(withSim({ tick: tick + later, left }));
-      expect(before.show).toBeGreaterThanOrEqual(0);
-      expect(after.show).toBeLessThanOrEqual(1);
-      expect(after.show).toBeGreaterThanOrEqual(before.show);
-      expect(before.home).toBeLessThanOrEqual(before.expected);
-    },
-  );
-});
+  describe("rail: 進み具合", () => {
+    it("催しの経過と、駅に着いた人数を出す", () => {
+      expect(progressOf(running)).toEqual({ show: 0, present: 4, home: 0, expected: 10 });
+      expect(progressOf(withSim({ tick: 5, left: 3 }))).toMatchObject({ show: 0.5, home: 3, expected: 13 });
+    });
 
-describe("rail: 判定の判子", () => {
-  it("stage-result-clear, stage-result-accident: 結果を判子の文字にする", () => {
-    const score = { speed: 1, satisfaction: 2, cost: 3, total: 2 };
-    expect(verdictOf(Outcome.Clear({ score }))).toBe("無事故");
-    expect(verdictOf(Outcome.Accident())).toBe("事故");
+    it("stage-flow-pause-entry: 入場を止めたら、これから来る人は数えない", () => {
+      expect(progressOf(withSim({ entryPaused: true })).expected).toBe(4);
+    });
+
+    it("催しが無い舞台は、最初から催し終了", () => {
+      const quiet = stageOf(["v...S"]);
+      const opened = Result.getOrThrow(apply(start(quiet), Command.Open())) as typeof running;
+      expect(progressOf(opened).show).toBe(1);
+    });
+
+    it.prop(
+      "催しの経過は 0 以上 1 以下で、時間とともに戻らない。帰った人は全体を超えない",
+      { tick: int(0, 100), later: int(0, 100), left: int(0, 50) },
+      ({ tick, later, left }) => {
+        const before = progressOf(withSim({ tick, left }));
+        const after = progressOf(withSim({ tick: tick + later, left }));
+        expect(before.show).toBeGreaterThanOrEqual(0);
+        expect(after.show).toBeLessThanOrEqual(1);
+        expect(after.show).toBeGreaterThanOrEqual(before.show);
+        expect(before.home).toBeLessThanOrEqual(before.expected);
+      },
+    );
+  });
+
+  describe("rail: 判定の判子", () => {
+    it("stage-result-clear, stage-result-accident: 結果を判子の文字にする", () => {
+      const score = { speed: 1, satisfaction: 2, cost: 3, total: 2 };
+      expect(verdictOf(Outcome.Clear({ score }))).toBe("無事故");
+      expect(verdictOf(Outcome.Accident())).toBe("事故");
+    });
   });
 });

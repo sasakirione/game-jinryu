@@ -2,7 +2,7 @@
 import { xOf, yOf } from "../domain/grid";
 import type { Rect } from "../domain/venue";
 import { box, circle, fill, type G, INK, label, RED, reach, rect, stroke } from "./canvas";
-import { steps } from "./drawPlan";
+import { drawFlows, steps } from "./drawPlan";
 import { fenceStrips, hotspots, personPosition } from "./model";
 import { type Camera, depthOf, type Point, project } from "./projection";
 import { housesOf, Spectacle } from "./scenery";
@@ -116,6 +116,8 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
         fill(g, camera, rect(x, y, x + 1, y + 1), "rgba(255,200,60,.35)");
       }),
     );
+
+  drawFlows(g, camera, venue, sim.layout, "#ffd24a");
 
   sim.layout.guards.forEach((cell) => {
     const x = xOf(venue.grid, cell) + 0.5;

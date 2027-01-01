@@ -6,7 +6,17 @@ import { fenceCount } from "../domain/fence";
 import { stageOf } from "../domain/fixtures";
 import { apply, Command, Intervention, Outcome, Session, start } from "../domain/session";
 import { look } from "./fixtures";
-import { click, fenceStrips, headline, hotspots, personPosition, rejectionMessage, Tool } from "./model";
+import {
+  chevron,
+  click,
+  fenceStrips,
+  headline,
+  hotspots,
+  oneWayArrows,
+  personPosition,
+  rejectionMessage,
+  Tool,
+} from "./model";
 
 const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
@@ -195,6 +205,47 @@ describe("view model: 柵の線", () => {
       const strips = fenceStrips(grid, fences, 0.2);
       expect(strips).toHaveLength(fenceCount(fences));
       for (const { width, height } of strips) expect([width, height].sort()).toEqual([0.2, 1]);
+    },
+  );
+});
+
+describe("view model: 一方通行の矢印", () => {
+  // 横長の通路。行きは東
+  const passages = [{ id: "a", name: "橋", cells: new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), inbound: "east" as const }];
+  const venue = stageOf(["E..........S"], {}, passages).venue;
+
+  it("flow-control-plan-one-way: 指定した通路に、通してよい向きの矢印を両端寄りに 2 つ出す", () => {
+    expect(oneWayArrows(venue, new Map([["a", "inbound"]]))).toEqual([
+      { x: 3, y: 0.5, heading: "east" },
+      { x: 9, y: 0.5, heading: "east" },
+    ]);
+    expect(oneWayArrows(venue, new Map([["a", "outbound"]]))).toMatchObject([{ heading: "west" }, { heading: "west" }]);
+  });
+
+  it("縦長の通路は縦に並べる", () => {
+    const lane = [{ id: "a", name: "道", cells: new Set([1, 2, 3, 4, 5]), inbound: "north" as const }];
+    const tall = stageOf(["E", ".", ".", ".", ".", ".", "S"], {}, lane).venue;
+    expect(oneWayArrows(tall, new Map([["a", "inbound"]]))).toEqual([
+      { x: 0.5, y: 2, heading: "north" },
+      { x: 0.5, y: 5, heading: "north" },
+    ]);
+  });
+
+  it("指定が無ければ矢印は無い", () => {
+    expect(oneWayArrows(venue, new Map())).toEqual([]);
+  });
+
+  it.prop(
+    "矢じりは先が向きの側にあり、軸について対称",
+    { x: int(0, 50), y: int(0, 50), heading: Schema.Literals(["north", "south", "east", "west"]) },
+    ({ x, y, heading }) => {
+      const [left, tip, right] = chevron({ x, y, heading }, 1);
+      const [dx, dy] = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] }[heading] as [number, number];
+      expect((tip.x - x) * dx + (tip.y - y) * dy).toBeGreaterThan(0);
+      for (const wing of [left, right]) expect((wing.x - x) * dx + (wing.y - y) * dy).toBeLessThan(0);
+      expect((left.x + right.x) / 2 - x).toBeCloseTo(((left.x + right.x) / 2 - x) * Math.abs(dx));
+      expect((left.y + right.y) / 2 - y).toBeCloseTo(((left.y + right.y) / 2 - y) * Math.abs(dy));
+      expect(Math.hypot(tip.x - left.x, tip.y - left.y)).toBeCloseTo(Math.hypot(tip.x - right.x, tip.y - right.y));
     },
   );
 });
