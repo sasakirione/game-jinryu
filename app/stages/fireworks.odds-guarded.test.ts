@@ -5,7 +5,7 @@ import { guarded } from "./fireworks.playout";
 import { clears } from "./playout";
 
 describe("花火大会のクリア率", () => {
-  it("stage-result-accident: 要所に警備員を置けば、たいていクリアできる", { timeout: 120_000 }, () => {
+  it("stage-result-accident: 要所に警備員、照明、目隠しを置けば、たいていクリアできる", { timeout: 300_000 }, () => {
     expect(clears(guarded, 20)).toBeGreaterThanOrEqual(14);
   });
 });

@@ -61,9 +61,9 @@ const toShow = (grid: Grid, { toward, reach }: ShowView, cell: Cell): ReadonlyAr
     .map(({ x, y }) => y * grid.width + x);
 };
 
-export const hasGoodView = (stage: Stage, layout: Layout, density: ReadonlyMap<Cell, number>, cell: Cell): boolean => {
+export const hasGoodView = (stage: Stage, density: ReadonlyMap<Cell, number>, cell: Cell): boolean => {
   const { show } = stage.visibility;
-  if (show === null || isScreened(stage, layout, cell)) return false;
+  if (show === null) return false;
   const ahead = toShow(stage.venue.grid, show, cell);
   const people = ahead.reduce((sum, c) => sum + (density.get(c) ?? 0), 0);
   return people < show.peopleWall && !ahead.some((c) => show.obstructions.has(c));
@@ -83,16 +83,15 @@ export const isWatching = (stage: Stage, layout: Layout, tick: number, { id, at 
 /** 見えにくい観客の移る先。見える隣が無ければ、催しの方へ詰める */
 export const betterViewFrom = (
   stage: Stage,
-  layout: Layout,
   density: ReadonlyMap<Cell, number>,
   canMoveTo: (cell: Cell) => boolean,
   at: Cell,
 ): Cell | null => {
   const { show } = stage.visibility;
-  if (show === null || hasGoodView(stage, layout, density, at)) return null;
+  if (show === null || hasGoodView(stage, density, at)) return null;
   const open = neighbors(stage.venue.grid, at).filter((n) => canMoveTo(n) && (density.get(n) ?? 0) < show.crush);
   const [clear] = open
-    .filter((n) => hasGoodView(stage, layout, density, n))
+    .filter((n) => hasGoodView(stage, density, n))
     .sort((a, b) => (density.get(a) ?? 0) - (density.get(b) ?? 0));
   const [front] = toShow(stage.venue.grid, show, at);
   return clear ?? open.find((n) => n === front) ?? null;

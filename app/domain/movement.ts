@@ -38,20 +38,22 @@ const roomierViewing = (stage: Stage, state: Walkable, taken: ReadonlyMap<Cell, 
 const emptiest = (cells: ReadonlyArray<Cell>, taken: ReadonlyMap<Cell, number>): Cell | null =>
   [...cells].sort((a, b) => (taken.get(a) ?? 0) - (taken.get(b) ?? 0))[0] ?? null;
 
-/** a から b が見通せるか */
-type Sees = (a: Cell, b: Cell) => boolean;
+/** そこから見えるかどうか */
+type Sight = (to: Cell) => boolean;
+/** 立っている場所ごとの見え方 */
+type Eyes = (from: Cell) => Sight;
 
 /** 建物に加え、暗さと煙で距離が縮み、人垣の向こうは見えない */
-const eyesOf = (stage: Stage, state: Walkable, density: ReadonlyMap<Cell, number>): Sees => {
+const eyesOf = (stage: Stage, state: Walkable, density: ReadonlyMap<Cell, number>): Eyes => {
   const { grid } = stage.venue;
   const walls = sightFor(stage);
   const dense = denseCells(density, stage.visibility.blockingCrowd);
-  return (a, b) => {
-    if (!walls(a, b)) return false;
-    const range = sightRange(stage, state.layout, state.tick, a);
+  return (from) => {
+    // 明るさと煙は立っている場所で決まるので、見る先ごとには調べ直さない
+    const range = sightRange(stage, state.layout, state.tick, from);
     // Stryker disable next-line ConditionalExpression,LogicalOperator: 等価。調べ直しを省くだけ
-    if (dense.size === 0 && range === stage.rules.sightRadius) return true;
-    return seesThrough(grid, dense, a, b, range);
+    const unhindered = dense.size === 0 && range === stage.rules.sightRadius;
+    return (to) => walls(from, to) && (unhindered || seesThrough(grid, dense, from, to, range));
   };
 };
 
@@ -59,7 +61,7 @@ const eyesOf = (stage: Stage, state: Walkable, density: ReadonlyMap<Cell, number
 const towardGoal = (
   stage: Stage,
   state: Walkable,
-  sees: Sees,
+  sees: Sight,
   taken: ReadonlyMap<Cell, number>,
   field: Field,
   person: Person,
@@ -69,7 +71,7 @@ const towardGoal = (
       grid: stage.venue.grid,
       canStep: state.routes.canStep,
       field,
-      sees: (cell) => sees(person.at, cell),
+      sees,
       crowd: (cell) => (taken.get(cell) ?? 0) - (cell === person.at ? 1 : 0),
       full: (cell) => (taken.get(cell) ?? 0) >= capacityAt(stage, state, cell),
       horizon: stage.rules.sightRadius,
@@ -80,12 +82,12 @@ const towardGoal = (
   );
 
 /** 明るいうちに来て、暗い分かれ道に立ち、案内する警備員も見えない、土地勘の無い人 */
-const isLost = (stage: Stage, state: Walkable, sees: Sees, field: Field, { id, at }: Person): boolean =>
+const isLost = (stage: Stage, state: Walkable, eyes: Eyes, field: Field, { id, at }: Person): boolean =>
   id < stage.audience + state.daylightEntered &&
   !isLocal(stage, id) &&
   isDark(stage, state.layout, state.tick, at) &&
   isFork(stage.venue.grid, state.routes.canStep, field, at) &&
-  !state.layout.guards.some((guard) => sees(at, guard));
+  !state.layout.guards.some(eyes(at));
 
 /** 目的地へ向かう一歩がどれも人垣で、その先が見えない */
 const isBlind = (stage: Stage, state: Walkable, density: ReadonlyMap<Cell, number>, field: Field, at: Cell) => {
@@ -99,13 +101,13 @@ const isBlind = (stage: Stage, state: Walkable, density: ReadonlyMap<Cell, numbe
 const walk = (
   stage: Stage,
   state: Walkable,
-  sees: Sees,
+  eyes: Eyes,
   density: ReadonlyMap<Cell, number>,
   taken: ReadonlyMap<Cell, number>,
   field: Field,
   person: Person,
 ): Cell | null => {
-  const lost = isLost(stage, state, sees, field, person);
+  const lost = isLost(stage, state, eyes, field, person);
   const wandering = lost ? wanderingOf(stage, state.tick, person.id) : "decide";
   if (wandering === "hesitate") return null;
   if (wandering === "follow" || isBlind(stage, state, density, field, person.at)) {
@@ -114,7 +116,7 @@ const walk = (
       led !== null && state.routes.canStep(person.at, led) && (taken.get(led) ?? 0) < capacityAt(stage, state, led);
     if (open) return led;
   }
-  return towardGoal(stage, state, sees, taken, field, person);
+  return towardGoal(stage, state, eyes(person.at), taken, field, person);
 };
 
 /** 観覧中は、混みすぎか見えにくければ移る */
@@ -122,7 +124,6 @@ const watchFrom = (stage: Stage, state: Walkable, taken: ReadonlyMap<Cell, numbe
   roomierViewing(stage, state, taken, at) ??
   betterViewFrom(
     stage,
-    state.layout,
     taken,
     (n) =>
       state.routes.toViewing[n] === 0 &&
@@ -135,7 +136,7 @@ const watchFrom = (stage: Stage, state: Walkable, taken: ReadonlyMap<Cell, numbe
 const choose = (
   stage: Stage,
   state: Walkable,
-  sees: Sees,
+  eyes: Eyes,
   density: ReadonlyMap<Cell, number>,
   taken: ReadonlyMap<Cell, number>,
   person: Person,
@@ -145,7 +146,7 @@ const choose = (
   const field = heading === "viewing" ? state.routes.toViewing : state.routes.toExit;
   return heading === "viewing" && field[person.at] === 0
     ? watchFrom(stage, state, taken, person.at)
-    : walk(stage, state, sees, density, taken, field, person);
+    : walk(stage, state, eyes, density, taken, field, person);
 };
 
 type Walking = Person & { readonly toward: Cell };
@@ -171,12 +172,12 @@ export const walkAll = (stage: Stage, state: Walkable, people: ReadonlyArray<Per
   const density = densityOf(state.people);
   const taken = new Map<Cell, number>();
   for (const p of state.people) claim(taken, occupiedBy(p), 1);
-  const sees = eyesOf(stage, state, density);
+  const eyes = eyesOf(stage, state, density);
   return people.map((walker) => {
     if (isWalking(walker)) return advance(stage, state, density, walker);
     const arrived = state.routes.toViewing[walker.at] === 0;
     const person = settle(walker, arrived, state.tick >= stage.dismissalTick);
-    const toward = choose(stage, state, sees, density, taken, person);
+    const toward = choose(stage, state, eyes, density, taken, person);
     if (toward === null) return person;
     claim(taken, person.at, -1);
     claim(taken, toward, 1);

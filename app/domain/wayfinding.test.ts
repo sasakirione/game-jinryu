@@ -148,7 +148,7 @@ describe("目隠し", () => {
 describe("花火の見え方", () => {
   const here = at(3, 4);
   const crowd = (...counts: ReadonlyArray<readonly [number, number]>) => new Map(counts);
-  const good = (stage: Stage, density = crowd(), layout = emptyLayout) => hasGoodView(stage, layout, density, here);
+  const good = (stage: Stage, density = crowd()) => hasGoodView(stage, density, here);
 
   it("visibility-crowd-toward-view: 催しの方角の建物と人垣にさえぎられると見えにくい", () => {
     expect(good(staged())).toBe(true);
@@ -163,15 +163,14 @@ describe("花火の見え方", () => {
   });
 
   it("会場の端より向こうは空が開けている", () => {
-    expect(hasGoodView(staged(), emptyLayout, crowd(), at(3, 0))).toBe(true);
+    expect(hasGoodView(staged(), crowd(), at(3, 0))).toBe(true);
     const west = staged({ toward: "west", obstructions: new Set([at(6, 0)]) });
-    expect(hasGoodView(west, emptyLayout, crowd(), at(0, 1))).toBe(true);
+    expect(hasGoodView(west, crowd(), at(0, 1))).toBe(true);
     const east = staged({ toward: "east", obstructions: new Set([at(0, 1)]) });
-    expect(hasGoodView(east, emptyLayout, crowd(), at(6, 0))).toBe(true);
+    expect(hasGoodView(east, crowd(), at(6, 0))).toBe(true);
   });
 
-  it("目隠しの陰と、催しの無い舞台では見えない", () => {
-    expect(good(staged(), crowd(), screens(here))).toBe(false);
+  it("催しの無い舞台では見えない", () => {
     expect(good(stageOf(rows))).toBe(false);
   });
 
@@ -215,7 +214,7 @@ describe("見える場所への移動", () => {
     density: ReadonlyMap<number, number>,
     stage: Stage = staged(),
     viewing: (c: number) => boolean = everywhere,
-  ) => betterViewFrom(stage, emptyLayout, density, viewing, here);
+  ) => betterViewFrom(stage, density, viewing, here);
 
   it("visibility-crowd-toward-view: 見えていれば動かない", () => {
     expect(move(new Map([[here, 9]]))).toBeNull();

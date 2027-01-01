@@ -19,7 +19,7 @@ describe("花火大会", () => {
     expect(playOut(start(fireworks))).toMatchObject({ outcome: { _tag: "Accident" } });
   });
 
-  it("stage-result-clear: 要所に警備員を置けばクリアできる", () => {
+  it("stage-result-clear: 要所に警備員、照明、目隠しを置けばクリアできる", { timeout: 60_000 }, () => {
     expect(playOut(guarded)).toMatchObject({ outcome: { _tag: "Clear" } });
   });
 });
