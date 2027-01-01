@@ -1,5 +1,6 @@
 import type { Cell } from "../domain/grid";
 import type { Stage } from "../domain/stage";
+import { flat } from "../domain/terrain";
 import { cellsIn, type Passage, type Rect, type Venue } from "../domain/venue";
 import { type Scenario, Spectacle } from "../view/scenery";
 
@@ -37,6 +38,7 @@ const venue: Venue = {
   viewing: cells(viewingArea),
   entries: cells({ x: 0, y: 17, width: 1, height: 1 }).concat(cells({ x: grid.width - 1, y: 17, width: 1, height: 1 })),
   passages,
+  terrain: flat,
 };
 
 /** 数値はすべて仮値。触りながら調整する */

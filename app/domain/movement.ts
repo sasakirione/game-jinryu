@@ -9,6 +9,7 @@ import { sightOf } from "./sight";
 import type { Layout, Stage } from "./stage";
 import { chooseStep } from "./steering";
 import { capacityAt } from "./supervision";
+import { paceFactor, strideOn } from "./terrain";
 
 /** 歩みを決めるのに要る状況 */
 export interface Walkable {
@@ -73,13 +74,23 @@ type Walking = Person & { readonly toward: Cell };
 
 const isWalking = (person: Person): person is Walking => person.toward !== null;
 
-const advance = (density: ReadonlyMap<Cell, number>, person: Walking): Person => {
+/** この一歩の、地形による速さの比 */
+const slopeOf = ({ venue }: Stage, person: Walking): number =>
+  paceFactor(venue.grid, venue.terrain, person.at, person.toward);
+
+const advance = (stage: Stage, density: ReadonlyMap<Cell, number>, person: Walking): Person => {
   const crowd = Math.max(density.get(person.at) ?? 0, density.get(person.toward) ?? 0);
-  const progress = person.progress + speedAt(person.pace, crowd);
-  return progress >= CELL_UNITS
-    ? { ...person, at: person.toward, toward: null, progress: 0, came: person.at }
-    : { ...person, progress };
+  const factor = slopeOf(stage, person);
+  const progress = person.progress + strideOn(speedAt(person.pace, crowd), factor);
+  if (progress < CELL_UNITS) return { ...person, progress };
+  // 傾斜では端数を残す。残さないと切り上げの刻数に丸まって、地形の差が消える
+  const rest = factor === 1 ? 0 : progress - CELL_UNITS;
+  return { ...person, at: person.toward, toward: null, progress: rest, came: person.at };
 };
+
+/** 残った端数は傾斜の上でだけ使う */
+const setOut = (stage: Stage, person: Walking): Walking =>
+  slopeOf(stage, person) === 1 ? { ...person, progress: 0 } : person;
 
 const claim = (taken: Map<Cell, number>, cell: Cell, delta: number) => taken.set(cell, (taken.get(cell) ?? 0) + delta);
 
@@ -92,13 +103,13 @@ export const walkAll = (stage: Stage, state: Walkable, people: ReadonlyArray<Per
   const taken = new Map<Cell, number>();
   for (const p of state.people) claim(taken, occupiedBy(p), 1);
   return people.map((walker) => {
-    if (isWalking(walker)) return advance(density, walker);
+    if (isWalking(walker)) return advance(stage, density, walker);
     const arrived = state.routes.toViewing[walker.at] === 0;
     const person = settle(walker, arrived, state.tick >= stage.dismissalTick);
     const toward = choose(stage, state, taken, person);
     if (toward === null) return person;
     claim(taken, person.at, -1);
     claim(taken, toward, 1);
-    return advance(density, { ...person, toward });
+    return advance(stage, density, setOut(stage, { ...person, toward }));
   });
 };

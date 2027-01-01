@@ -1,5 +1,6 @@
 import type { Heading } from "./flow";
 import { type Cell, cellAt, type Grid, sizeOf } from "./grid";
+import { flat, type Terrain } from "./terrain";
 
 /** 通行規制をかけられる通路 */
 export interface Passage {
@@ -17,10 +18,16 @@ export interface Venue {
   readonly viewing: ReadonlyArray<Cell>;
   readonly entries: ReadonlyArray<Cell>;
   readonly passages: ReadonlyArray<Passage>;
+  /** 坂と階段。平らなマスは載せない */
+  readonly terrain: Terrain;
 }
 
 /** 文字の地図。'#' 建物、'S' 出口、'v' 観覧場所、'E' 入口、その他は道 */
-export const parseMap = (rows: ReadonlyArray<string>, passages: ReadonlyArray<Passage> = []): Venue => {
+export const parseMap = (
+  rows: ReadonlyArray<string>,
+  passages: ReadonlyArray<Passage> = [],
+  terrain: Terrain = flat,
+): Venue => {
   const grid = { width: rows[0]?.length ?? 0, height: rows.length };
   const chars = rows.join("");
   const cellsOf = (char: string): ReadonlyArray<Cell> =>
@@ -32,6 +39,7 @@ export const parseMap = (rows: ReadonlyArray<string>, passages: ReadonlyArray<Pa
     viewing: cellsOf("v"),
     entries: cellsOf("E"),
     passages,
+    terrain,
   };
 };
 
