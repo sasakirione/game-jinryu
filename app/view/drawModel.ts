@@ -1,10 +1,11 @@
 /* 斜め上から見たミニチュア模型 */
+import { occupiedBy } from "../domain/crowd";
 import { xOf, yOf } from "../domain/grid";
 import type { Rect } from "../domain/venue";
 import { conditionsAt } from "../domain/weather";
 import { box, circle, fill, type G, INK, label, RED, reach, rect } from "./canvas";
 import { cellRect, drawFlows, drawTerrain } from "./drawPlan";
-import { fenceStrips, hotspots, personPosition, pieceStyle } from "./model";
+import { fallenCells, fenceStrips, hotspots, personPosition, pieceStyle, turbulentSpots } from "./model";
 import { type Camera, depthOf, type Point, project } from "./projection";
 import { housesOf, Spectacle } from "./scenery";
 import type { Screen } from "./screen";
@@ -32,6 +33,19 @@ const piece = (g: G, camera: Camera, x: number, y: number, color: string, size: 
   g.fill();
   g.beginPath();
   g.arc(p.x, p.y - 0.78 * u, 0.2 * u, 0, Math.PI * 2);
+  g.fill();
+};
+
+/** 倒れた駒。地面に横たえる */
+const fallenPiece = (g: G, camera: Camera, x: number, y: number, color: string) => {
+  const p = project(camera, x, y, 0);
+  const u = camera.scale;
+  g.fillStyle = color;
+  g.beginPath();
+  g.ellipse(p.x, p.y, 0.45 * u, 0.15 * u, 0, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.arc(p.x + 0.6 * u, p.y, 0.18 * u, 0, Math.PI * 2);
   g.fill();
 };
 
@@ -153,6 +167,7 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
     fill(g, camera, reach(x, y, rules.guardRadius), "rgba(233,255,90,.08)");
   });
 
+  const fallen = fallenCells(sim.accident);
   const at = (x: number, y: number, draw: () => void) => ({ depth: depthOf(camera, x, y), draw });
   const { umbrellas } = conditionsAt(stage.weather, sim.tick);
   const solids = [
@@ -204,6 +219,7 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
       const p = personPosition(venue.grid, person);
       const { color, size } = pieceStyle(person);
       return at(p.x, p.y, () => {
+        if (fallen.has(occupiedBy(person))) return fallenPiece(g, camera, p.x, p.y, color);
         // 具合の悪い人は座り込むので、低く白い輪を付けて描く
         if (sim.ailing.has(person.id)) {
           piece(g, camera, p.x, p.y, "#b9a6d8", 0.65);
@@ -260,5 +276,17 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillText(`危険 ${Math.round(level * 100)}%`, top.x, top.y);
+  });
+
+  // 乱流は事故の直前の警告。揺れる輪で、確率の予兆と見分ける
+  turbulentSpots(venue.grid, rules, sim.people).forEach((cell) => {
+    const x = xOf(venue.grid, cell) + 0.5;
+    const y = yOf(venue.grid, cell) + 0.5;
+    const shake = Math.sin(time * 24) * 0.25;
+    circle(g, camera, x + shake, y, 2.2);
+    g.strokeStyle = "#ffe14a";
+    g.lineWidth = 3;
+    g.stroke();
+    label(g, camera, "乱流", x + shake, y + 2.6, 0.9, "#ffe14a", INK);
   });
 };

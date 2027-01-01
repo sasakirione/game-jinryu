@@ -1,6 +1,7 @@
 import { type Ailing, ailingAfter } from "./ailment";
 import { endure, fresh } from "./condition";
 import { densityOf, occupiedBy, type Person } from "./crowd";
+import { type Accident, fallAt, headingsOf } from "./fall";
 import type { Cell } from "./grid";
 import { drawAt } from "./hazard";
 import { destinationOf } from "./journey";
@@ -32,8 +33,8 @@ export interface SimState {
   readonly danger: ReadonlyMap<Cell, number>;
   /** この刻の事故の確率 (0 でないセルだけ) */
   readonly risk: ReadonlyMap<Cell, number>;
-  /** 事故が起きたセル */
-  readonly accident: Cell | null;
+  /** 起きた事故。転んだだけで倒れ込まなければ null のまま */
+  readonly accident: Accident | null;
   /** 暑さで具合が悪くなり、立ち止まっている人 */
   readonly ailing: Ailing;
   /** 延べの人 × 刻と、そのうち混雑していたもの。満足度の採点に使う */
@@ -126,6 +127,29 @@ const partyAt = (stage: Stage, entered: number, cell: Cell): ReadonlyArray<Perso
   return Array.from({ length: size }, (_, i) => spawn(stage, first + i, cell, true));
 };
 
+/** 抽選に当たった場所で一人が転ぶ。周りが詰まっていれば事故になる */
+const accidentOf = (
+  stage: Stage,
+  state: SimState,
+  tick: number,
+  people: ReadonlyArray<Person>,
+  density: ReadonlyMap<Cell, number>,
+  risk: ReadonlyMap<Cell, number>,
+): Accident | null => {
+  const struck = [...risk].filter(([cell, p]) => drawAt(stage.seed, tick, cell) < p);
+  // Stryker disable next-line ConditionalExpression: 等価。抽選に当たらないとき、周りを調べる手間を省くだけ
+  if (struck.length === 0) return null;
+  const site = {
+    grid: stage.venue.grid,
+    fences: state.layout.fences,
+    density,
+    headings: headingsOf(stage.venue.grid, people),
+    onsetDensity: stage.rules.hazard.onsetDensity,
+    collapseDensity: stage.rules.hazard.collapseDensity,
+  };
+  return struck.reduce<Accident | null>((found, [cell]) => found ?? fallAt(site, cell), null);
+};
+
 export const step = (stage: Stage, state: SimState): SimState => {
   const atExit = leaversOf(stage, state)
     .filter((p) => !state.ailing.has(p.id))
@@ -154,7 +178,6 @@ export const step = (stage: Stage, state: SimState): SimState => {
   const crowding = new Map([...after].map(([cell, count]) => [cell, crowdingOf(count, footprint)]));
   const danger = dangerOf(state.danger, crowding, stage.rules.hazard.onsetDensity);
   const risk = risksOf(stage, state.layout, people, crowding, danger, slipOf(conditions.surface), tick);
-  const struck = [...risk].find(([cell, p]) => drawAt(stage.seed, tick, cell) < p);
   const crowded = people.filter((p) => (after.get(occupiedBy(p)) ?? 0) > stage.rules.comfortDensity).length;
   return {
     ...state,
@@ -165,7 +188,7 @@ export const step = (stage: Stage, state: SimState): SimState => {
     left: state.left + leaving.size,
     danger,
     risk,
-    accident: struck?.[0] ?? null,
+    accident: accidentOf(stage, state, tick, people, crowding, risk),
     ailing: ailingAfter(stage, tick, people, state.ailing),
     personTicks: state.personTicks + people.length,
     crowdedTicks: state.crowdedTicks + crowded,

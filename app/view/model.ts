@@ -1,9 +1,12 @@
 import { Data } from "effect";
 import { CELL_UNITS, type Person } from "../domain/crowd";
+import type { Accident } from "../domain/fall";
 import { type Fences, sidesOf } from "../domain/fence";
 import { allowedHeading, type Heading, type OneWays } from "../domain/flow";
 import { type Cell, distanceBetween, type Grid, xOf, yOf } from "../domain/grid";
+import { phasesBy } from "../domain/phase";
 import { Command, Intervention, type PieceKind, type Rejection, type Session } from "../domain/session";
+import { type Rules, thresholdsOf } from "../domain/stage";
 import type { Rect, Venue } from "../domain/venue";
 import { conditionsAt } from "../domain/weather";
 import type { Point } from "./projection";
@@ -67,11 +70,17 @@ const messages: Readonly<Record<Exclude<Rejection, "path-blocked">, string>> = {
 export const rejectionMessage = (rejection: Rejection, wording: Wording): string =>
   rejection === "path-blocked" ? wording.pathBlocked : messages[rejection];
 
+const accidentName = (accident: Accident | null): string => {
+  if (accident === null) return "事故が発生した";
+  return accident._tag === "Domino" ? "将棋倒しが発生した" : "群衆なだれが発生した";
+};
+
 export const headline = (session: Session, wording: Wording): { readonly title: string; readonly sub: string } => {
   const { name } = session.stage;
   if (session._tag === "Planning") return { title: `${name} 警備計画書`, sub: "開場前" };
   if (session._tag === "Finished") {
-    return { title: name, sub: session.outcome._tag === "Accident" ? "事故が発生した" : "全員が無事に帰った" };
+    const sub = session.outcome._tag === "Accident" ? accidentName(session.sim.accident) : "全員が無事に帰った";
+    return { title: name, sub };
   }
   const watching = session.sim.tick < session.stage.dismissalTick;
   const phase = watching ? wording.showing : wording.dismissed;
@@ -188,3 +197,21 @@ export const hotspots = (grid: Grid, risk: ReadonlyMap<Cell, number>, alarmRisk:
             [...found, { cell, level: Math.min(1, chance / alarmRisk) }],
       [],
     );
+
+/** 乱流になっている場所。近いものはまとめる */
+export const turbulentSpots = (grid: Grid, rules: Rules, people: ReadonlyArray<Person>): ReadonlyArray<Cell> =>
+  [...phasesBy(grid, thresholdsOf(rules), people)]
+    .filter(([, phase]) => phase === "turbulent")
+    .map(([cell]) => cell)
+    .reduce<ReadonlyArray<Cell>>(
+      (found, cell) =>
+        found.some((other) => distanceBetween(grid, other, cell) <= MERGE_DISTANCE)
+          ? found
+          : // biome-ignore lint/performance/noAccumulatingSpread: まとめた後は数件しか残らないので、不変のまま畳み込む
+            [...found, cell],
+      [],
+    );
+
+/** 人が倒れているセル */
+export const fallenCells = (accident: Accident | null): ReadonlySet<Cell> =>
+  new Set(accident === null ? [] : [accident.cell, ...accident.fallen]);

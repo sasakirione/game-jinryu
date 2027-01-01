@@ -1,7 +1,8 @@
-import { occupiedBy, type Person } from "./crowd";
+import type { Person } from "./crowd";
 import { isFenced } from "./fence";
-import { type Cell, type Grid, neighbors, xOf, yOf } from "./grid";
+import { type Cell, neighbors } from "./grid";
 import { hazardOf, pressureOf, type Velocity } from "./hazard";
+import { velocitiesByCell } from "./phase";
 import type { Layout, Stage } from "./stage";
 import { isGuarded } from "./supervision";
 import { footingOf, weightAbove } from "./terrain";
@@ -17,12 +18,6 @@ export const dangerOf = (
     [...density].filter(([, count]) => count >= onsetDensity).map(([cell]) => [cell, (previous.get(cell) ?? 0) + 1]),
   );
 
-/**
- * 出発セルの座標。同じセルを占める人は行き先が同じなので、
- * この分散は速度 (行き先 - 出発) の分散に一致する
- */
-const originOf = (grid: Grid, person: Person): Velocity => [xOf(grid, person.at), yOf(grid, person.at)];
-
 /** 事故が起こりうるセルごとの、この刻の確率。slip は路面の滑りやすさの倍率で、暗い所はつまずきやすい */
 export const risksOf = (
   stage: Stage,
@@ -34,8 +29,7 @@ export const risksOf = (
   tick: number,
 ): ReadonlyMap<Cell, number> => {
   const { venue, rules } = stage;
-  const occupants = new Map<Cell, Velocity[]>([...danger.keys()].map((cell) => [cell, []]));
-  for (const p of people) occupants.get(occupiedBy(p))?.push(originOf(venue.grid, p));
+  const occupants = velocitiesByCell(venue.grid, people);
   const fenced = (a: Cell, b: Cell) => isFenced(venue.grid, layout.fences, a, b);
   const packed = (cell: Cell) => danger.has(cell);
   return new Map(

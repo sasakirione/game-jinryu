@@ -3,7 +3,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { CELL_UNITS, densityOf, occupiedBy, type Person } from "./crowd";
-import { ordinary, stageOf } from "./fixtures";
+import { calmSurge, ordinary, stageOf } from "./fixtures";
 import type { Heading } from "./flow";
 import { cellAt, xOf } from "./grid";
 import { risksOf } from "./risk";
@@ -140,7 +140,7 @@ describe("坂と階段の流れ", { timeout: 30_000 }, () => {
     return {
       ...stage,
       audience: 200,
-      rules: { ...stage.rules, exitPerTick, hazard: { ...stage.rules.hazard, ratePerTick: 0 } },
+      rules: { ...stage.rules, exitPerTick, surge: calmSurge, hazard: { ...stage.rules.hazard, ratePerTick: 0 } },
     };
   };
   const before: Rect = { x: 6, y: 0, width: 4, height: 4 };

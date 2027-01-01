@@ -79,6 +79,7 @@ export const fireworks: Stage = {
     parTicks: 2400,
     meter: { reach: 36, density: 2 },
     illness: { ratePerTick: 3e-6, recoveryTicks: 40 },
+    surge: { wave: { delay: 2, period: 16 }, turbulence: 3, pushDensity: 8, crushCapacity: 15, shoveChance: 0.05 },
   },
   weather: { sky: "clear", wbgt: 29, frozen: false, cloudburst: 80 },
   visibility: {

@@ -3,7 +3,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
 import { CELL_UNITS, densityOf, type Person } from "./crowd";
-import { ordinary, rules, stageOf } from "./fixtures";
+import { calmSurge, ordinary, rules, stageOf } from "./fixtures";
 import { xOf } from "./grid";
 import { apply, Command, Intervention, start } from "./session";
 import { openVenue, type SimState, step } from "./simulation";
@@ -81,7 +81,7 @@ describe("傘", () => {
     stageOf(["S.........vv"], {
       audience,
       weather,
-      rules: { ...rules, hazard: { ...rules.hazard, ratePerTick: 0 }, sightRadius: 1 },
+      rules: { ...rules, surge: calmSurge, hazard: { ...rules.hazard, ratePerTick: 0 }, sightRadius: 1 },
     });
 
   const most = (stage: Stage, ticks: number): number => {

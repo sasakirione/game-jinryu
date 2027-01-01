@@ -10,11 +10,13 @@ import { memoByRef } from "./memo";
 import { type Field, UNREACHABLE } from "./navigation";
 import { partiesOf, waitsForParty } from "./party";
 import { speedAt } from "./pedestrian";
+import { halted, type Phase, phasesBy } from "./phase";
 import type { Routes, Way } from "./routes";
 import { sightOf } from "./sight";
-import type { Layout, Stage } from "./stage";
+import { type Layout, type Stage, thresholdsOf } from "./stage";
 import { chooseStep } from "./steering";
-import { capacityAt, isGuarded } from "./supervision";
+import { isGuarded } from "./supervision";
+import { limitInto, shoveOf } from "./surge";
 import { paceFactor, strideOn } from "./terrain";
 import { denseCells, isDark, paceIn, seesThrough, sightRange } from "./visibility";
 import { type Flows, flowsOf, followStep, preferredPassage } from "./wayfinding";
@@ -60,9 +62,15 @@ const goingOf = (stage: Stage, tick: number, conditions: Conditions): Going => (
   sightRadius: sightRadiusIn(stage.rules.sightRadius, conditions),
 });
 
-/** そのセルに入れる人数 */
-const roomAt = (stage: Stage, state: Walkable, going: Going, cell: Cell): number =>
-  roomFor(capacityAt(stage, state, cell), going.footprint);
+/** from にいる人が to に踏み込める人数の上限。苦しい人は押し込み、傘は場所を取る */
+const roomAt = (
+  stage: Stage,
+  { layout }: Walkable,
+  going: Going,
+  taken: ReadonlyMap<Cell, number>,
+  from: Cell,
+  to: Cell,
+): number => roomFor(limitInto(stage.rules, taken.get(from) ?? 0, isGuarded(stage, layout, to)), going.footprint);
 
 /** 刻の初めの全員から読み取れること */
 interface Scene {
@@ -209,7 +217,9 @@ const roomierViewing = (
   const candidates = neighbors(stage.venue.grid, at).filter(
     (n) => way.toViewing[n] === 0 && way.canStep(at, n) && !barred(n),
   );
-  const roomier = candidates.filter((n) => (taken.get(n) ?? 0) < Math.min(here - 1, roomAt(stage, state, going, n)));
+  const roomier = candidates.filter(
+    (n) => (taken.get(n) ?? 0) < Math.min(here - 1, roomAt(stage, state, going, taken, at, n)),
+  );
   return emptiest(roomier, taken);
 };
 
@@ -233,7 +243,7 @@ const towardGoal = (
   const barred = keptOut(stage, state, person);
   // 転んだ人のマスは、混みきっていなければ避けて通る
   const full = (cell: Cell) =>
-    (taken.get(cell) ?? 0) >= roomAt(stage, state, going, cell) ||
+    (taken.get(cell) ?? 0) >= roomAt(stage, state, going, taken, person.at, cell) ||
     (mild && scene.fallen.includes(cell)) ||
     barred(cell);
   const { canStep } = way;
@@ -303,7 +313,7 @@ const walk = (
       led !== null &&
       way.canStep(person.at, led) &&
       !keptOut(stage, state, person)(led) &&
-      (taken.get(led) ?? 0) < roomAt(stage, state, going, led);
+      (taken.get(led) ?? 0) < roomAt(stage, state, going, taken, person.at, led);
     if (open) return led;
   }
   return towardGoal(stage, state, going, eyes(person.at), scene, taken, way, heading, person);
@@ -329,7 +339,7 @@ const watchFrom = (
         way.toViewing[n] === 0 &&
         way.canStep(at, n) &&
         !barred(n) &&
-        (taken.get(n) ?? 0) < roomAt(stage, state, going, n),
+        (taken.get(n) ?? 0) < roomAt(stage, state, going, taken, at, n),
       at,
     )
   );
@@ -359,6 +369,23 @@ interface Move {
   readonly toward: Cell | null;
 }
 
+/** 乱流の中で立っている人が、目的地と関係なく押し流される先 */
+const shoved = (
+  stage: Stage,
+  state: Walkable,
+  going: Going,
+  taken: ReadonlyMap<Cell, number>,
+  way: Way,
+  field: Field,
+  { id, at }: Person,
+): Cell | null => {
+  const options = neighbors(stage.venue.grid, at).filter(
+    (n) =>
+      way.canStep(at, n) && field[n] !== UNREACHABLE && (taken.get(n) ?? 0) < roomAt(stage, state, going, taken, at, n),
+  );
+  return shoveOf({ seed: stage.seed, tick: state.tick, id, chance: stage.rules.surge.shoveChance }, options);
+};
+
 /** 踏み出すかどうかを決める。taken は踏み出した先も数えた人数 */
 const decide = (
   stage: Stage,
@@ -367,12 +394,16 @@ const decide = (
   eyes: Eyes,
   scene: Scene,
   taken: ReadonlyMap<Cell, number>,
+  phase: Phase | undefined,
   person: Person,
 ): Move => {
   const stay = { person, toward: null };
-  if (person.condition.down > 0 || isHelping(stage, scene, person)) return stay;
+  if (person.condition.down > 0) return stay;
   const heading = headingOf(stage, state.tick, person);
   const way = wayFor(stage, state, person, heading);
+  const pushed = phase === "turbulent" ? shoved(stage, state, going, taken, way, fieldOf(way, heading), person) : null;
+  if (pushed !== null) return { person, toward: pushed };
+  if (isHelping(stage, scene, person)) return stay;
   const spectating = heading === "viewing" && (person.condition.cleared || way.toViewing[person.at] === 0);
   if (spectating && yields(stage, state, person)) {
     const toward = stepAway(
@@ -380,7 +411,7 @@ const decide = (
         grid: stage.venue.grid,
         canStep: way.canStep,
         guards: state.layout.guards,
-        full: (cell) => (taken.get(cell) ?? 0) >= roomAt(stage, state, going, cell),
+        full: (cell) => (taken.get(cell) ?? 0) >= roomAt(stage, state, going, taken, person.at, cell),
         toExit: way.toExit,
       },
       person.at,
@@ -449,6 +480,15 @@ export const leaversOf = (stage: Stage, state: Walkable): ReadonlyArray<Person> 
   );
 };
 
+/** 止まっては進む波の止まる番では、足を進められない。観覧中の人は列ではないので除く */
+const isHalted = (stage: Stage, state: Walkable, phase: Phase | undefined, person: Person): boolean => {
+  if (phase !== "wave") return false;
+  const heading = headingOf(stage, state.tick, person);
+  const distance = fieldOf(state.routes, heading)[person.at] as number;
+  const watching = heading === "viewing" && distance === 0;
+  return !watching && halted(stage.rules.surge.wave, state.tick, distance);
+};
+
 /**
  * 番号順に踏み出し先を予約していく。可変な予約表はこの関数の外に出ない。
  * state.people は刻の初めの全員で、people はそのうち歩く人
@@ -459,17 +499,17 @@ export const walkAll = (stage: Stage, state: Walkable, people: ReadonlyArray<Per
   for (const p of state.people) claim(taken, occupiedBy(p), 1);
   const going = goingOf(stage, state.tick, conditionsAt(stage.weather, state.tick));
   const eyes = eyesOf(stage, state, going, scene.density);
+  const phases = phasesBy(stage.venue.grid, thresholdsOf(stage.rules), state.people);
   return people.map((walker) => {
     // 暑さで具合の悪い人は、踏み出した途中でも立ち止まる
     if (state.ailing.has(walker.id)) return walker;
-    if (isWalking(walker)) {
-      const aware = { ...perceive(stage, state, scene, eyes, walker), toward: walker.toward };
-      return advance(stage, state, going, scene.density, aware);
-    }
-    const arrived = state.routes.toViewing[walker.at] === 0;
-    const settled = settle(walker, arrived, state.tick >= stage.dismissalTick);
-    const noticed = perceive(stage, state, scene, eyes, settled);
-    const { person, toward } = decide(stage, state, going, eyes, scene, taken, noticed);
+    const arrived = walker.toward === null && state.routes.toViewing[walker.at] === 0;
+    const settled = arrived ? settle(walker, arrived, state.tick >= stage.dismissalTick) : walker;
+    const noticed = { ...perceive(stage, state, scene, eyes, settled), toward: settled.toward };
+    const phase = phases.get(occupiedBy(noticed));
+    if (isHalted(stage, state, phase, noticed)) return noticed;
+    if (isWalking(noticed)) return advance(stage, state, going, scene.density, noticed);
+    const { person, toward } = decide(stage, state, going, eyes, scene, taken, phase, noticed);
     if (toward === null) return person;
     claim(taken, person.at, -1);
     claim(taken, toward, 1);

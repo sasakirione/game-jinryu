@@ -4,6 +4,7 @@ import type { OneWays } from "./flow";
 import type { Cell } from "./grid";
 import type { Hazard } from "./hazard";
 import type { Meter } from "./metering";
+import type { Thresholds, Wave } from "./phase";
 import type { Mix } from "./profile";
 import type { Venue } from "./venue";
 import type { Visibility } from "./visibility";
@@ -30,6 +31,27 @@ export interface Rules {
   readonly meter: Meter;
   /** 暑さで具合が悪くなる起きやすさ */
   readonly illness: Illness;
+  readonly surge: Surge;
+}
+
+/** 混み方の相を分ける値 */
+export const thresholdsOf = ({ hazard, surge }: Rules): Thresholds => ({
+  onsetDensity: hazard.onsetDensity,
+  turbulence: surge.turbulence,
+});
+
+/** 高密度の前兆 (specs/crowd-danger.yaml) */
+export interface Surge {
+  /** 事故が起こりうる密度の場所を通る、止まっては進む波 */
+  readonly wave: Wave;
+  /** 密度 × 速度の分散がこの値に達すると乱流 */
+  readonly turbulence: number;
+  /** この人数の場所にいる人は、苦しくなって周りを押す */
+  readonly pushDensity: number;
+  /** 押し込まれた 1 セルに入れる人数の上限 */
+  readonly crushCapacity: number;
+  /** 乱流の中で、立っている人が 1 刻に押し流される確率 */
+  readonly shoveChance: number;
 }
 
 export interface Stage {

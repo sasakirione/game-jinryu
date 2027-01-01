@@ -27,6 +27,7 @@ export const rules: Rules = {
   parTicks: 100,
   meter: { reach: 4, density: 2 },
   illness: { ratePerTick: 0.001, recoveryTicks: 3 },
+  surge: { wave: { delay: 1, period: 4 }, turbulence: 3, pushDensity: 7, crushCapacity: 10, shoveChance: 0.5 },
 };
 
 /** 日が暮れず煙も無い。視界の影響が無い舞台 */
@@ -53,6 +54,15 @@ export const noShow: ShowView = {
   peopleWall: Number.POSITIVE_INFINITY,
   crush: 0,
   screenRadius: 0,
+};
+
+/** 波も押し込みも乱流も起きない。高密度の前兆と関係ない仕組みを確かめるときに使う */
+export const calmSurge: Rules["surge"] = {
+  wave: { delay: 1, period: Number.POSITIVE_INFINITY },
+  turbulence: Number.POSITIVE_INFINITY,
+  pushDensity: Number.POSITIVE_INFINITY,
+  crushCapacity: 0,
+  shoveChance: 0,
 };
 
 export const stageOf = (
