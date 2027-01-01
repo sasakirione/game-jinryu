@@ -1,0 +1,101 @@
+feature:
+  id: fence-placement
+  name: 柵の配置
+  description: 柵はマスとマスの境目に立つ線で、またぐ行き来だけを止める。横と縦を置き分けて人の流れを形作る
+scenarios:
+  - id: fence-placement-horizontal
+    name: 1 回押すと横の柵が立つ
+    status: agreed
+    given:
+      - 計画フェーズで、柵の道具を選んでいる
+      - 柵の残りがある
+    when: 柵の無いマスを押す
+    then:
+      - そのマスの下の辺に横の柵が立つ
+      - 柵の残りが 1 減る
+  - id: fence-placement-vertical
+    name: もう一度押すと縦の柵に変わる
+    status: agreed
+    given:
+      - 計画フェーズで、柵の道具を選んでいる
+      - マスに横の柵がある
+    when: そのマスを押す
+    then:
+      - 横の柵が無くなり、そのマスの右の辺に縦の柵が立つ
+      - 柵の残りは変わらない
+  - id: fence-placement-corner
+    name: 縦の柵をもう一度押すと L 字になる
+    status: agreed
+    given:
+      - 計画フェーズで、柵の道具を選んでいる
+      - マスに縦の柵がある
+      - 柵の残りがある
+    when: そのマスを押す
+    then:
+      - そのマスの下の辺と右の辺の両方に柵が立つ
+      - 柵の残りが 1 減る
+  - id: fence-placement-corner-out-of-stock
+    name: 残りが無ければ L 字は飛ばす
+    status: agreed
+    given:
+      - 計画フェーズで、柵の道具を選んでいる
+      - マスに縦の柵がある
+      - 柵の残りが無い
+    when: そのマスを押す
+    then:
+      - そのマスの柵が無くなる
+      - 柵の残りが 1 増える
+  - id: fence-placement-remove
+    name: L 字の柵をもう一度押すと取り除く
+    status: agreed
+    given:
+      - 計画フェーズで、柵の道具を選んでいる
+      - マスに L 字の柵がある
+    when: そのマスを押す
+    then:
+      - そのマスの柵が無くなる
+      - 柵の残りが 2 増える
+  - id: fence-placement-blocks-crossing
+    name: 来場者は柵をまたげない
+    status: agreed
+    given:
+      - 隣り合う 2 マスの境目に柵がある
+    when: 時間が進む
+    then:
+      - 来場者は、どちら向きにもその境目を越えない
+  - id: fence-placement-walk-along
+    name: 柵沿いは歩ける
+    status: agreed
+    given:
+      - 道に沿って柵がある
+    when: 時間が進む
+    then:
+      - 来場者は柵の両側を、柵に沿って歩ける
+  - id: fence-placement-unplaceable-side
+    name: 立てられない向きは飛ばす
+    status: agreed
+    given:
+      - 計画フェーズで、柵の道具を選んでいる
+      - マスの下か右の一方が、建物か会場の外に面している
+    when: そのマスを繰り返し押す
+    then:
+      - 立てられる向きの柵と、柵なしとが交互になる
+  - id: fence-placement-reserved-cell
+    name: 柵を置けないマス
+    status: agreed
+    given:
+      - 計画フェーズで、柵の道具を選んでいる
+    when: 建物、出口、入口、観覧場所のいずれかのマスを押す
+    then:
+      - 柵は立たない
+      - そこには置けないことがプレイヤーに伝わる
+  - id: fence-placement-with-guard
+    name: 柵と警備員は同じマスに置ける
+    status: agreed
+    given:
+      - 柵を立てたマスがある
+    when: そのマスに警備員を置くか、移動させる
+    then:
+      - 柵と警備員の両方がそのマスにある
+open_questions:
+  - 観覧場所や出口の上や左の辺には柵を立てられる。これを制限するか
