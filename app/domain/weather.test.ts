@@ -46,6 +46,10 @@ describe("heatOf", () => {
 });
 
 describe("conditionsAt", () => {
+  it("基準の天気は、暑くない晴れ", () => {
+    expect(fairWeather).toEqual({ sky: "clear", wbgt: 20, frozen: false, cloudburst: null });
+  });
+
   it.prop("晴れの日はいつでも、乾いていて傘を差さない", { tick: int(0, 10000) }, ({ tick }) => {
     expect(conditionsAt(fairWeather, tick)).toEqual({ surface: "dry", umbrellas: false });
   });
@@ -127,6 +131,13 @@ describe("傘", () => {
 });
 
 describe("fleesRain", () => {
+  it("種が違えば、帰る観客の顔ぶれも違う", () => {
+    const crowds = Array.from({ length: 32 }, (_, seed) =>
+      Array.from({ length: 64 }, (_, id) => (fleesRain(shower, seed, 10, id) ? "1" : "0")).join(""),
+    );
+    expect(new Set(crowds).size).toBe(32);
+  });
+
   const Who = { seed: int(0, 1000), id: int(0, 5000), tick: int(0, 100) };
 
   it.prop("急な雨の前や、雨の予定が無ければ誰も帰らない", Who, ({ seed, id, tick }) => {

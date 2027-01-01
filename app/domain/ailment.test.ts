@@ -59,6 +59,19 @@ describe("strikes", () => {
 });
 
 describe("ailingAfter", () => {
+  it.prop("weather-heat-illness: 具合が悪くなった人は、番号で覚えて数え始める", { id: int(0, 5000) }, ({ id }) => {
+    expect(ailingAfter(ward(1), 1, [person(id, 0)], new Map())).toEqual(new Map([[id, 0]]));
+  });
+
+  it("種が違えば、具合が悪くなる人の顔ぶれも違う", () => {
+    const people = Array.from({ length: 10 }, (_, i) => person(i, i));
+    const wards = Array.from({ length: 32 }, (_, seed) => {
+      const ill = ailingAfter({ ...ward(0.5), seed }, 1, people, new Map());
+      return [...ill.keys()].join(",");
+    });
+    expect(new Set(wards).size).toBeGreaterThan(28);
+  });
+
   it("weather-heat-illness: 混んだ場所の人のほうが早く具合が悪くなる", () => {
     const stage = ward(0.002);
     const crowded = crowdAt(0, 8);

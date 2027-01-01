@@ -73,11 +73,10 @@ export const footprintOf = ({ umbrellas }: Conditions): number => (umbrellas ? U
 
 /** count 人がいる場所の混み方。自分以外の人が footprint 倍の場所を取る */
 export const crowdingOf = (count: number, footprint: number): number =>
-  count <= 1 ? count : 1 + (count - 1) * footprint;
+  Math.min(count, 1) + Math.max(0, count - 1) * footprint;
 
 /** 混み方が capacity を超えずに入れる人数 */
-export const roomFor = (capacity: number, footprint: number): number =>
-  capacity <= 1 ? capacity : 1 + Math.floor((capacity - 1) / footprint);
+export const roomFor = (capacity: number, footprint: number): number => 1 + Math.floor((capacity - 1) / footprint);
 
 export const sightRadiusIn = (radius: number, { umbrellas }: Conditions): number =>
   umbrellas ? Math.ceil(radius * UMBRELLA_SIGHT) : radius;
@@ -88,5 +87,8 @@ const FLEE_SHARE = 0.3;
 const FLEE_SALT = 0x52a1;
 
 /** 急な雨を受けて、催しの終わりを待たずに帰るか。番号ごとに一度で決まる */
-export const fleesRain = ({ cloudburst }: Weather, seed: number, tick: number, id: number): boolean =>
-  cloudburst !== null && tick >= cloudburst && drawAt(seed ^ FLEE_SALT, 0, id) < FLEE_SHARE;
+export const fleesRain = ({ cloudburst }: Weather, seed: number, tick: number, id: number): boolean => {
+  if (cloudburst === null || tick < cloudburst) return false;
+  // Stryker disable next-line EqualityOperator: 等価。抽選は 2^-32 刻みで、割合ちょうどにはならない
+  return drawAt(seed ^ FLEE_SALT, 0, id) < FLEE_SHARE;
+};
