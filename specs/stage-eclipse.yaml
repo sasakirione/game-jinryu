@@ -1,0 +1,84 @@
+# 出典の ID は docs/research/crowd-management.md を参照
+# 事故の起きる条件だけを AKASHI に寄せる。催し、季節、時間帯、地形の名目、言葉は変える
+feature:
+  id: stage-eclipse
+  name: 日食の舞台
+  description: 冬の昼の高原で皆既日食を見る。バス乗り場と観測の丘を 1 本の橋が結び、行きと帰りが狭い階段でぶつかる
+scenarios:
+  - id: stage-eclipse-after-fireworks
+    name: 花火大会の次に遊べる
+    status: draft
+    given:
+      - 花火大会をまだクリアしていない
+    when: 花火大会をクリアする
+    then:
+      - 日食の舞台が遊べるようになる
+  # 根拠: AKASHI (幅 6 m の橋の先に幅 3 m の階段、下に夜店)
+  - id: stage-eclipse-narrow-stairs
+    name: 橋の先が半分の幅の曲がった階段になっている
+    status: draft
+    given:
+      - 日食の舞台の計画フェーズである
+    when: 会場の見取り図を確認する
+    then:
+      - 渓谷の西にバス乗り場、東に観測の丘がある
+      - 近道は渓谷にかかる 1 本の橋だけである
+      - 橋の丘側の端は、橋の半分の幅の階段で、直角に曲がって降りる
+      - 階段を降りた先は屋台で狭くなっている
+  # 根拠: AKASHI
+  - id: stage-eclipse-latecomers
+    name: 日食が終わった後も丘へ向かう人が来る
+    status: draft
+    given:
+      - 日食の舞台の実行フェーズである
+    when: 皆既が終わり、観客が一斉に帰り始める
+    then:
+      - しばらくの間、バス乗り場からの来場者は丘を目指し続ける
+      - 帰る人と来る人が橋の上ですれ違う
+  # 根拠: [仮定]
+  - id: stage-eclipse-latecomers-go-home
+    name: 後から来た人も丘に着けば帰る
+    status: draft
+    given:
+      - 皆既が終わった後に丘へ向かっている来場者がいる
+    when: その来場者が丘に着く
+    then:
+      - バス乗り場へ帰り始める
+  # 根拠: [仮定]。迂回路の有無は舞台の設計上の決め事
+  - id: stage-eclipse-detour
+    name: 橋を規制すると遠回りの道へ向かう
+    status: draft
+    given:
+      - 橋とは別に、渓谷の底を通る長い道がある
+    when: 橋を通行規制する
+    then:
+      - 橋の外にいる来場者は遠回りの道を使う
+  - id: stage-eclipse-accident
+    name: 手を打たないと事故になる
+    status: draft
+    given:
+      - 日食の舞台で何も置いていない
+    when: 開場して何も指示しない
+    then:
+      - 事故が起きる
+  - id: stage-eclipse-clear
+    name: 流れを分ければクリアできる
+    status: draft
+    given:
+      - 日食の舞台で、行きと帰りがぶつからないように手を打つ
+    when: 全員が帰るまで時間が進む
+    then:
+      - 事故なくクリアする
+  - id: stage-eclipse-fictional
+    name: 実在の事故や場所を思わせる言葉を出さない
+    status: draft
+    given:
+      - 日食の舞台を遊んでいる
+    when: 画面の言葉と背景を確認する
+    then:
+      - 実在の地名、施設名、事故の名前が出てこない
+open_questions:
+  - 後から丘を目指す人がどれだけの間、何人来るか (通しプレイで調整する仮値)
+  - 階段の遅さは terrain-slope が agreed になるまで表さず、幅の狭さだけにする
+  - 橋の上で立ち止まって日食を見る行動を入れるか
+  - 冬の寒さや昼の明るさを挙動に反映するか (今は見た目と言葉だけ)
