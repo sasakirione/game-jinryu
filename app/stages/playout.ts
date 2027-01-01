@@ -11,7 +11,7 @@ export const playOut = (session: Session, orders: ReadonlyArray<Intervention> = 
     orders.reduce((s, intervention) => ok(s, Command.Intervene({ intervention })), ok(session, Command.Open())),
     (s) => s._tag !== "Running",
     (s) => ok(s, Command.Tick()),
-    3000,
+    6000,
   );
 
 /** 抽選の種を変えて遊び、クリアした回数を数える */

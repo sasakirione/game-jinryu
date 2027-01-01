@@ -4,7 +4,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { CELL_UNITS, densityOf, type Person } from "./crowd";
 import { type Fences, isFenced } from "./fence";
-import { rules, stageOf } from "./fixtures";
+import { ordinary, rules, stageOf } from "./fixtures";
 import { distanceBetween, neighbors } from "./grid";
 import { drawAt } from "./hazard";
 import { paceOf } from "./pedestrian";
@@ -26,6 +26,7 @@ const person = (id: number, at: number, pace = 30): Person => ({
   pace,
   came: null,
   bound: false,
+  ...ordinary(id),
 });
 
 const street = ["vvvv....", "vvvv....", "####.###", "........", "SS......"];

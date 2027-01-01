@@ -3,6 +3,7 @@ import type { OneWays } from "./flow";
 import type { Cell } from "./grid";
 import type { Hazard } from "./hazard";
 import type { Meter } from "./metering";
+import type { Mix } from "./profile";
 import type { Venue } from "./venue";
 
 /** 数値はどれも仮値。specs/ の open_questions が決まったら見直す */
@@ -31,6 +32,8 @@ export interface Stage {
   readonly name: string;
   /** 事故の抽選の種。同じ舞台で同じ操作なら同じ結果になる */
   readonly seed: number;
+  /** 来場者の混ざり方 */
+  readonly mix: Mix;
   readonly venue: Venue;
   /** 開場時点で観覧場所にいる人数 */
   readonly audience: number;

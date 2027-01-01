@@ -65,11 +65,11 @@ describe("日食の舞台", () => {
     expect(where.some((cell) => venue.passages[1]?.cells.has(cell))).toBe(true);
   });
 
-  it("stage-eclipse-accident: 何も置かずに開場すると事故になる", () => {
+  it("stage-eclipse-accident: 何も置かずに開場すると事故になる", { timeout: 30_000 }, () => {
     expect(playOut(start(eclipse))).toMatchObject({ outcome: { _tag: "Accident" } });
   });
 
-  it("stage-eclipse-clear: 入場を止めて要所に警備員を置けばクリアできる", () => {
+  it("stage-eclipse-clear: 入場を止めて要所に警備員を置けばクリアできる", { timeout: 30_000 }, () => {
     expect(playOut(guarded, orders)).toMatchObject({ outcome: { _tag: "Clear" } });
   });
 

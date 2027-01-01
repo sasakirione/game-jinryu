@@ -3,7 +3,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import type { Person } from "./crowd";
-import { stageOf } from "./fixtures";
+import { ordinary, stageOf } from "./fixtures";
 import { destinationOf, settle } from "./journey";
 import { openVenue, type SimState, step } from "./simulation";
 import { emptyLayout, type Stage } from "./stage";
@@ -20,6 +20,7 @@ const person = (id: number, at: number, bound: boolean, came: number | null = nu
   pace: 100,
   came,
   bound,
+  ...ordinary(id),
 });
 
 const times = (stage: Stage, state: SimState, n: number): SimState =>

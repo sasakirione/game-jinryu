@@ -1,4 +1,5 @@
 import type { Cell } from "../domain/grid";
+import { standard } from "../domain/profile";
 import type { Stage } from "../domain/stage";
 import { cellsIn, type Passage, type Rect, type Venue } from "../domain/venue";
 import { type Scenario, Spectacle } from "../view/scenery";
@@ -37,6 +38,8 @@ const venue: Venue = {
   viewing: cells(viewingArea),
   entries: cells({ x: 0, y: 17, width: 1, height: 1 }).concat(cells({ x: grid.width - 1, y: 17, width: 1, height: 1 })),
   passages,
+  // 観覧エリアの手前の通りは、花火がよく見える
+  lookouts: new Set(cells({ x: viewingArea.x, y: 17, width: viewingArea.width, height: 3 })),
 };
 
 /** 数値はすべて仮値。触りながら調整する */
@@ -44,6 +47,7 @@ export const fireworks: Stage = {
   id: "fireworks",
   name: "花火大会",
   seed: 20261231,
+  mix: standard,
   venue,
   audience: 500,
   arrivals: { everyTicks: 2, total: 100 },
@@ -67,7 +71,7 @@ export const fireworks: Stage = {
     guardRadius: 7,
     capacity: 12,
     orderlyCapacity: 8,
-    parTicks: 1200,
+    parTicks: 2400,
     meter: { reach: 36, density: 2 },
   },
 };

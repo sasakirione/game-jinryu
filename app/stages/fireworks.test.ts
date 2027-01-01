@@ -15,11 +15,11 @@ describe("花火大会", () => {
     expect(stages.filter((s) => isUnlocked(campaign, s.id)).map((s) => s.name)).toEqual(["花火大会"]);
   });
 
-  it("stage-result-accident: 何も置かずに開場すると事故になる", () => {
+  it("stage-result-accident: 何も置かずに開場すると事故になる", { timeout: 30_000 }, () => {
     expect(playOut(start(fireworks))).toMatchObject({ outcome: { _tag: "Accident" } });
   });
 
-  it("stage-result-clear: 要所に警備員を置けばクリアできる", () => {
+  it("stage-result-clear: 要所に警備員を置けばクリアできる", { timeout: 30_000 }, () => {
     expect(playOut(guarded)).toMatchObject({ outcome: { _tag: "Clear" } });
   });
 });

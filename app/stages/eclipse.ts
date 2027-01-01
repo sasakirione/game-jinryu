@@ -1,4 +1,5 @@
 import type { Cell } from "../domain/grid";
+import { standard } from "../domain/profile";
 import type { Stage } from "../domain/stage";
 import { cellsIn, type Passage, type Rect, type Venue } from "../domain/venue";
 import { type Scenario, Spectacle } from "../view/scenery";
@@ -38,6 +39,8 @@ const venue: Venue = {
   // 入口はバス乗り場の前。橋に近い側に置く
   entries: cells({ x: terminal.x + terminal.width + 1, y: terminal.y + 1, width: 1, height: 2 }),
   passages,
+  // 橋と階段の上は、空が開けて日食がよく見える
+  lookouts: new Set([deck, stairs].flatMap(cells)),
 };
 
 /** 数値はすべて仮値。触りながら調整する */
@@ -45,6 +48,7 @@ export const eclipse: Stage = {
   id: "eclipse",
   name: "日食観測会",
   seed: 7412,
+  mix: standard,
   venue,
   audience: 400,
   arrivals: { everyTicks: 2, total: 200 },
@@ -68,7 +72,7 @@ export const eclipse: Stage = {
     guardRadius: 7,
     capacity: 12,
     orderlyCapacity: 8,
-    parTicks: 1200,
+    parTicks: 2400,
     meter: { reach: 36, density: 2 },
   },
 };

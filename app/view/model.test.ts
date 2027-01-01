@@ -3,7 +3,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
 import { fenceCount } from "../domain/fence";
-import { stageOf } from "../domain/fixtures";
+import { ordinary, stageOf } from "../domain/fixtures";
 import { apply, Command, Intervention, Outcome, Session, start } from "../domain/session";
 import { look } from "./fixtures";
 import {
@@ -96,8 +96,26 @@ describe("view model: 表示", () => {
 
   it.prop("駒は今いるセルと踏み出し先の間にいる", { id: int(0, 5000), progress: int(0, 99) }, ({ id, progress }) => {
     const grid = stage.venue.grid;
-    const resting = personPosition(grid, { id, at: 1, toward: null, progress: 0, pace: 30, came: null, bound: false });
-    const moving = personPosition(grid, { id, at: 1, toward: 2, progress, pace: 30, came: null, bound: false });
+    const resting = personPosition(grid, {
+      id,
+      at: 1,
+      toward: null,
+      progress: 0,
+      pace: 30,
+      came: null,
+      bound: false,
+      ...ordinary(id),
+    });
+    const moving = personPosition(grid, {
+      id,
+      at: 1,
+      toward: 2,
+      progress,
+      pace: 30,
+      came: null,
+      bound: false,
+      ...ordinary(id),
+    });
     expect(Math.abs(resting.x - 1.5)).toBeLessThanOrEqual(0.35 + 1e-9);
     expect(Math.abs(resting.y - 0.5)).toBeLessThanOrEqual(0.35 + 1e-9);
     expect(moving.x - resting.x).toBeCloseTo(progress / 100, 9);
@@ -106,13 +124,22 @@ describe("view model: 表示", () => {
 
   it("同じセルの人は別の場所に立つ", () => {
     const spots = Array.from({ length: 12 }, (_, id) =>
-      personPosition(stage.venue.grid, { id, at: 0, toward: null, progress: 0, pace: 30, came: null, bound: false }),
+      personPosition(stage.venue.grid, {
+        id,
+        at: 0,
+        toward: null,
+        progress: 0,
+        pace: 30,
+        came: null,
+        bound: false,
+        ...ordinary(id),
+      }),
     );
     expect(new Set(spots.map((s) => `${s.x},${s.y}`)).size).toBe(12);
   });
 
   it("立ち位置のずれは黄金比の列で決まる", () => {
-    const person = { id: 1, at: 7, toward: 2, progress: 50, pace: 30, came: null, bound: false };
+    const person = { id: 1, at: 7, toward: 2, progress: 50, pace: 30, came: null, bound: false, ...ordinary(1) };
     const spot = personPosition(stage.venue.grid, person);
     expect(spot.x).toBeCloseTo(2.5 + (0.618034 - 0.5) * 0.7, 9);
     expect(spot.y).toBeCloseTo(1.5 - 0.5 + (0.754878 - 0.5) * 0.7, 9);
@@ -127,6 +154,7 @@ describe("view model: 表示", () => {
       pace: 30,
       came: null,
       bound: false,
+      ...ordinary(0),
     });
     const half = personPosition(stage.venue.grid, {
       id: 0,
@@ -136,6 +164,7 @@ describe("view model: 表示", () => {
       pace: 30,
       came: null,
       bound: false,
+      ...ordinary(0),
     });
     expect(half.y - from.y).toBeCloseTo(0.5, 9);
   });

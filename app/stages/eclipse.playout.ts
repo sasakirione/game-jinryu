@@ -7,9 +7,9 @@ const posts = [
   [30, 11],
   [30, 17],
   [31, 21],
-  [22, 11],
-  [36, 21],
-  [10, 11],
+  [18, 11],
+  [38, 12],
+  [24, 11],
 ] as const;
 export const guarded = posts.reduce<Session>(
   (session, [x, y]) => ok(session, Command.Toggle({ piece: "guard", cell: cellAt(grid, x, y) })),

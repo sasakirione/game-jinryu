@@ -1,10 +1,11 @@
+import { endure, fresh } from "./condition";
 import { densityOf, occupiedBy, type Person } from "./crowd";
 import type { Cell } from "./grid";
 import { drawAt } from "./hazard";
 import { destinationOf } from "./journey";
 import { isCrowdedAhead } from "./metering";
-import { walkAll } from "./movement";
-import { paceOf } from "./pedestrian";
+import { leaversOf, walkAll } from "./movement";
+import { paceFor, profileOf } from "./profile";
 import { dangerOf, risksOf } from "./risk";
 import { type Routes, routesFor } from "./routes";
 import type { Layout, Stage } from "./stage";
@@ -16,6 +17,10 @@ export interface SimState {
   readonly left: number;
   readonly layout: Layout;
   readonly restricted: ReadonlySet<string>;
+  /** 警備員が案内している通路 */
+  readonly guiding: string | null;
+  /** 場所を空ける誘導を始めた刻 */
+  readonly clearing: number | null;
   readonly entryPaused: boolean;
   /** 入場停止で入れなくなった人数 */
   readonly turnedAway: number;
@@ -39,9 +44,11 @@ const spawn = (stage: Stage, id: number, at: Cell, bound: boolean): Person => ({
   at,
   toward: null,
   progress: 0,
-  pace: paceOf(stage.seed, id),
+  pace: paceFor(stage.seed, stage.mix, id),
   came: null,
   bound,
+  profile: profileOf(stage.seed, stage.mix, id),
+  condition: fresh,
 });
 
 export const openVenue = (stage: Stage, layout: Layout): SimState => {
@@ -55,6 +62,8 @@ export const openVenue = (stage: Stage, layout: Layout): SimState => {
     left: 0,
     layout,
     restricted: new Set(),
+    guiding: null,
+    clearing: null,
     entryPaused: false,
     turnedAway: 0,
     danger: new Map(),
@@ -89,19 +98,28 @@ const arrivalsAt = (
   tick: number,
   walking: ReadonlyArray<Person>,
 ): ReadonlyArray<Person> => {
-  const { everyTicks, total } = stage.arrivals;
+  const { everyTicks } = stage.arrivals;
   if (state.entryPaused || tick % everyTicks !== 0) return [];
-  return admitting(stage, state, tick, walking)
-    .slice(0, Math.max(0, total - state.entered))
-    .map((cell, i) => spawn(stage, stage.audience + state.entered + i, cell, true));
+  // ここまでに入れるはずの人数。連れがまとまって入って超えた分は、後の刻で待つ
+  const due = (tick / everyTicks) * stage.venue.entries.length;
+  // 局所的な可変配列は外に漏れない
+  return admitting(stage, state, tick, walking).reduce<Person[]>((arrived, cell) => {
+    const entered = state.entered + arrived.length;
+    if (entered < due) arrived.push(...partyAt(stage, entered, cell));
+    return arrived;
+  }, []);
+};
+
+/** entered 番目の来場者と、その後に続く連れ */
+const partyAt = (stage: Stage, entered: number, cell: Cell): ReadonlyArray<Person> => {
+  const first = stage.audience + entered;
+  const { party, partySize } = profileOf(stage.seed, stage.mix, first);
+  const size = Math.max(0, Math.min(party + partySize - first, stage.arrivals.total - entered));
+  return Array.from({ length: size }, (_, i) => spawn(stage, first + i, cell, true));
 };
 
 export const step = (stage: Stage, state: SimState): SimState => {
-  const atExit = state.people
-    .filter(
-      (p) => p.toward === null && state.routes.toExit[p.at] === 0 && destinationOf(stage, state.tick, p) === "exit",
-    )
-    .slice(0, stage.rules.exitPerTick);
+  const atExit = leaversOf(stage, state).slice(0, stage.rules.exitPerTick);
   const leaving = new Set(atExit.map((p) => p.id));
   const moved = walkAll(
     stage,
@@ -110,8 +128,16 @@ export const step = (stage: Stage, state: SimState): SimState => {
   );
   const tick = state.tick + 1;
   const arrived = arrivalsAt(stage, state, tick, moved);
-  const people = [...moved, ...arrived];
-  const after = densityOf(people);
+  const crowd = [...moved, ...arrived];
+  const after = densityOf(crowd);
+  const people = crowd.map((p) => ({
+    ...p,
+    condition: endure(
+      p.condition,
+      p.profile.age !== "adult",
+      (after.get(occupiedBy(p)) ?? 0) >= stage.rules.hazard.onsetDensity,
+    ),
+  }));
   const danger = dangerOf(state.danger, after, stage.rules.hazard.onsetDensity);
   const risk = risksOf(stage, state.layout, people, after, danger);
   const struck = [...risk].find(([cell, p]) => drawAt(stage.seed, tick, cell) < p);

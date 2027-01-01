@@ -4,10 +4,10 @@ import { fireworks, grid } from "./fireworks";
 import { ok } from "./playout";
 
 const posts = [
-  [12, 16],
-  [23, 22],
+  [9, 17],
+  [24, 17],
   [39, 18],
-  [39, 27],
+  [24, 29],
   [12, 30],
   [32, 30],
 ] as const;

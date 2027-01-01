@@ -1,3 +1,6 @@
+import { fresh } from "./condition";
+import type { Person } from "./crowd";
+import { profileOf, uniform } from "./profile";
 import type { Rules, Stage } from "./stage";
 import { type Passage, parseMap } from "./venue";
 
@@ -31,6 +34,7 @@ export const stageOf = (
   id: "test",
   name: "テスト",
   seed: 1,
+  mix: uniform,
   venue: parseMap(rows, passages),
   audience: 4,
   arrivals: { everyTicks: 3, total: 0 },
@@ -39,6 +43,25 @@ export const stageOf = (
   interventions: 3,
   limits: { fences: 4, guards: 2 },
   rules,
+  ...overrides,
+});
+
+/** 一人で来た土地勘のある、元気な大人 */
+export const ordinary = (id: number): Pick<Person, "profile" | "condition"> => ({
+  profile: profileOf(1, uniform, id),
+  condition: fresh,
+});
+
+/** テスト用の来場者。指定しなければ、一人で来た土地勘のある大人 */
+export const person = (id: number, at: number, overrides: Partial<Person> = {}): Person => ({
+  id,
+  at,
+  toward: null,
+  progress: 0,
+  pace: 100,
+  came: null,
+  bound: false,
+  ...ordinary(id),
   ...overrides,
 });
 
