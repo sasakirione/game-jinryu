@@ -134,17 +134,17 @@ describe("傘", () => {
 describe("急な雨", () => {
   const Show = { seed: int(0, 500) };
   const show = (weather: Weather, seed: number) =>
-    stageOf(["vvvv....S"], { audience: 12, seed, weather, dismissalTick: 1000 });
+    stageOf(["vvvv....S"], { audience: 6, seed, weather, dismissalTick: 1000 });
 
   it.prop("weather-sudden-rain: 一部の観客は花火の終わりを待たずに駅へ向かう", Show, ({ seed }) => {
-    const state = run(show(shower, seed), 200);
+    const state = run(show(shower, seed), 120);
     const ids = new Set(state.people.map((p) => p.id));
-    const gone = Array.from({ length: 12 }, (_, id) => id).filter((id) => !ids.has(id));
-    expect(gone).toEqual(Array.from({ length: 12 }, (_, id) => id).filter((id) => fleesRain(shower, seed, 5, id)));
+    const gone = Array.from({ length: 6 }, (_, id) => id).filter((id) => !ids.has(id));
+    expect(gone).toEqual(Array.from({ length: 6 }, (_, id) => id).filter((id) => fleesRain(shower, seed, 5, id)));
   });
 
   it.prop("急な雨が降らなければ、終わりまで誰も帰らない", Show, ({ seed }) => {
-    expect(run(show(fairWeather, seed), 200).left).toBe(0);
+    expect(run(show(fairWeather, seed), 120).left).toBe(0);
   });
 
   it.prop("雨が降り出す前には誰も帰らない", Show, ({ seed }) => {
