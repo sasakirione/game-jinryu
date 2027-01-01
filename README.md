@@ -14,7 +14,9 @@ React Router + Effect + Cloudflare Workers で作るゲーム。催しの群衆�
 pnpm install
 pnpm dev     # 開発サーバー
 pnpm test    # テスト
-pnpm check   # 型生成のあと、型検査・テスト・ビルドと deploy の dry-run を並列で実行
+pnpm check   # 型生成のあと、Biome・型検査・テスト・ビルドと deploy の dry-run を並列で実行
+pnpm lint    # Biome の lint と整形の確認
+pnpm format  # 整形と安全な自動修正
 pnpm test:mutation  # 変異テスト。前回から変わった分だけ (スコア 100% を下回ると失敗)
 pnpm test:mutation:full  # 全件。依存の更新や設定の変更のあとに使う
 ```

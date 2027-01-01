@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   check:
-    name: 型・テスト・ビルド
+    name: Biome・型・テスト・ビルド
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
