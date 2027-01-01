@@ -5,9 +5,10 @@ interface Props {
   readonly outcome: Outcome;
   readonly onRetry: () => void;
   readonly onNext: (() => void) | null;
+  readonly onLeave: () => void;
 }
 
-export function ResultPanel({ outcome, onRetry, onNext }: Props) {
+export function ResultPanel({ outcome, onRetry, onNext, onLeave }: Props) {
   return (
     <section className="result" aria-label="結果">
       <h2>警備実施報告</h2>
@@ -39,6 +40,9 @@ export function ResultPanel({ outcome, onRetry, onNext }: Props) {
           次の舞台へ
         </button>
       )}
+      <button type="button" className="leave" onClick={onLeave}>
+        舞台を選び直す
+      </button>
     </section>
   );
 }

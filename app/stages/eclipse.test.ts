@@ -32,7 +32,7 @@ describe("日食の舞台", () => {
   it("stage-eclipse-after-fireworks: 花火大会をクリアすると遊べる", () => {
     const campaign = newCampaign(catalog.map(({ stage }) => stage.id));
     expect(isUnlocked(campaign, "eclipse")).toBe(false);
-    expect(isUnlocked(recordClear(campaign, "fireworks"), "eclipse")).toBe(true);
+    expect(isUnlocked(recordClear(campaign, "fireworks", 0), "eclipse")).toBe(true);
   });
 
   it("stage-eclipse-narrow-stairs: 西のバス乗り場と東の丘を渓谷が隔て、橋の先は半分の幅の階段", () => {

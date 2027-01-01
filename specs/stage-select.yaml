@@ -1,0 +1,84 @@
+feature:
+  id: stage-select
+  name: ステージの選択
+  description: 最初の画面で舞台の一覧を見て、遊ぶ舞台を選ぶ
+scenarios:
+  - id: stage-select-first-screen
+    name: ゲームを開くと舞台の選択画面になる
+    status: agreed
+    given:
+      - ゲームを開いていない
+    when: ゲームを開く
+    then:
+      - 舞台の一覧が、遊ぶ順に表示される
+      - どの舞台もまだ始まっていない
+  - id: stage-select-choose
+    name: 遊べる舞台を選ぶと始まる
+    status: agreed
+    given:
+      - 舞台の選択画面である
+    when: 遊べる舞台を選ぶ
+    then:
+      - その舞台が計画フェーズで始まる
+  - id: stage-select-locked
+    name: まだ遊べない舞台は選べない
+    status: agreed
+    given:
+      - 舞台の選択画面である
+    when: まだ遊べない舞台を選ぼうとする
+    then:
+      - 選択画面のまま変わらない
+      - その舞台がまだ遊べないことと、開く条件が分かる
+  - id: stage-select-cleared
+    name: クリアした舞台は見分けられる
+    status: agreed
+    given:
+      - ある舞台をクリアしている
+    when: 舞台の選択画面を開く
+    then:
+      - クリアした舞台にクリア済みの印と、その舞台の総合の最高点が出る
+      - 次の舞台が選べる
+  - id: stage-select-back
+    name: 計画中と結果の後は選択画面へ戻れる
+    status: agreed
+    given:
+      - 舞台が計画フェーズか、結果が出ている
+    when: 舞台の選択へ戻る
+    then:
+      - 選択画面になる
+      - クリアの記録は残る
+      - 戻った舞台の配置と進み具合は捨てられる
+  - id: stage-select-no-back-while-running
+    name: 開場している間は選択画面へ戻れない
+    status: agreed
+    given:
+      - 実行フェーズである
+    when: 舞台の選択へ戻ろうとする
+    then:
+      - 舞台はそのまま続く
+  - id: stage-select-best-score
+    name: 最高点は下がらない
+    status: agreed
+    given:
+      - ある舞台をクリアして点が付いている
+    when: 同じ舞台をもう一度クリアする
+    then:
+      - 高いほうの点が残る
+  - id: stage-select-saved
+    name: クリアの記録は端末に残る
+    status: agreed
+    given:
+      - ある舞台をクリアしている
+    when: 同じ端末でゲームを開き直す
+    then:
+      - クリア済みの印、最高点、開いた舞台が元のまま出る
+  - id: stage-select-broken-save
+    name: 保存した記録が読めなくても遊べる
+    status: agreed
+    given:
+      - 端末の記録が壊れているか、読み書きできない
+    when: ゲームを開く
+    then:
+      - 記録がないものとして遊べる
+open_questions:
+  - 記録を消してやり直す操作を置くか

@@ -115,6 +115,7 @@ export const fireworks: Stage = {
 export const fireworksScenario: Scenario = {
   stage: fireworks,
   look: {
+    summary: "夏の夜。打ち上げが終わると、観客が一斉に駅へ向かう。",
     wording: {
       show: "打ち上げ",
       showing: "打ち上げ中",

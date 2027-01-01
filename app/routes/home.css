@@ -374,6 +374,104 @@ button:focus-visible {
   border: 2px solid var(--red);
 }
 
+/* 舞台を選び直す操作は控えめに。朱は判子に残す */
+.rail .leave {
+  flex: none;
+  padding: 8px;
+  font-size: 13px;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+.rail .result .leave {
+  margin-top: 8px;
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+/* 舞台の選択は、計画書のつづり */
+main.select {
+  display: block;
+  overflow-y: auto;
+}
+.binder {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 64px 24px;
+}
+.binder h1 {
+  font-size: 40px;
+}
+.binder > p {
+  margin: 8px 0 32px;
+}
+.binder ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.binder li {
+  display: flex;
+}
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 300px;
+  padding: 24px;
+  text-align: left;
+  font-weight: 400;
+  line-height: 1.7;
+  background: var(--sheet);
+  border: 2px solid var(--ink);
+}
+.card:disabled {
+  cursor: default;
+  background: transparent;
+  border-style: dashed;
+  opacity: 0.6;
+}
+.card:hover:not(:disabled) {
+  box-shadow: 6px 6px 0 var(--rule);
+  translate: -2px -2px;
+}
+.card .number {
+  font-size: 13px;
+}
+.card strong {
+  font-size: 24px;
+  border-bottom: 1px solid var(--rule);
+}
+.card .note,
+.card .stamp {
+  margin-top: auto;
+}
+.card .note {
+  font-size: 13px;
+}
+.card .stamp {
+  align-self: flex-end;
+  display: grid;
+  place-content: center;
+  width: 104px;
+  height: 104px;
+  text-align: center;
+  font-size: 28px;
+  line-height: 1.2;
+  color: var(--red);
+  border: 4px double var(--red);
+  border-radius: 50%;
+  rotate: -6deg;
+}
+.stamp small {
+  font-size: 12px;
+}
+
 @media (max-width: 760px) {
   html,
   body {

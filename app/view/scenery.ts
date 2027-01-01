@@ -81,6 +81,8 @@ export interface Scenery {
 }
 
 export interface Look {
+  /** 舞台の選択画面に出す一言の説明 */
+  readonly summary: string;
   readonly wording: Wording;
   readonly scenery: Scenery;
 }

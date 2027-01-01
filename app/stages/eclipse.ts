@@ -100,6 +100,7 @@ export const eclipse: Stage = {
 export const eclipseScenario: Scenario = {
   stage: eclipse,
   look: {
+    summary: "冬の高原の皆既日食。細い階段で、帰る人と来る人がぶつかる。",
     wording: {
       show: "日食",
       showing: "太陽が欠けていく",

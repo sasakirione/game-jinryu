@@ -32,7 +32,7 @@ pnpm test:mutation:full  # 全件。依存の更新や設定の変更のあと�
 
 ## 舞台の足し方
 
-1. `app/stages/<id>.ts` に `Scenario` (ルールの `Stage` と、言葉と背景の `Look`) を書く
+1. `app/stages/<id>.ts` に `Scenario` (ルールの `Stage` と、説明・言葉・背景の `Look`) を書く
 2. `app/stages/index.ts` の `catalog` に、遊ぶ順で足す
 
 `app/stages/catalog.test.ts` が全舞台を検査する。

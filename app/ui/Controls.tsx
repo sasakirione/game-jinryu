@@ -9,6 +9,8 @@ interface Props {
   readonly dispatch: (action: Action) => void;
   /** 次の舞台へ進む。進める舞台が無ければ null */
   readonly onNext: (() => void) | null;
+  /** 舞台の選択へ戻る。開場している間は出さない */
+  readonly onLeave: () => void;
 }
 
 type Of<Tag extends Session["_tag"]> = Extract<Session, { _tag: Tag }>;
@@ -25,7 +27,12 @@ function Legend({
   tool,
   message,
   dispatch,
-}: Props["screen"] & { readonly session: Of<"Planning">; readonly dispatch: Props["dispatch"] }) {
+  onLeave,
+}: Props["screen"] & {
+  readonly session: Of<"Planning">;
+  readonly dispatch: Props["dispatch"];
+  readonly onLeave: Props["onLeave"];
+}) {
   return (
     <>
       <h2>気象の予報</h2>
@@ -69,6 +76,9 @@ function Legend({
         <br />
         する
       </button>
+      <button type="button" className="leave" onClick={onLeave}>
+        舞台を選び直す
+      </button>
     </>
   );
 }
@@ -109,11 +119,13 @@ function Headquarters({
   message,
   look,
   onNext,
+  onLeave,
   dispatch,
 }: Props["screen"] & {
   readonly session: Of<"Running" | "Finished">;
   readonly dispatch: Props["dispatch"];
   readonly onNext: Props["onNext"];
+  readonly onLeave: Props["onLeave"];
 }) {
   const { show, present, home, expected } = progressOf(session);
   return (
@@ -124,6 +136,7 @@ function Headquarters({
           outcome={session.outcome}
           onRetry={() => dispatch(Action.Run({ command: Command.Retry() }))}
           onNext={onNext}
+          onLeave={onLeave}
         />
       )}
       <h2>本部の進行表</h2>
@@ -185,14 +198,14 @@ function Headquarters({
 }
 
 /** 地図の右の欄 */
-export function Controls({ screen, dispatch, onNext }: Props) {
+export function Controls({ screen, dispatch, onNext, onLeave }: Props) {
   const { session } = screen;
   return (
     <aside className="rail">
       {session._tag === "Planning" ? (
-        <Legend {...screen} session={session} dispatch={dispatch} />
+        <Legend {...screen} session={session} dispatch={dispatch} onLeave={onLeave} />
       ) : (
-        <Headquarters {...screen} session={session} dispatch={dispatch} onNext={onNext} />
+        <Headquarters {...screen} session={session} dispatch={dispatch} onNext={onNext} onLeave={onLeave} />
       )}
     </aside>
   );

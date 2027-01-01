@@ -4,6 +4,7 @@ import type { Stage } from "../domain/stage";
 import { type Look, type Scenario, Spectacle } from "./scenery";
 
 export const look: Look = {
+  summary: "港で演奏会",
   wording: {
     show: "演奏",
     showing: "演奏中",
