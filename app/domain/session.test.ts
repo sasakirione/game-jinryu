@@ -301,7 +301,7 @@ describe("session: 境界", () => {
     const small = stageOf(["E.v.S", "....."], {
       audience: 1,
       arrivals: { everyTicks: 1, total: 3 },
-      limits: { fences: 6, guards: 2 },
+      limits: { fences: 6, guards: 2, lamps: 0, screens: 0 },
     });
     const planned = run(start(small), fence(5), guard(6), Command.Open());
     const session = finish(run(planned, intervene(Intervention.PauseEntry())));

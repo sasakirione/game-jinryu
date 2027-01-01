@@ -67,7 +67,7 @@ export const stageOf = (
   dismissalTick: 0,
   inboundUntil: 0,
   interventions: 3,
-  limits: { fences: 4, guards: 2 },
+  limits: { fences: 4, guards: 2, lamps: 0, screens: 0 },
   rules,
   visibility: clearDay,
   ...overrides,

@@ -50,7 +50,7 @@ export const fireworks: Stage = {
   dismissalTick: 100,
   inboundUntil: 0,
   interventions: 3,
-  limits: { fences: 24, guards: 6 },
+  limits: { fences: 24, guards: 6, lamps: 0, screens: 0 },
   rules: {
     hazard: {
       onsetDensity: 5,
