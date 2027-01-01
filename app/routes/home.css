@@ -244,14 +244,15 @@ button:focus-visible {
 .hands i.ready {
   background: var(--lamp);
 }
+/* 通路ごとの指令が増えたので 2 列に詰める */
 .orders {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
 .orders button {
-  padding: 11px 12px;
-  font-size: 15px;
+  padding: 7px 6px;
+  font-size: 12px;
   text-align: left;
   border: 1px solid var(--rule);
   border-radius: 4px;

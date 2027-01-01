@@ -106,6 +106,10 @@ export const oneWayArrows = (venue: Venue, oneWays: OneWays): ReadonlyArray<Arro
     }));
   });
 
+/** 向きを指定した通路の名前。舞台の背景にある帰り道の目印と打ち消し合うのを避ける */
+export const oneWayNames = (venue: Venue, oneWays: OneWays): ReadonlySet<string> =>
+  new Set(venue.passages.filter(({ id }) => oneWays.has(id)).map(({ name }) => name));
+
 const aim: Readonly<Record<Heading, Point>> = {
   north: { x: 0, y: -1 },
   south: { x: 0, y: 1 },

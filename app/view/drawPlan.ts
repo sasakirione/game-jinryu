@@ -3,7 +3,7 @@ import { xOf, yOf } from "../domain/grid";
 import type { Layout } from "../domain/stage";
 import type { Rect, Venue } from "../domain/venue";
 import { circle, fill, type G, INK, label, RED, reach, rect, stroke } from "./canvas";
-import { chevron, fenceStrips, oneWayArrows } from "./model";
+import { chevron, fenceStrips, oneWayArrows, oneWayNames } from "./model";
 import type { Camera } from "./projection";
 import { housesOf, type Labeled } from "./scenery";
 import type { Screen } from "./screen";
@@ -29,7 +29,7 @@ export const drawFlows = (g: G, camera: Camera, venue: Venue, { oneWays, metered
     stroke(
       g,
       camera,
-      chevron(arrow, 2).map(({ x, y }) => [x, y, 0] as const),
+      chevron(arrow, 1.3).map(({ x, y }) => [x, y, 0] as const),
       color,
       4,
       false,
@@ -124,9 +124,15 @@ export const drawPlan = (g: G, camera: Camera, { session, tool, look }: Screen) 
   });
   gates.forEach((gate) => stroke(g, camera, corners(gate.rect), INK, 2.5));
   stroke(g, camera, rect(0, 0, grid.width, grid.height), INK, 2.5);
+  const directed =
+    session._tag === "Planning" ? oneWayNames(session.stage.venue, session.layout.oneWays) : new Set<string>();
   towns.forEach(({ rect: town, roads }) =>
     roads.forEach((road) => {
       const x = road.x + road.width / 2;
+      if (directed.has(road.name)) {
+        label(g, camera, road.name, x, town.y + town.height / 2, 0.8, INK, PAPER);
+        return;
+      }
       g.setLineDash([camera.scale * 0.6, camera.scale * 0.35]);
       stroke(
         g,
@@ -162,6 +168,8 @@ export const drawPlan = (g: G, camera: Camera, { session, tool, look }: Screen) 
     const y = area.y + area.height / 2;
     const x = area.x + area.width / 2;
     const sign = heading === "west" ? -1 : 1;
+    label(g, camera, text, x, y, 1.1, INK, PAPER);
+    if (directed.has(text)) return;
     stroke(
       g,
       camera,
@@ -174,7 +182,6 @@ export const drawPlan = (g: G, camera: Camera, { session, tool, look }: Screen) 
       3,
       false,
     );
-    label(g, camera, text, x, y, 1.1, INK, PAPER);
   });
   if (session._tag === "Planning") {
     drawFlows(g, camera, session.stage.venue, session.layout, RED);

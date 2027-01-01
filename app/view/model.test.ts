@@ -13,6 +13,7 @@ import {
   headline,
   hotspots,
   oneWayArrows,
+  oneWayNames,
   personPosition,
   rejectionMessage,
   Tool,
@@ -275,4 +276,17 @@ describe("view model: 一方通行の矢印", () => {
       expect(Math.hypot(tip.x - left.x, tip.y - left.y)).toBeCloseTo(Math.hypot(tip.x - right.x, tip.y - right.y));
     },
   );
+});
+
+describe("view model: 帰り道の目印", () => {
+  const passages = [
+    { id: "a", name: "橋", cells: new Set([1]), inbound: "east" as const },
+    { id: "b", name: "谷道", cells: new Set([2]), inbound: "east" as const },
+  ];
+  const venue = stageOf(["E..S"], {}, passages).venue;
+
+  it("flow-control-plan-one-way: 向きを指定した通路は、元の帰り道の目印を出さない", () => {
+    expect(oneWayNames(venue, new Map([["b", "inbound"]]))).toEqual(new Set(["谷道"]));
+    expect(oneWayNames(venue, new Map())).toEqual(new Set());
+  });
 });
