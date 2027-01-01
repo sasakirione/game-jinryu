@@ -13,6 +13,8 @@ export interface Person {
   readonly pace: number;
   /** 直前にいたセル */
   readonly came: Cell | null;
+  /** 入口から来て、まだ観覧場所に着いていない */
+  readonly bound: boolean;
 }
 
 /** その人が場所を占めているセル。踏み出した時点で移ったとみなす */

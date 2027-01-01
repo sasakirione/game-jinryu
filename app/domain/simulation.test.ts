@@ -18,7 +18,15 @@ const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetw
 const times = (stage: Stage, state: SimState, n: number): SimState =>
   n === 0 ? state : times(stage, step(stage, state), n - 1);
 
-const person = (id: number, at: number, pace = 30): Person => ({ id, at, toward: null, progress: 0, pace, came: null });
+const person = (id: number, at: number, pace = 30): Person => ({
+  id,
+  at,
+  toward: null,
+  progress: 0,
+  pace,
+  came: null,
+  bound: false,
+});
 
 const street = ["vvvv....", "vvvv....", "####.###", "........", "SS......"];
 

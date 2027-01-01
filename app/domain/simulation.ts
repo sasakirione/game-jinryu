@@ -1,6 +1,7 @@
 import { densityOf, occupiedBy, type Person } from "./crowd";
 import type { Cell } from "./grid";
 import { drawAt } from "./hazard";
+import { destinationOf } from "./journey";
 import { walkAll } from "./movement";
 import { paceOf } from "./pedestrian";
 import { dangerOf, risksOf } from "./risk";
@@ -32,20 +33,23 @@ export interface SimState {
 
 export type Outcome = "ongoing" | "accident" | "clear";
 
-const spawn = (stage: Stage, id: number, at: Cell): Person => ({
+const spawn = (stage: Stage, id: number, at: Cell, bound: boolean): Person => ({
   id,
   at,
   toward: null,
   progress: 0,
   pace: paceOf(stage.seed, id),
   came: null,
+  bound,
 });
 
 export const openVenue = (stage: Stage, layout: Layout): SimState => {
   const { viewing } = stage.venue;
   return {
     tick: 0,
-    people: Array.from({ length: stage.audience }, (_, id) => spawn(stage, id, viewing[id % viewing.length] as Cell)),
+    people: Array.from({ length: stage.audience }, (_, id) =>
+      spawn(stage, id, viewing[id % viewing.length] as Cell, false),
+    ),
     entered: 0,
     left: 0,
     layout,
@@ -66,12 +70,14 @@ const arrivalsAt = (stage: Stage, state: SimState, tick: number): ReadonlyArray<
   if (state.entryPaused || tick % everyTicks !== 0) return [];
   return stage.venue.entries
     .slice(0, Math.max(0, total - state.entered))
-    .map((cell, i) => spawn(stage, stage.audience + state.entered + i, cell));
+    .map((cell, i) => spawn(stage, stage.audience + state.entered + i, cell, true));
 };
 
 export const step = (stage: Stage, state: SimState): SimState => {
   const atExit = state.people
-    .filter((p) => p.toward === null && state.routes.toExit[p.at] === 0 && state.tick >= stage.dismissalTick)
+    .filter(
+      (p) => p.toward === null && state.routes.toExit[p.at] === 0 && destinationOf(stage, state.tick, p) === "exit",
+    )
     .slice(0, stage.rules.exitPerTick);
   const leaving = new Set(atExit.map((p) => p.id));
   const moved = walkAll(

@@ -1,5 +1,6 @@
 import { CELL_UNITS, densityOf, occupiedBy, type Person } from "./crowd";
 import { type Cell, neighbors } from "./grid";
+import { destinationOf, settle } from "./journey";
 import { memoByRef } from "./memo";
 import type { Field } from "./navigation";
 import { speedAt } from "./pedestrian";
@@ -61,9 +62,9 @@ const towardGoal = (
 
 /** 踏み出すかどうかを決める。taken は踏み出した先も数えた人数 */
 const choose = (stage: Stage, state: Walkable, taken: ReadonlyMap<Cell, number>, person: Person): Cell | null => {
-  const watching = state.tick < stage.dismissalTick;
-  const field = watching ? state.routes.toViewing : state.routes.toExit;
-  return watching && field[person.at] === 0
+  const heading = destinationOf(stage, state.tick, person);
+  const field = heading === "viewing" ? state.routes.toViewing : state.routes.toExit;
+  return heading === "viewing" && field[person.at] === 0
     ? roomierViewing(stage, state, taken, person.at)
     : towardGoal(stage, state, taken, field, person);
 };
@@ -90,8 +91,10 @@ export const walkAll = (stage: Stage, state: Walkable, people: ReadonlyArray<Per
   const density = densityOf(state.people);
   const taken = new Map<Cell, number>();
   for (const p of state.people) claim(taken, occupiedBy(p), 1);
-  return people.map((person) => {
-    if (isWalking(person)) return advance(density, person);
+  return people.map((walker) => {
+    if (isWalking(walker)) return advance(density, walker);
+    const arrived = state.routes.toViewing[walker.at] === 0;
+    const person = settle(walker, arrived, state.tick >= stage.dismissalTick);
     const toward = choose(stage, state, taken, person);
     if (toward === null) return person;
     claim(taken, person.at, -1);

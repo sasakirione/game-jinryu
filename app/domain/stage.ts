@@ -34,6 +34,8 @@ export interface Stage {
   readonly arrivals: { readonly everyTicks: number; readonly total: number };
   /** 催しが終わり、観客が一斉に帰り始める刻。それまで出口は使われない */
   readonly dismissalTick: number;
+  /** 催しの後も、向かう途中の人が観覧場所を目指し続ける期限。dismissalTick 以下なら全員がすぐ帰る */
+  readonly inboundUntil: number;
   readonly interventions: number;
   readonly limits: { readonly fences: number; readonly guards: number };
   readonly rules: Rules;

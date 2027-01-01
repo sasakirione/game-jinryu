@@ -85,8 +85,8 @@ describe("view model: 表示", () => {
 
   it.prop("駒は今いるセルと踏み出し先の間にいる", { id: int(0, 5000), progress: int(0, 99) }, ({ id, progress }) => {
     const grid = stage.venue.grid;
-    const resting = personPosition(grid, { id, at: 1, toward: null, progress: 0, pace: 30, came: null });
-    const moving = personPosition(grid, { id, at: 1, toward: 2, progress, pace: 30, came: null });
+    const resting = personPosition(grid, { id, at: 1, toward: null, progress: 0, pace: 30, came: null, bound: false });
+    const moving = personPosition(grid, { id, at: 1, toward: 2, progress, pace: 30, came: null, bound: false });
     expect(Math.abs(resting.x - 1.5)).toBeLessThanOrEqual(0.35 + 1e-9);
     expect(Math.abs(resting.y - 0.5)).toBeLessThanOrEqual(0.35 + 1e-9);
     expect(moving.x - resting.x).toBeCloseTo(progress / 100, 9);
@@ -95,21 +95,37 @@ describe("view model: 表示", () => {
 
   it("同じセルの人は別の場所に立つ", () => {
     const spots = Array.from({ length: 12 }, (_, id) =>
-      personPosition(stage.venue.grid, { id, at: 0, toward: null, progress: 0, pace: 30, came: null }),
+      personPosition(stage.venue.grid, { id, at: 0, toward: null, progress: 0, pace: 30, came: null, bound: false }),
     );
     expect(new Set(spots.map((s) => `${s.x},${s.y}`)).size).toBe(12);
   });
 
   it("立ち位置のずれは黄金比の列で決まる", () => {
-    const person = { id: 1, at: 7, toward: 2, progress: 50, pace: 30, came: null };
+    const person = { id: 1, at: 7, toward: 2, progress: 50, pace: 30, came: null, bound: false };
     const spot = personPosition(stage.venue.grid, person);
     expect(spot.x).toBeCloseTo(2.5 + (0.618034 - 0.5) * 0.7, 9);
     expect(spot.y).toBeCloseTo(1.5 - 0.5 + (0.754878 - 0.5) * 0.7, 9);
   });
 
   it("縦の移動も間を進む", () => {
-    const from = personPosition(stage.venue.grid, { id: 0, at: 0, toward: null, progress: 0, pace: 30, came: null });
-    const half = personPosition(stage.venue.grid, { id: 0, at: 0, toward: 5, progress: 50, pace: 30, came: null });
+    const from = personPosition(stage.venue.grid, {
+      id: 0,
+      at: 0,
+      toward: null,
+      progress: 0,
+      pace: 30,
+      came: null,
+      bound: false,
+    });
+    const half = personPosition(stage.venue.grid, {
+      id: 0,
+      at: 0,
+      toward: 5,
+      progress: 50,
+      pace: 30,
+      came: null,
+      bound: false,
+    });
     expect(half.y - from.y).toBeCloseTo(0.5, 9);
   });
 
