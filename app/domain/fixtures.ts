@@ -1,6 +1,6 @@
 import type { Rules, Stage } from "./stage";
 import { type Passage, parseMap } from "./venue";
-import type { Visibility } from "./visibility";
+import type { ShowView, Visibility } from "./visibility";
 
 /** テスト用の小さな舞台 */
 export const rules: Rules = {
@@ -34,6 +34,23 @@ export const clearDay: Visibility = {
   darkPacePercent: 80,
   darkTrip: 2,
   smoke: null,
+  blockingCrowd: Number.POSITIVE_INFINITY,
+  localShare: 1,
+  hesitate: 0,
+  follow: 0,
+  show: null,
+};
+
+/** 何も立ち止まらせず、何もさえぎらない催し。テストで一部を上書きして使う */
+export const noShow: ShowView = {
+  toward: "north",
+  obstructions: new Set(),
+  reach: 0,
+  peopleWall: Number.POSITIVE_INFINITY,
+  crush: 0,
+  vistas: new Set(),
+  watcherShare: 0,
+  screenRadius: 0,
 };
 
 export const stageOf = (

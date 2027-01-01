@@ -12,6 +12,26 @@ export interface Smoke {
   readonly reach: number;
 }
 
+/** 見上げる催し (花火など)。数値は仮値 */
+export interface ShowView {
+  /** 催しが見える方角 */
+  readonly toward: Heading;
+  /** 視線をさえぎる建物 */
+  readonly obstructions: ReadonlySet<Cell>;
+  /** 催しの方角のこのセル数までの建物と人が邪魔になる */
+  readonly reach: number;
+  /** reach の中にこの人数がいると、人垣で見えにくい */
+  readonly peopleWall: number;
+  /** 見えにくい観客が詰め寄るとき、1 セルに入ろうとする上限 */
+  readonly crush: number;
+  /** 歩いている人が立ち止まって見上げる、見晴らしのよい所 */
+  readonly vistas: ReadonlySet<Cell>;
+  /** 見晴らしのよい所で立ち止まる人の割合 */
+  readonly watcherShare: number;
+  /** 目隠し 1 つが隠す歩数 */
+  readonly screenRadius: number;
+}
+
 export interface Visibility {
   /** この刻から暗くなる。暮れない舞台は無限大 */
   readonly duskTick: number;
@@ -27,6 +47,14 @@ export interface Visibility {
   /** 暗い所で事故の確率に掛ける倍率 */
   readonly darkTrip: number;
   readonly smoke: Smoke | null;
+  /** この人数が詰まったセルは、向こうを見通せない */
+  readonly blockingCrowd: number;
+  /** 土地勘のある来場者の割合 */
+  readonly localShare: number;
+  /** 暗がりの分かれ道で迷った人が、1 刻に立ち止まる割合と周りについていく割合 */
+  readonly hesitate: number;
+  readonly follow: number;
+  readonly show: ShowView | null;
 }
 
 export const isDark = (stage: Stage, layout: Layout, tick: number, cell: Cell): boolean => {

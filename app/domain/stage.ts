@@ -55,6 +55,7 @@ export interface Layout {
   /** 入場を制限しているか */
   readonly metered: boolean;
   readonly lamps: ReadonlyArray<Cell>;
+  readonly screens: ReadonlyArray<Cell>;
 }
 
-export const emptyLayout: Layout = { fences: new Map(), guards: [], oneWays: new Map(), metered: false, lamps: [] };
+export const emptyLayout: Layout = { fences: new Map(), guards: [], oneWays: new Map(), metered: false, lamps: [], screens: [] };

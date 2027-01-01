@@ -80,6 +80,11 @@ export const eclipse: Stage = {
     darkPacePercent: 80,
     darkTrip: 2,
     smoke: null,
+    blockingCrowd: Number.POSITIVE_INFINITY,
+    localShare: 1,
+    hesitate: 0,
+    follow: 0,
+    show: null,
   },
 };
 
