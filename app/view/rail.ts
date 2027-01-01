@@ -3,6 +3,8 @@ import { fenceCount } from "../domain/fence";
 import type { Direction } from "../domain/flow";
 import { Command, Intervention, type Outcome, remainingInterventions, type Session } from "../domain/session";
 import { pendingOf } from "../domain/simulation";
+import type { Stage } from "../domain/stage";
+import { conditionsAt, type Heat, heatOf, type Weather } from "../domain/weather";
 import { Tool } from "./model";
 
 type Planning = Extract<Session, { _tag: "Planning" }>;
@@ -114,3 +116,27 @@ export const progressOf = ({ stage, sim }: Opened): Progress => ({
 });
 
 export const verdictOf = (outcome: Outcome): "無事故" | "事故" => (outcome._tag === "Accident" ? "事故" : "無事故");
+
+export interface Forecast {
+  readonly label: string;
+  readonly value: string;
+}
+
+const heatNames: Readonly<Record<Heat, string>> = {
+  caution: "注意",
+  warning: "警戒",
+  severe: "厳重警戒",
+  danger: "危険",
+};
+
+const skyOf = ({ sky, cloudburst }: Weather): string => {
+  if (sky === "rain") return "雨";
+  return cloudburst === null ? "晴れ" : "晴れ、途中で急な強い雨";
+};
+
+/** 警備計画書に載せる天気の予報 */
+export const forecastOf = ({ weather }: Pick<Stage, "weather">): ReadonlyArray<Forecast> => [
+  { label: "天気", value: skyOf(weather) },
+  { label: "暑さ", value: `${heatNames[heatOf(weather.wbgt)]} (暑さ指数 ${weather.wbgt})` },
+  ...(conditionsAt(weather, 0).surface === "frozen" ? [{ label: "路面", value: "凍結" }] : []),
+];

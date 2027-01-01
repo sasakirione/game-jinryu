@@ -5,6 +5,7 @@ import { allowedHeading, type Heading, type OneWays } from "../domain/flow";
 import { type Cell, distanceBetween, type Grid, xOf, yOf } from "../domain/grid";
 import { Command, Intervention, type Rejection, type Session } from "../domain/session";
 import type { Rect, Venue } from "../domain/venue";
+import { conditionsAt } from "../domain/weather";
 import type { Point } from "./projection";
 import type { Wording } from "./scenery";
 
@@ -64,7 +65,9 @@ export const headline = (session: Session, wording: Wording): { readonly title: 
     return { title: name, sub: session.outcome._tag === "Accident" ? "事故が発生した" : "全員が無事に帰った" };
   }
   const watching = session.sim.tick < session.stage.dismissalTick;
-  return { title: name, sub: watching ? wording.showing : wording.dismissed };
+  const phase = watching ? wording.showing : wording.dismissed;
+  const rain = conditionsAt(session.stage.weather, session.sim.tick).umbrellas ? "、雨が降っている" : "";
+  return { title: name, sub: `${phase}${rain}` };
 };
 
 /** 柵を描く細い帯 (セル単位)。立っている辺の上に中心を置く */
