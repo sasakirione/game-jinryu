@@ -7,7 +7,7 @@ feature:
 scenarios:
   - id: stage-eclipse-after-fireworks
     name: 花火大会の次に遊べる
-    status: draft
+    status: agreed
     given:
       - 花火大会をまだクリアしていない
     when: 花火大会をクリアする
@@ -16,7 +16,7 @@ scenarios:
   # 根拠: AKASHI (幅 6 m の橋の先に幅 3 m の階段、下に夜店)
   - id: stage-eclipse-narrow-stairs
     name: 橋の先が半分の幅の曲がった階段になっている
-    status: draft
+    status: agreed
     given:
       - 日食の舞台の計画フェーズである
     when: 会場の見取り図を確認する
@@ -28,7 +28,7 @@ scenarios:
   # 根拠: AKASHI
   - id: stage-eclipse-latecomers
     name: 日食が終わった後も丘へ向かう人が来る
-    status: draft
+    status: agreed
     given:
       - 日食の舞台の実行フェーズである
     when: 皆既が終わり、観客が一斉に帰り始める
@@ -38,7 +38,7 @@ scenarios:
   # 根拠: [仮定]
   - id: stage-eclipse-latecomers-go-home
     name: 後から来た人も丘に着けば帰る
-    status: draft
+    status: agreed
     given:
       - 皆既が終わった後に丘へ向かっている来場者がいる
     when: その来場者が丘に着く
@@ -47,7 +47,7 @@ scenarios:
   # 根拠: [仮定]。迂回路の有無は舞台の設計上の決め事
   - id: stage-eclipse-detour
     name: 橋を規制すると遠回りの道へ向かう
-    status: draft
+    status: agreed
     given:
       - 橋とは別に、渓谷の底を通る長い道がある
     when: 橋を通行規制する
@@ -55,7 +55,7 @@ scenarios:
       - 橋の外にいる来場者は遠回りの道を使う
   - id: stage-eclipse-accident
     name: 手を打たないと事故になる
-    status: draft
+    status: agreed
     given:
       - 日食の舞台で何も置いていない
     when: 開場して何も指示しない
@@ -63,7 +63,7 @@ scenarios:
       - 事故が起きる
   - id: stage-eclipse-clear
     name: 流れを分ければクリアできる
-    status: draft
+    status: agreed
     given:
       - 日食の舞台で、行きと帰りがぶつからないように手を打つ
     when: 全員が帰るまで時間が進む
@@ -71,7 +71,7 @@ scenarios:
       - 事故なくクリアする
   - id: stage-eclipse-fictional
     name: 実在の事故や場所を思わせる言葉を出さない
-    status: draft
+    status: agreed
     given:
       - 日食の舞台を遊んでいる
     when: 画面の言葉と背景を確認する
