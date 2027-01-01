@@ -1,8 +1,10 @@
+import { Option } from "effect";
 import { useEffect } from "react";
 import { Command } from "../domain/session";
 import { GameAction } from "../view/game";
 import { headline } from "../view/model";
 import { Action, type Screen } from "../view/screen";
+import { pageTitle } from "../view/title";
 import { Controls } from "./Controls";
 import { useStageCanvas } from "./useStageCanvas";
 
@@ -33,7 +35,7 @@ export function StagePlay({ screen, hasNext, send }: Props) {
 
   return (
     <main className={session._tag === "Planning" ? "planning" : "running"}>
-      <title>{`${session.stage.name} 警備計画`}</title>
+      <title>{pageTitle(Option.some(session.stage.name))}</title>
       <div className="stage">
         <canvas
           ref={canvasRef}

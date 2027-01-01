@@ -12,6 +12,7 @@
     "app/view/scenery.ts",
     "app/view/game.ts",
     "app/view/select.ts",
+    "app/view/title.ts",
     "app/view/progress.ts",
     "app/view/terrain.ts",
     "app/view/visibility.ts",

@@ -1,4 +1,6 @@
+import { Option } from "effect";
 import type { Card, CardStatus } from "../view/select";
+import { GAME_TITLE, pageTitle } from "../view/title";
 
 interface Props {
   readonly cards: ReadonlyArray<Card>;
@@ -25,9 +27,9 @@ function Mark({ status }: { readonly status: CardStatus }) {
 export function StageSelect({ cards, onChoose }: Props) {
   return (
     <main className="select">
-      <title>警備計画 舞台を選ぶ</title>
+      <title>{pageTitle(Option.none())}</title>
       <div className="binder">
-        <h1>警備計画書</h1>
+        <h1>{GAME_TITLE}</h1>
         <p>担当する催しを選ぶ</p>
         <ol>
           {cards.map((card, i) => (

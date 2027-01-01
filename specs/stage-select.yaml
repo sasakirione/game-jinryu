@@ -80,5 +80,14 @@ scenarios:
     when: ゲームを開く
     then:
       - 記録がないものとして遊べる
+  - id: stage-select-game-title
+    name: ゲームのタイトルは「人流シミュレーター」
+    status: agreed
+    given:
+      - ゲームを開いていない
+    when: ゲームを開く
+    then:
+      - 選択画面の見出しとタブの名前が「人流シミュレーター」になる
+      - 舞台を選んだ後のタブの名前は、舞台の名前とゲームのタイトルになる
 open_questions:
   - 記録を消してやり直す操作を置くか
