@@ -3,7 +3,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import type { Person } from "./crowd";
-import { halted, phaseOf, velocitiesByCell } from "./phase";
+import { halted, phaseOf, phasesBy, velocitiesByCell } from "./phase";
 
 const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
@@ -76,6 +76,28 @@ describe("velocitiesByCell", () => {
           [1, 0],
         ],
       ],
+    ]);
+  });
+});
+
+describe("phasesBy", () => {
+  const person = (at: number, toward: number | null): Person => ({
+    id: 0,
+    at,
+    toward,
+    progress: 0,
+    pace: 30,
+    came: null,
+    bound: false,
+  });
+
+  it("crowd-danger-turbulence: 占めているセルごとに、人数と動きの乱れから相を決める", () => {
+    const grid = { width: 3, height: 1 };
+    const clash = [...Array.from({ length: 3 }, () => person(0, 1)), ...Array.from({ length: 3 }, () => person(2, 1))];
+    const still = Array.from({ length: 5 }, () => person(0, null));
+    expect([...phasesBy(grid, thresholds, [...clash, ...still])]).toEqual([
+      [1, "turbulent"],
+      [0, "wave"],
     ]);
   });
 });

@@ -3,8 +3,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { densityOf, occupiedBy, type Person } from "./crowd";
-import type { OneWays } from "./flow";
 import { stageOf } from "./fixtures";
+import type { OneWays } from "./flow";
 import { pressureOf } from "./hazard";
 import { velocitiesByCell } from "./phase";
 import { openVenue, type SimState, step } from "./simulation";

@@ -1,14 +1,13 @@
 import { CELL_UNITS, densityOf, occupiedBy, type Person } from "./crowd";
 import { type Cell, neighbors } from "./grid";
-import { pressureOf } from "./hazard";
 import { destinationOf, settle } from "./journey";
 import { memoByRef } from "./memo";
 import { type Field, UNREACHABLE } from "./navigation";
 import { speedAt } from "./pedestrian";
-import { halted, type Phase, phaseOf, velocitiesByCell } from "./phase";
+import { halted, type Phase, phasesBy } from "./phase";
 import type { Routes } from "./routes";
 import { sightOf } from "./sight";
-import type { Layout, Stage } from "./stage";
+import { type Layout, type Stage, thresholdsOf } from "./stage";
 import { chooseStep } from "./steering";
 import { capacityAt, isGuarded } from "./supervision";
 import { limitInto, shoveOf } from "./surge";
@@ -40,17 +39,6 @@ const emptiest = (cells: ReadonlyArray<Cell>, taken: ReadonlyMap<Cell, number>):
 /** from にいる人が to に踏み込める人数の上限 */
 const roomFor = (stage: Stage, { layout }: Walkable, taken: ReadonlyMap<Cell, number>, from: Cell, to: Cell): number =>
   limitInto(stage.rules, taken.get(from) ?? 0, isGuarded(stage, layout, to));
-
-/** 刻の初めの混み方から決まる、各セルの相 */
-const phasesOf = (stage: Stage, people: ReadonlyArray<Person>): ReadonlyMap<Cell, Phase> => {
-  const thresholds = { onsetDensity: stage.rules.hazard.onsetDensity, turbulence: stage.rules.surge.turbulence };
-  return new Map(
-    [...velocitiesByCell(stage.venue.grid, people)].map(([cell, velocities]) => [
-      cell,
-      phaseOf(thresholds, velocities.length, pressureOf(velocities)),
-    ]),
-  );
-};
 
 /** 乱流の中で立っている人が、目的地と関係なく押し流される先 */
 const shoved = (
@@ -138,7 +126,7 @@ const claim = (taken: Map<Cell, number>, cell: Cell, delta: number) => taken.set
  */
 export const walkAll = (stage: Stage, state: Walkable, people: ReadonlyArray<Person>): ReadonlyArray<Person> => {
   const density = densityOf(state.people);
-  const phases = phasesOf(stage, state.people);
+  const phases = phasesBy(stage.venue.grid, thresholdsOf(stage.rules), state.people);
   const taken = new Map<Cell, number>();
   for (const p of state.people) claim(taken, occupiedBy(p), 1);
   return people.map((walker) => {

@@ -1,7 +1,7 @@
 /* 混み方の相。層流 → 止まっては進む波 → 乱流の順に移る (HELBING07) */
 import { occupiedBy, type Person } from "./crowd";
 import { type Cell, type Grid, xOf, yOf } from "./grid";
-import type { Velocity } from "./hazard";
+import { pressureOf, type Velocity } from "./hazard";
 
 export type Phase = "free" | "wave" | "turbulent";
 
@@ -45,3 +45,12 @@ export const velocitiesByCell = (grid: Grid, people: ReadonlyArray<Person>): Rea
   }
   return byCell;
 };
+
+/** 占めているセルごとの相 */
+export const phasesBy = (grid: Grid, thresholds: Thresholds, people: ReadonlyArray<Person>): ReadonlyMap<Cell, Phase> =>
+  new Map(
+    [...velocitiesByCell(grid, people)].map(([cell, velocities]) => [
+      cell,
+      phaseOf(thresholds, velocities.length, pressureOf(velocities)),
+    ]),
+  );

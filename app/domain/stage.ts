@@ -3,7 +3,7 @@ import type { OneWays } from "./flow";
 import type { Cell } from "./grid";
 import type { Hazard } from "./hazard";
 import type { Meter } from "./metering";
-import type { Wave } from "./phase";
+import type { Thresholds, Wave } from "./phase";
 import type { Venue } from "./venue";
 
 /** 数値はどれも仮値。specs/ の open_questions が決まったら見直す */
@@ -27,6 +27,12 @@ export interface Rules {
   readonly meter: Meter;
   readonly surge: Surge;
 }
+
+/** 混み方の相を分ける値 */
+export const thresholdsOf = ({ hazard, surge }: Rules): Thresholds => ({
+  onsetDensity: hazard.onsetDensity,
+  turbulence: surge.turbulence,
+});
 
 /** 高密度の前兆 (specs/crowd-danger.yaml) */
 export interface Surge {

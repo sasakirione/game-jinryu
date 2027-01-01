@@ -2,13 +2,15 @@
 // @effect-diagnostics unstableApiUsage:off
 import { describe, expect, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
+import { Accident } from "../domain/fall";
 import { fenceCount } from "../domain/fence";
-import { stageOf } from "../domain/fixtures";
+import { rules, stageOf } from "../domain/fixtures";
 import { apply, Command, Intervention, Outcome, Session, start } from "../domain/session";
 import { look } from "./fixtures";
 import {
   chevron,
   click,
+  fallenCells,
   fenceStrips,
   headline,
   hotspots,
@@ -17,6 +19,7 @@ import {
   personPosition,
   rejectionMessage,
   Tool,
+  turbulentSpots,
 } from "./model";
 
 const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
@@ -288,5 +291,49 @@ describe("view model: 帰り道の目印", () => {
   it("flow-control-plan-one-way: 向きを指定した通路は、元の帰り道の目印を出さない", () => {
     expect(oneWayNames(venue, new Map([["b", "inbound"]]))).toEqual(new Set(["谷道"]));
     expect(oneWayNames(venue, new Map())).toEqual(new Set());
+  });
+});
+
+describe("view model: 高密度の前兆と事故", () => {
+  const grid = { width: 20, height: 1 };
+  /** cell へ左右から踏み出した人。ぶつかって乱れる */
+  const clash = (cell: number) =>
+    Array.from({ length: 8 }, (_, id) => ({
+      id,
+      at: id % 2 === 0 ? cell - 1 : cell + 1,
+      toward: cell,
+      progress: 0,
+      pace: 30,
+      came: null,
+      bound: false,
+    }));
+
+  it("crowd-danger-turbulence: 乱流の場所を、近いものはまとめて知らせる", () => {
+    const people = [...clash(1), ...clash(3), ...clash(15)];
+    expect(turbulentSpots(grid, rules, people)).toEqual([1, 15]);
+  });
+
+  it("crowd-danger-turbulence: そろって詰まっているだけの場所は知らせない", () => {
+    const still = clash(5).map((p) => ({ ...p, at: 5, toward: null }));
+    expect(turbulentSpots(grid, rules, still)).toEqual([]);
+  });
+
+  it("crowd-danger-domino, crowd-danger-collapse: 倒れ方を言葉で分ける", () => {
+    const ended = (accident: Accident) =>
+      headline(
+        Session.Finished({
+          ...running,
+          sim: { ...running.sim, accident },
+          outcome: Outcome.Accident(),
+        }),
+        look.wording,
+      ).sub;
+    expect(ended(Accident.Domino({ cell: 1, fallen: [0] }))).toBe("将棋倒しが発生した");
+    expect(ended(Accident.Collapse({ cell: 1, fallen: [0, 2] }))).toBe("群衆なだれが発生した");
+  });
+
+  it("crowd-danger-domino: 倒れて見せるのは、転んだ場所と続いて倒れた場所", () => {
+    expect(fallenCells(Accident.Domino({ cell: 2, fallen: [1, 0] }))).toEqual(new Set([2, 1, 0]));
+    expect(fallenCells(null)).toEqual(new Set());
   });
 });
