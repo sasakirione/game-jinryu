@@ -2,6 +2,7 @@
 // @effect-diagnostics unstableApiUsage:off
 import { describe, expect, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
+import { type FenceShape, fenceCount } from "./fence";
 import { advanceUntil, rules, stageOf } from "./fixtures";
 import { apply, Command, Intervention, remainingInterventions, Session, start } from "./session";
 import { cellsIn, parseMap } from "./venue";
@@ -44,6 +45,8 @@ const sim = (session: Session) => {
 const intervene = (intervention: Intervention) => Command.Intervene({ intervention });
 const fence = (cell: number) => Command.Toggle({ piece: "fence", cell });
 const guard = (cell: number) => Command.Toggle({ piece: "guard", cell });
+const lines = (...entries: ReadonlyArray<readonly [number, FenceShape]>) => new Map(entries);
+const fencesOf = (session: Session) => (session._tag === "Planning" ? session.layout : session.sim.layout).fences;
 
 describe("session: 計画", () => {
   it("stage-flow-start-in-planning: 計画フェーズから始まり、来場者はまだ動かない", () => {
@@ -53,20 +56,51 @@ describe("session: 計画", () => {
   });
 
   it("stage-flow-place-in-planning: 柵と警備員を置ける。もう一度選ぶと取り除く", () => {
-    const placed = run(start(stage), fence(6), guard(7));
-    expect(placed).toMatchObject({ layout: { fences: new Set([6]), guards: [7] } });
-    expect(run(placed, fence(6), guard(7))).toMatchObject({ layout: { fences: new Set(), guards: [] } });
+    const placed = run(start(stage), fence(9), guard(7));
+    expect(placed).toMatchObject({ layout: { guards: [7] } });
+    expect(fencesOf(placed)).toEqual(lines([9, "horizontal"]));
+    // 9 の右は会場の外なので、次に押すと取り除く
+    const removed = run(placed, fence(9), guard(7));
+    expect(removed).toMatchObject({ layout: { guards: [] } });
+    expect(fencesOf(removed)).toEqual(lines());
   });
 
-  it("建物・出口・入口・盤の外には置けない。観覧場所に柵は置けない", () => {
+  it("fence-placement-horizontal, fence-placement-vertical, fence-placement-corner, fence-placement-remove: 押すたびに形が変わる", () => {
+    const presses = (n: number) => fencesOf(run(start(stage), ...Array.from({ length: n }, () => fence(5))));
+    expect(presses(1)).toEqual(lines([5, "horizontal"]));
+    expect(presses(2)).toEqual(lines([5, "vertical"]));
+    expect(presses(3)).toEqual(lines([5, "corner"]));
+    expect(presses(4)).toEqual(lines());
+  });
+
+  it("fence-placement-corner-out-of-stock: 残りが無ければ L 字は飛ばす", () => {
+    const full = run(start(stage), fence(5), fence(5), fence(9), fence(15), fence(16));
+    expect(fenceCount(fencesOf(full))).toBe(4);
+    expect(fencesOf(run(full, fence(5))).has(5)).toBe(false);
+  });
+
+  it("fence-placement-unplaceable-side: 建物や会場の外に面する向きは飛ばす", () => {
+    // 6 の下は建物、19 の隣の 18 の下は会場の外
+    expect(fencesOf(run(start(stage), fence(6)))).toEqual(lines([6, "vertical"]));
+    expect(fencesOf(run(start(stage), fence(6), fence(6)))).toEqual(lines());
+    expect(fencesOf(run(start(stage), fence(18)))).toEqual(lines([18, "vertical"]));
+    // 10 の右は建物
+    expect(fencesOf(run(start(stage), fence(10), fence(10)))).toEqual(lines());
+  });
+
+  it("fence-placement-reserved-cell: 建物・出口・入口・観覧場所・盤の外には置けない", () => {
     for (const cell of [11, 19, 0, -1, 20, 1]) expect(rejection(start(stage), fence(cell))).toBe("not-placeable");
     for (const cell of [11, 19, 0, -1, 20]) expect(rejection(start(stage), guard(cell))).toBe("not-placeable");
     expect(rejection(start(stage), guard(1))).toBe("accepted");
   });
 
-  it("柵と警備員は同じ場所に重ねられない", () => {
-    expect(rejection(run(start(stage), fence(6)), guard(6))).toBe("not-placeable");
-    expect(rejection(run(start(stage), guard(6)), fence(6))).toBe("not-placeable");
+  it("fence-placement-with-guard: 柵と警備員は同じマスに置ける", () => {
+    expect(rejection(run(start(stage), fence(6)), guard(6))).toBe("accepted");
+    expect(rejection(run(start(stage), guard(6)), fence(6))).toBe("accepted");
+    const opened = run(start(stage), fence(6), guard(5), Command.Open());
+    const moved = run(opened, intervene(Intervention.MoveGuard({ from: 5, to: 6 })));
+    expect(sim(moved).layout.guards).toEqual([6]);
+    expect(fencesOf(moved)).toEqual(lines([6, "vertical"]));
   });
 
   it("置ける数には上限がある", () => {
@@ -79,7 +113,7 @@ describe("session: 計画", () => {
   it("stage-flow-open: 開場すると実行フェーズになり、計画した配置のまま動き出す", () => {
     const session = run(start(stage), fence(6), Command.Open());
     expect(session._tag).toBe("Running");
-    expect(sim(session).layout.fences).toEqual(new Set([6]));
+    expect(fencesOf(session)).toEqual(lines([6, "vertical"]));
     expect(sim(ticks(session, 12)).people).not.toEqual(sim(session).people);
   });
 
@@ -219,8 +253,10 @@ describe("session: 境界", () => {
   });
 
   it("取り除くのは選んだ 1 つだけ", () => {
-    const placed = run(start(stage), fence(5), fence(6), guard(7), guard(8));
-    expect(run(placed, fence(5), guard(7))).toMatchObject({ layout: { fences: new Set([6]), guards: [8] } });
+    const placed = run(start(stage), fence(6), fence(8), guard(7), guard(8));
+    const after = run(placed, fence(6), guard(7));
+    expect(after).toMatchObject({ layout: { guards: [8] } });
+    expect(fencesOf(after)).toEqual(lines([8, "vertical"]));
   });
 
   it("左上の端にも置ける", () => {
@@ -233,10 +269,9 @@ describe("session: 境界", () => {
     expect(rejection(start(split), Command.Open())).toBe("path-blocked");
   });
 
-  it("柵で覆った観覧場所は、道の有無を問わない", () => {
-    const pocket = stageOf(["v#.vS"]);
-    const layout = { fences: new Set([0]), guards: [] };
-    expect(rejection(Session.Planning({ stage: pocket, layout }), Command.Open())).toBe("accepted");
+  it("fence-placement-blocks-crossing: 柵で観覧場所が出口から切り離されると開場できない", () => {
+    const pocket = stageOf(["v..S"]);
+    expect(rejection(run(start(pocket), fence(1)), Command.Open())).toBe("path-blocked");
   });
 
   it("規制の確認は、踏み出した先から出口へ行けるかを見る", () => {

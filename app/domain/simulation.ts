@@ -42,10 +42,10 @@ const spawn = (stage: Stage, id: number, at: Cell): Person => ({
 });
 
 export const openVenue = (stage: Stage, layout: Layout): SimState => {
-  const open = stage.venue.viewing.filter((cell) => !layout.fences.has(cell));
+  const { viewing } = stage.venue;
   return {
     tick: 0,
-    people: Array.from({ length: stage.audience }, (_, id) => spawn(stage, id, open[id % open.length] as Cell)),
+    people: Array.from({ length: stage.audience }, (_, id) => spawn(stage, id, viewing[id % viewing.length] as Cell)),
     entered: 0,
     left: 0,
     layout,

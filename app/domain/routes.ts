@@ -1,3 +1,4 @@
+import { isFenced } from "./fence";
 import { type CanStep, distanceField, type Field } from "./navigation";
 import type { Layout, Stage } from "./stage";
 
@@ -12,7 +13,9 @@ export const routesFor = (stage: Stage, layout: Layout, restricted: ReadonlySet<
   const { venue } = stage;
   const closed = venue.passages.filter((p) => restricted.has(p.id));
   const canStep: CanStep = (from, to) =>
-    !venue.walls.has(to) && !layout.fences.has(to) && closed.every((p) => p.cells.has(from) || !p.cells.has(to));
+    !venue.walls.has(to) &&
+    !isFenced(venue.grid, layout.fences, from, to) &&
+    closed.every((p) => p.cells.has(from) || !p.cells.has(to));
   return {
     canStep,
     toExit: distanceField(venue.grid, canStep, venue.exits),

@@ -1,4 +1,5 @@
 /* 右の欄 (凡例と本部の進行表) に出す値 */
+import { fenceCount } from "../domain/fence";
 import { Intervention, type Outcome, remainingInterventions, type Session } from "../domain/session";
 import { pendingOf } from "../domain/simulation";
 import { Tool } from "./model";
@@ -15,7 +16,7 @@ export interface Stock {
 }
 
 export const stockOf = ({ stage, layout }: Planning): ReadonlyArray<Stock> => [
-  { tool: Tool.Fence(), name: "柵", placed: layout.fences.size, limit: stage.limits.fences },
+  { tool: Tool.Fence(), name: "柵", placed: fenceCount(layout.fences), limit: stage.limits.fences },
   { tool: Tool.Guard(), name: "警備員", placed: layout.guards.length, limit: stage.limits.guards },
 ];
 

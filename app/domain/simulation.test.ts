@@ -3,6 +3,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { CELL_UNITS, densityOf, type Person } from "./crowd";
+import { type Fences, isFenced } from "./fence";
 import { rules, stageOf } from "./fixtures";
 import { distanceBetween, neighbors } from "./grid";
 import { drawAt } from "./hazard";
@@ -41,20 +42,27 @@ describe("simulation", () => {
     expect(new Set(state.people.map((p) => p.id)).size).toBe(state.people.length);
   });
 
-  it.prop("crowd-movement-blocked-by-fence: 柵や建物には入らず、1 刻で隣より遠くへ飛ばない", Crowd, (c) => {
+  it.prop("fence-placement-blocks-crossing: 柵はまたがず建物には入らず、1 刻で隣より遠くへ飛ばない", Crowd, (c) => {
     const stage = stageOf(street, { audience: c.audience });
-    const fences = new Set([28, 29]);
+    const { grid } = stage.venue;
+    const fences: Fences = new Map([
+      [25, "vertical"],
+      [28, "corner"],
+      [29, "horizontal"],
+    ]);
     let state = openVenue(stage, { fences, guards: [] });
     for (let i = 0; i < c.ticks; i++) {
       const before = new Map(state.people.map((p) => [p.id, p]));
       state = step(stage, state);
       for (const p of state.people) {
         const old = before.get(p.id) as Person;
-        expect(fences.has(p.at) || stage.venue.walls.has(p.at)).toBe(false);
-        expect(distanceBetween(stage.venue.grid, old.at, p.at)).toBeLessThanOrEqual(1);
+        expect(stage.venue.walls.has(p.at)).toBe(false);
+        expect(distanceBetween(grid, old.at, p.at)).toBeLessThanOrEqual(1);
+        if (old.at !== p.at) expect(isFenced(grid, fences, old.at, p.at)).toBe(false);
         if (p.toward !== null) {
-          expect(neighbors(stage.venue.grid, p.at)).toContain(p.toward);
-          expect(fences.has(p.toward) || stage.venue.walls.has(p.toward)).toBe(false);
+          expect(neighbors(grid, p.at)).toContain(p.toward);
+          expect(stage.venue.walls.has(p.toward)).toBe(false);
+          expect(isFenced(grid, fences, p.at, p.toward)).toBe(false);
         }
       }
     }
@@ -62,8 +70,19 @@ describe("simulation", () => {
 
   it("crowd-movement-blocked-by-fence: 柵を避ける道があれば遠回りして駅に着く", () => {
     const stage = stageOf(["v..", "##.", "...", "S.."], { audience: 1 });
-    const state = times(stage, openVenue(stage, { fences: new Set([7]), guards: [] }), 60);
+    const state = times(stage, openVenue(stage, { fences: new Map([[7, "horizontal"]]), guards: [] }), 60);
     expect(state.left).toBe(1);
+  });
+
+  it("fence-placement-walk-along: 柵の両側を、柵に沿って歩ける", () => {
+    const stage = stageOf(["..S", "..S"], { audience: 0 });
+    const fences: Fences = new Map([
+      [0, "horizontal"],
+      [1, "horizontal"],
+    ]);
+    const people = [person(0, 0), person(1, 3)];
+    const state = times(stage, { ...openVenue(stage, { fences, guards: [] }), people }, 20);
+    expect(state.left).toBe(2);
   });
 
   it("crowd-movement-individual: 一人ずつ目的地へ近づく", () => {
@@ -189,7 +208,7 @@ describe("simulation", () => {
         progress: 1,
       });
       const riskAt = (people: ReadonlyArray<Person>, cell: number, guards: ReadonlyArray<number> = []) =>
-        step(lane, { ...openVenue(lane, { fences: new Set(), guards }), people }).risk.get(cell) as number;
+        step(lane, { ...openVenue(lane, { fences: new Map(), guards }), people }).risk.get(cell) as number;
       const same = Array.from({ length: 6 }, (_, id) => moving(id, 0, 1));
       const clash = [...same.slice(0, 3), ...[3, 4, 5].map((id) => moving(id, 2, 1))];
 
@@ -211,14 +230,14 @@ describe("simulation", () => {
       it("stage-result-risk-surrounding: 建物と柵は通れる隣に数えない", () => {
         const crowd = (cells: ReadonlyArray<number>) =>
           cells.flatMap((cell) => Array.from({ length: 6 }, (_, i) => moving(cell * 10 + i, cell, cell)));
-        const risk = (rows: string, fences: ReadonlyArray<number>) => {
+        const risk = (rows: string, fences: Fences) => {
           const narrow = { ...lane, venue: stageOf([rows]).venue };
-          const base = openVenue(narrow, { fences: new Set(fences), guards: [] });
+          const base = openVenue(narrow, { fences, guards: [] });
           return step(narrow, { ...base, people: crowd([1, 2]) }).risk.get(1) as number;
         };
-        const open = risk("vvvS", []);
-        expect(risk("#vvS", [])).toBeCloseTo((4 / 3) * open, 12);
-        expect(risk("vvvS", [0])).toBeCloseTo((4 / 3) * open, 12);
+        const open = risk("vvvS", new Map());
+        expect(risk("#vvS", new Map())).toBeCloseTo((4 / 3) * open, 12);
+        expect(risk("vvvS", new Map([[0, "vertical"]]))).toBeCloseTo((4 / 3) * open, 12);
       });
 
       it("建物と柵のほうは、隣に数えない。通れる隣が無ければ 0 割合", () => {
@@ -266,12 +285,6 @@ describe("simulation", () => {
     expect(state.people[0]).toMatchObject({ at: 1, came: 0 });
   });
 
-  it("柵を置いた観覧場所には観客を立たせない", () => {
-    const stage = stageOf(["vvS"], { audience: 2 });
-    const state = openVenue(stage, { fences: new Set([0]), guards: [] });
-    expect(state.people.map((p) => p.at)).toEqual([1, 1]);
-  });
-
   describe("観覧中の移動", () => {
     // 1 は上 0 / 左 3 / 右 5 / 下 7 と接する。下は観覧場所ではない
     const stage = stageOf([".v.", "vvv", "..."], { audience: 0, dismissalTick: 100 });
@@ -298,7 +311,7 @@ describe("simulation", () => {
     it("観覧場所でない隣や、柵のある隣には移らない", () => {
       const crowd = [4, 4, 4, 1, 1, 3, 3, 5, 5];
       expect(moved(crowd).slice(0, 3)).not.toContain(7);
-      const fenced = openVenue(stage, { fences: new Set([5]), guards: [] });
+      const fenced = openVenue(stage, { fences: new Map([[4, "vertical"]]), guards: [] });
       const state = step(stage, { ...at([4, 4, 4, 4]), routes: fenced.routes });
       expect(state.people.map((p) => p.at)).not.toContain(5);
     });
@@ -364,10 +377,10 @@ describe("simulation", () => {
     const stage = stageOf(["...#S"], { audience: 0 });
 
     it("警備員の届く範囲は定員が下がる (仮の効果)", () => {
-      const guarded = openVenue(stage, { fences: new Set(), guards: [2] });
+      const guarded = openVenue(stage, { fences: new Map(), guards: [2] });
       expect(capacityAt(stage, guarded, 0)).toBe(rules.orderlyCapacity);
       expect(capacityAt(stage, openVenue(stage, emptyLayout), 0)).toBe(rules.capacity);
-      const far = openVenue(stage, { fences: new Set(), guards: [4] });
+      const far = openVenue(stage, { fences: new Map(), guards: [4] });
       expect(capacityAt(stage, far, 0)).toBe(rules.capacity);
     });
 
@@ -405,7 +418,7 @@ describe("simulation", () => {
         arrivals: { everyTicks: 3, total: c.total },
         dismissalTick: c.dismissalTick,
       });
-      let state = openVenue(open, { fences: new Set(), guards: [35] });
+      let state = openVenue(open, { fences: new Map(), guards: [35] });
       const initial = densityOf(state.people);
       for (let i = 0; i < c.ticks; i++) {
         state = step(open, state);

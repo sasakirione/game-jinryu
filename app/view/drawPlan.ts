@@ -2,6 +2,7 @@
 import { xOf, yOf } from "../domain/grid";
 import type { Rect } from "../domain/venue";
 import { circle, fill, type G, INK, label, RED, reach, rect, stroke } from "./canvas";
+import { fenceStrips } from "./model";
 import type { Camera } from "./projection";
 import { housesOf, type Labeled } from "./scenery";
 import type { Screen } from "./screen";
@@ -118,11 +119,7 @@ export const drawPlan = (g: G, camera: Camera, { session, tool, look }: Screen) 
     }),
   );
   if (session._tag === "Planning") {
-    session.layout.fences.forEach((cell) => {
-      const x = xOf(grid, cell);
-      const y = yOf(grid, cell);
-      fill(g, camera, rect(x + 0.05, y + 0.3, x + 0.95, y + 0.7), RED);
-    });
+    fenceStrips(grid, session.layout.fences, 0.3).forEach((strip) => fill(g, camera, corners(strip), RED));
     session.layout.guards.forEach((cell) => {
       const x = xOf(grid, cell) + 0.5;
       const y = yOf(grid, cell) + 0.5;

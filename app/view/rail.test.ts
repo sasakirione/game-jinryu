@@ -2,6 +2,7 @@
 // @effect-diagnostics unstableApiUsage:off
 import { describe, expect, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
+import { fenceCount } from "../domain/fence";
 import { stageOf } from "../domain/fixtures";
 import { apply, Command, Intervention, Outcome, Session, start } from "../domain/session";
 import { Tool } from "./model";
@@ -30,8 +31,8 @@ describe("rail: 資機材の残り", () => {
       planning,
     ) as typeof planning;
     const [fence] = stockOf(session);
-    expect(fence?.placed).toBe(session.layout.fences.size);
-    expect(session.layout.fences.size).toBeLessThanOrEqual(fence?.limit ?? 0);
+    expect(fence?.placed).toBe(fenceCount(session.layout.fences));
+    expect(fenceCount(session.layout.fences)).toBeLessThanOrEqual(fence?.limit ?? 0);
   });
 });
 

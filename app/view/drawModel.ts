@@ -2,7 +2,7 @@
 import { xOf, yOf } from "../domain/grid";
 import type { Rect } from "../domain/venue";
 import { box, circle, fill, type G, INK, label, RED, reach, rect } from "./canvas";
-import { hotspots, personPosition } from "./model";
+import { fenceStrips, hotspots, personPosition } from "./model";
 import { type Camera, depthOf, type Point, project } from "./projection";
 import { housesOf, Spectacle } from "./scenery";
 import type { Screen } from "./screen";
@@ -113,11 +113,9 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
           box(g, camera, h.x0, h.y0, h.x1, h.y1, h.height, WALLS[h.tone] as string, ROOFS[h.tone] as string),
         ),
       ),
-    ...[...sim.layout.fences].map((cell) => {
-      const x = xOf(venue.grid, cell);
-      const y = yOf(venue.grid, cell);
-      return at(x + 0.5, y + 0.5, () => box(g, camera, x, y + 0.35, x + 1, y + 0.65, 0.7, "#dc4438", "#fff3e0"));
-    }),
+    ...fenceStrips(venue.grid, sim.layout.fences, 0.24).map(({ x, y, width, height }) =>
+      at(x + width / 2, y + height / 2, () => box(g, camera, x, y, x + width, y + height, 0.7, "#dc4438", "#fff3e0")),
+    ),
     ...sim.layout.guards.map((cell) => {
       const x = xOf(venue.grid, cell) + 0.5;
       const y = yOf(venue.grid, cell) + 0.5;

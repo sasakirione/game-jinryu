@@ -2,10 +2,11 @@
 // @effect-diagnostics unstableApiUsage:off
 import { describe, expect, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
+import { fenceCount } from "../domain/fence";
 import { stageOf } from "../domain/fixtures";
 import { apply, Command, Intervention, Outcome, Session, start } from "../domain/session";
 import { look } from "./fixtures";
-import { click, headline, hotspots, personPosition, rejectionMessage, Tool } from "./model";
+import { click, fenceStrips, headline, hotspots, personPosition, rejectionMessage, Tool } from "./model";
 
 const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
@@ -153,4 +154,31 @@ describe("view model: 表示", () => {
       ),
     ).toHaveLength(2);
   });
+});
+
+describe("view model: 柵の線", () => {
+  const grid = { width: 4, height: 3 };
+
+  it("fence-placement-horizontal, fence-placement-vertical: 横は下の辺、縦は右の辺に沿った細い帯", () => {
+    expect(fenceStrips(grid, new Map([[5, "horizontal"]]), 0.5)).toEqual([{ x: 1, y: 1.75, width: 1, height: 0.5 }]);
+    expect(fenceStrips(grid, new Map([[5, "vertical"]]), 0.5)).toEqual([{ x: 1.75, y: 1, width: 0.5, height: 1 }]);
+  });
+
+  it("fence-placement-corner: L 字は 2 本", () => {
+    expect(fenceStrips(grid, new Map([[0, "corner"]]), 0.5)).toEqual([
+      { x: 0, y: 0.75, width: 1, height: 0.5 },
+      { x: 0.75, y: 0, width: 0.5, height: 1 },
+    ]);
+  });
+
+  it.prop(
+    "帯の数は柵の枚数で、長さは 1 マス",
+    { placed: Schema.Array(Schema.Literals(["horizontal", "vertical", "corner"])) },
+    ({ placed }) => {
+      const fences = new Map(placed.map((shape, cell) => [cell, shape] as const));
+      const strips = fenceStrips(grid, fences, 0.2);
+      expect(strips).toHaveLength(fenceCount(fences));
+      for (const { width, height } of strips) expect([width, height].sort()).toEqual([0.2, 1]);
+    },
+  );
 });

@@ -1,7 +1,9 @@
 import { Data } from "effect";
 import { CELL_UNITS, type Person } from "../domain/crowd";
+import { type Fences, sidesOf } from "../domain/fence";
 import { type Cell, distanceBetween, type Grid, xOf, yOf } from "../domain/grid";
 import { Command, Intervention, type Rejection, type Session } from "../domain/session";
+import type { Rect } from "../domain/venue";
 import type { Point } from "./projection";
 import type { Wording } from "./scenery";
 
@@ -61,6 +63,18 @@ export const headline = (session: Session, wording: Wording): { readonly title: 
   const watching = session.sim.tick < session.stage.dismissalTick;
   return { title: name, sub: watching ? wording.showing : wording.dismissed };
 };
+
+/** 柵を描く細い帯 (セル単位)。立っている辺の上に中心を置く */
+export const fenceStrips = (grid: Grid, fences: Fences, thickness: number): ReadonlyArray<Rect> =>
+  [...fences].flatMap(([cell, shape]) => {
+    const x = xOf(grid, cell);
+    const y = yOf(grid, cell);
+    return sidesOf(shape).map((side) =>
+      side === "south"
+        ? { x, y: y + 1 - thickness / 2, width: 1, height: thickness }
+        : { x: x + 1 - thickness / 2, y, width: thickness, height: 1 },
+    );
+  });
 
 const fraction = (value: number): number => value - Math.floor(value);
 

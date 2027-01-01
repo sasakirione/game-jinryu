@@ -1,3 +1,4 @@
+import type { Fences } from "./fence";
 import type { Cell } from "./grid";
 import type { Hazard } from "./hazard";
 import type { Venue } from "./venue";
@@ -39,8 +40,8 @@ export interface Stage {
 }
 
 export interface Layout {
-  readonly fences: ReadonlySet<Cell>;
+  readonly fences: Fences;
   readonly guards: ReadonlyArray<Cell>;
 }
 
-export const emptyLayout: Layout = { fences: new Set(), guards: [] };
+export const emptyLayout: Layout = { fences: new Map(), guards: [] };

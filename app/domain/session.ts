@@ -1,6 +1,7 @@
 import { Data, Result } from "effect";
 import { occupiedBy } from "./crowd";
 import { evaluate, type Score } from "./evaluation";
+import { across, type FenceShape, type Fences, fenceCount, nextShape, sidesOf } from "./fence";
 import { type Cell, sizeOf } from "./grid";
 import { UNREACHABLE } from "./navigation";
 import { type Routes, routesFor } from "./routes";
@@ -17,7 +18,7 @@ export type Intervention = Data.TaggedEnum<{
 export const Intervention = Data.taggedEnum<Intervention>();
 
 export type Command = Data.TaggedEnum<{
-  /** 置く。すでに同じ物があれば取り除く */
+  /** 警備員は置くか取り除く。柵は押すたびに 横 → 縦 → L 字 → 無し と変わる */
   Toggle: { readonly piece: PieceKind; readonly cell: Cell };
   Open: {};
   Intervene: { readonly intervention: Intervention };
@@ -59,41 +60,59 @@ export const start = (stage: Stage): Session => Session.Planning({ stage, layout
 export const remainingInterventions = (session: Session): number =>
   session.stage.interventions - (session._tag === "Planning" ? 0 : session.used);
 
-/** その物を置ける場所か (すでに何かある場所は除く) */
-export const canPlace = (stage: Stage, layout: Layout, piece: PieceKind, cell: Cell): boolean => {
+/** 建物・出口・入口でない盤上のマスか */
+const isFree = ({ venue }: Stage, cell: Cell): boolean =>
+  cell >= 0 &&
+  cell < sizeOf(venue.grid) &&
+  !venue.walls.has(cell) &&
+  !venue.exits.includes(cell) &&
+  !venue.entries.includes(cell);
+
+/** 警備員を置ける場所か */
+export const canPlaceGuard = (stage: Stage, layout: Layout, cell: Cell): boolean =>
+  isFree(stage, cell) && !layout.guards.includes(cell);
+
+/** そのマスにその形の柵を立てられるか (枚数の上限は別) */
+export const canPlaceFence = (stage: Stage, cell: Cell, shape: FenceShape): boolean => {
   const { venue } = stage;
-  const inside = cell >= 0 && cell < sizeOf(venue.grid);
-  const taken = layout.fences.has(cell) || layout.guards.includes(cell);
-  const reserved =
-    venue.walls.has(cell) ||
-    venue.exits.includes(cell) ||
-    venue.entries.includes(cell) ||
-    (piece === "fence" && venue.viewing.includes(cell));
-  return inside && !taken && !reserved;
+  return (
+    isFree(stage, cell) &&
+    !venue.viewing.includes(cell) &&
+    sidesOf(shape).every((side) => {
+      const beyond = across(venue.grid, cell, side);
+      return beyond !== null && !venue.walls.has(beyond);
+    })
+  );
 };
 
-const without = (layout: Layout, piece: PieceKind, cell: Cell): Layout | null => {
-  if (piece === "fence" && layout.fences.has(cell)) {
-    return { ...layout, fences: new Set([...layout.fences].filter((c) => c !== cell)) };
-  }
-  if (piece === "guard" && layout.guards.includes(cell)) {
-    return { ...layout, guards: layout.guards.filter((c) => c !== cell) };
-  }
-  return null;
+const withFence = (fences: Fences, cell: Cell, shape: FenceShape | null): Fences => {
+  const others = [...fences].filter(([c]) => c !== cell);
+  return new Map(shape === null ? others : [...others, [cell, shape]]);
 };
 
-const toggle = ({ stage, layout }: Planning, piece: PieceKind, cell: Cell): Checked<Session> => {
-  const removed = without(layout, piece, cell);
-  if (removed) return Result.succeed(Session.Planning({ stage, layout: removed }));
-  if (!canPlace(stage, layout, piece, cell)) return Result.fail("not-placeable");
-  const count = piece === "fence" ? layout.fences.size : layout.guards.length;
-  const limit = piece === "fence" ? stage.limits.fences : stage.limits.guards;
-  if (count >= limit) return Result.fail("limit-reached");
-  const placed =
-    piece === "fence"
-      ? { ...layout, fences: new Set([...layout.fences, cell]) }
-      : { ...layout, guards: [...layout.guards, cell] };
-  return Result.succeed(Session.Planning({ stage, layout: placed }));
+const toggleFence = ({ stage, layout }: Planning, cell: Cell): Checked<Session> => {
+  const current = layout.fences.get(cell) ?? null;
+  const elsewhere = fenceCount(withFence(layout.fences, cell, null));
+  const placeable = (shape: FenceShape) => canPlaceFence(stage, cell, shape);
+  const next = nextShape(
+    current,
+    (shape) => placeable(shape) && elsewhere + sidesOf(shape).length <= stage.limits.fences,
+  );
+  if (current === null && next === null) {
+    return Result.fail(nextShape(null, placeable) === null ? "not-placeable" : "limit-reached");
+  }
+  return Result.succeed(
+    Session.Planning({ stage, layout: { ...layout, fences: withFence(layout.fences, cell, next) } }),
+  );
+};
+
+const toggleGuard = ({ stage, layout }: Planning, cell: Cell): Checked<Session> => {
+  const place = (guards: ReadonlyArray<Cell>) =>
+    Result.succeed(Session.Planning({ stage, layout: { ...layout, guards } }));
+  if (layout.guards.includes(cell)) return place(layout.guards.filter((c) => c !== cell));
+  if (!canPlaceGuard(stage, layout, cell)) return Result.fail("not-placeable");
+  if (layout.guards.length >= stage.limits.guards) return Result.fail("limit-reached");
+  return place([...layout.guards, cell]);
 };
 
 /** 指定の場所すべてから出口へ行けるか */
@@ -102,7 +121,7 @@ const allCanLeave = (routes: Routes, cells: ReadonlyArray<Cell>): boolean =>
 
 const open = ({ stage, layout }: Planning): Checked<Session> => {
   const sim = openVenue(stage, layout);
-  const origins = [...stage.venue.viewing.filter((c) => !layout.fences.has(c)), ...stage.venue.entries];
+  const origins = [...stage.venue.viewing, ...stage.venue.entries];
   return allCanLeave(sim.routes, origins)
     ? Result.succeed(Session.Running({ stage, sim, used: 0 }))
     : Result.fail("path-blocked");
@@ -112,8 +131,7 @@ const effectOf = ({ stage, sim }: Running, intervention: Intervention): Checked<
   Intervention.$match(intervention, {
     MoveGuard: ({ from, to }): Checked<SimState> => {
       if (!sim.layout.guards.includes(from)) return Result.fail("no-guard-there");
-      // Stryker disable next-line StringLiteral: 等価。canPlace は "fence" かどうかしか区別しない
-      if (!canPlace(stage, sim.layout, "guard", to)) return Result.fail("not-placeable");
+      if (!canPlaceGuard(stage, sim.layout, to)) return Result.fail("not-placeable");
       const guards = sim.layout.guards.map((g) => (g === from ? to : g));
       return Result.succeed({ ...sim, layout: { ...sim.layout, guards } });
     },
@@ -149,7 +167,7 @@ const scoreOf = (stage: Stage, sim: SimState): Score =>
     crowdedTicks: sim.crowdedTicks,
     turnedAway: sim.turnedAway,
     expected: stage.audience + stage.arrivals.total,
-    placed: sim.layout.fences.size + sim.layout.guards.length,
+    placed: fenceCount(sim.layout.fences) + sim.layout.guards.length,
     placeable: stage.limits.fences + stage.limits.guards,
   });
 
@@ -170,7 +188,10 @@ const wrongPhase: Checked<Session> = Result.fail("wrong-phase");
 /** ゲームの唯一の状態遷移。拒否された操作は状態を変えない */
 export const apply = (session: Session, command: Command): Checked<Session> =>
   Command.$match(command, {
-    Toggle: ({ piece, cell }) => (session._tag === "Planning" ? toggle(session, piece, cell) : wrongPhase),
+    Toggle: ({ piece, cell }) => {
+      if (session._tag !== "Planning") return wrongPhase;
+      return piece === "fence" ? toggleFence(session, cell) : toggleGuard(session, cell);
+    },
     Open: () => (session._tag === "Planning" ? open(session) : wrongPhase),
     Intervene: ({ intervention }) => (session._tag === "Running" ? intervene(session, intervention) : wrongPhase),
     Tick: () => (session._tag === "Running" ? Result.succeed(tick(session)) : wrongPhase),

@@ -1,4 +1,5 @@
 import { occupiedBy, type Person } from "./crowd";
+import { isFenced } from "./fence";
 import { type Cell, type Grid, neighbors, xOf, yOf } from "./grid";
 import { hazardOf, pressureOf, type Velocity } from "./hazard";
 import type { Layout, Stage } from "./stage";
@@ -33,7 +34,9 @@ export const risksOf = (
   for (const p of people) occupants.get(occupiedBy(p))?.push(originOf(venue.grid, p));
   return new Map(
     [...danger].map(([cell, ticks]) => {
-      const open = neighbors(venue.grid, cell).filter((n) => !venue.walls.has(n) && !layout.fences.has(n));
+      const open = neighbors(venue.grid, cell).filter(
+        (n) => !venue.walls.has(n) && !isFenced(venue.grid, layout.fences, cell, n),
+      );
       const packed = open.filter((n) => danger.has(n)).length;
       return [
         cell,

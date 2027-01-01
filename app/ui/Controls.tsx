@@ -39,7 +39,8 @@ function Legend({
           />
         ))}
       </div>
-      <p>地図を押して置く。置いた物をもう一度押すと取り除く。</p>
+      <p>地図を押して置く。警備員はもう一度押すと取り除く。</p>
+      <p>柵はマスの境目に立つ。押すたびに横、縦、L 字、撤去の順に変わる。</p>
       <Message text={message} />
       <button type="button" className="seal" onClick={() => dispatch(Action.Run({ command: Command.Open() }))}>
         開場
