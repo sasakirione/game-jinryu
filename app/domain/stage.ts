@@ -4,6 +4,7 @@ import type { Cell } from "./grid";
 import type { Hazard } from "./hazard";
 import type { Meter } from "./metering";
 import type { Venue } from "./venue";
+import type { Visibility } from "./visibility";
 
 /** 数値はどれも仮値。specs/ の open_questions が決まったら見直す */
 export interface Rules {
@@ -43,6 +44,8 @@ export interface Stage {
   readonly interventions: number;
   readonly limits: { readonly fences: number; readonly guards: number };
   readonly rules: Rules;
+  /** 明るさと見通し */
+  readonly visibility: Visibility;
 }
 
 export interface Layout {
@@ -51,6 +54,7 @@ export interface Layout {
   readonly oneWays: OneWays;
   /** 入場を制限しているか */
   readonly metered: boolean;
+  readonly lamps: ReadonlyArray<Cell>;
 }
 
-export const emptyLayout: Layout = { fences: new Map(), guards: [], oneWays: new Map(), metered: false };
+export const emptyLayout: Layout = { fences: new Map(), guards: [], oneWays: new Map(), metered: false, lamps: [] };

@@ -71,6 +71,16 @@ export const eclipse: Stage = {
     parTicks: 1200,
     meter: { reach: 36, density: 2 },
   },
+  visibility: {
+    duskTick: Number.POSITIVE_INFINITY,
+    litCells: new Set(),
+    lampRadius: 3,
+    darkSight: 5,
+    smokeSight: 3,
+    darkPacePercent: 80,
+    darkTrip: 2,
+    smoke: null,
+  },
 };
 
 export const eclipseScenario: Scenario = {

@@ -1,5 +1,6 @@
 import type { Rules, Stage } from "./stage";
 import { type Passage, parseMap } from "./venue";
+import type { Visibility } from "./visibility";
 
 /** テスト用の小さな舞台 */
 export const rules: Rules = {
@@ -23,6 +24,18 @@ export const rules: Rules = {
   meter: { reach: 4, density: 2 },
 };
 
+/** 日が暮れず煙も無い。視界の影響が無い舞台 */
+export const clearDay: Visibility = {
+  duskTick: Number.POSITIVE_INFINITY,
+  litCells: new Set(),
+  lampRadius: 3,
+  darkSight: 5,
+  smokeSight: 3,
+  darkPacePercent: 80,
+  darkTrip: 2,
+  smoke: null,
+};
+
 export const stageOf = (
   rows: ReadonlyArray<string>,
   overrides: Partial<Omit<Stage, "venue">> = {},
@@ -39,6 +52,7 @@ export const stageOf = (
   interventions: 3,
   limits: { fences: 4, guards: 2 },
   rules,
+  visibility: clearDay,
   ...overrides,
 });
 
