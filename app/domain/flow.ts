@@ -24,7 +24,9 @@ export const allowedHeading = (inbound: Heading, direction: Direction): Heading 
 
 /** 隣り合う from から to へ踏み出す向き */
 export const headingBetween = (grid: Grid, from: Cell, to: Cell): Heading => {
+  // Stryker disable next-line EqualityOperator: 等価。隣どうしは同じ行番号にならない
   if (xOf(grid, from) === xOf(grid, to)) return yOf(grid, to) < yOf(grid, from) ? "north" : "south";
+  // Stryker disable next-line EqualityOperator: 等価。隣どうしは同じ列番号にならない
   return xOf(grid, to) < xOf(grid, from) ? "west" : "east";
 };
 

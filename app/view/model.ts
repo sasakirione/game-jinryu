@@ -116,11 +116,14 @@ const aim: Readonly<Record<Heading, Point>> = {
 /** 矢じりの折れ線。左の羽、先、右の羽の順 */
 export const chevron = ({ x, y, heading }: Arrow, size: number): readonly [Point, Point, Point] => {
   const d = aim[heading];
-  const wing = (side: number): Point => ({
-    x: x - d.x * size * 0.5 - d.y * size * side,
-    y: y - d.y * size * 0.5 + d.x * size * side,
-  });
-  return [wing(1), { x: x + d.x * size * 0.5, y: y + d.y * size * 0.5 }, wing(-1)];
+  const half = { x: d.x * size * 0.5, y: d.y * size * 0.5 };
+  const back = { x: x - half.x, y: y - half.y };
+  const side = { x: -d.y * size, y: d.x * size };
+  return [
+    { x: back.x + side.x, y: back.y + side.y },
+    { x: x + half.x, y: y + half.y },
+    { x: back.x - side.x, y: back.y - side.y },
+  ];
 };
 
 const fraction = (value: number): number => value - Math.floor(value);

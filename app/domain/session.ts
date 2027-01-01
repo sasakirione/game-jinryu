@@ -131,12 +131,12 @@ const allCanLeave = (routes: Routes, cells: ReadonlyArray<Cell>): boolean =>
 
 /** after の道で、丘へ向かう人と入口が観覧場所へ行けなくなるか。before で行けない場所は数えない */
 const cutsOffViewing = (stage: Stage, sim: SimState, before: Routes, after: Routes): boolean => {
-  const heading = (bound: boolean) => destinationOf(stage, sim.tick, { bound });
-  const walkers = sim.people.filter((p) => heading(p.bound) === "viewing").map(occupiedBy);
-  const entries = heading(true) === "viewing" ? stage.venue.entries : [];
-  return [...walkers, ...entries].some(
-    (cell) => before.toViewing[cell] !== UNREACHABLE && after.toViewing[cell] === UNREACHABLE,
-  );
+  const walkers = sim.people.map((p) => ({ cell: occupiedBy(p), bound: p.bound }));
+  // 入口からはこれから丘を目指す人が来る
+  const entries = stage.venue.entries.map((cell) => ({ cell, bound: true }));
+  return [...walkers, ...entries]
+    .filter((someone) => destinationOf(stage, sim.tick, someone) === "viewing")
+    .some(({ cell }) => before.toViewing[cell] !== UNREACHABLE && after.toViewing[cell] === UNREACHABLE);
 };
 
 const open = ({ stage, layout }: Planning): Checked<Session> => {

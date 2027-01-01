@@ -5,7 +5,7 @@ import { Result, Schema } from "effect";
 import { occupiedBy } from "./crowd";
 import { advanceUntil, rules, stageOf } from "./fixtures";
 import { againstFlow } from "./flow";
-import { apply, Command, Intervention, remainingInterventions, type Session, start } from "./session";
+import { apply, Command, Intervention, remainingInterventions, Session, start } from "./session";
 
 const int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 
@@ -240,4 +240,80 @@ describe("flow-control: 性質", () => {
       expect(sim(done).left).toBe(stage.audience + stage.arrivals.total);
     },
   );
+});
+
+describe("flow-control: 一方通行で断るのは、丘へ行けなくなるときだけ", () => {
+  /*
+   * 0 v E # . S    右端の区画は、はじめから丘へ行けない
+   * 5 . # # # #
+   *10 . # # # #
+   *15 S
+   */
+  const pocket = stageOf(["vE#.S", ".####", ".####", "S####"], { audience: 1, inboundUntil: 50 }, [
+    { id: "lane", name: "道", cells: new Set([5]), inbound: "north" },
+  ]);
+  const opened = run(start(pocket), Command.Open()) as Extract<Session, { _tag: "Running" }>;
+  const withWalker = (at: number, bound: boolean) =>
+    Session.Running({
+      ...opened,
+      sim: {
+        ...opened.sim,
+        people: [...opened.sim.people, { id: 9, at, toward: null, progress: 0, pace: 30, came: null, bound }],
+      },
+    });
+  const outbound = oneWay("lane", "outbound");
+
+  it("flow-control-one-way-blocked: 丘へ向かっている人が戻れなくなるなら断る", () => {
+    expect(rejection(withWalker(10, true), outbound)).toBe("path-blocked");
+  });
+
+  it("帰る人が丘へ戻れなくなっても構わない", () => {
+    expect(rejection(withWalker(10, false), outbound)).toBe("accepted");
+  });
+
+  it("はじめから丘へ行けない人は数えない", () => {
+    expect(rejection(withWalker(3, true), outbound)).toBe("accepted");
+  });
+
+  it("催しが終わっても、入口から丘を目指す人がいるうちは断る", () => {
+    const late = stageOf(["v", ".", "E", "S"], { audience: 1, dismissalTick: 0, inboundUntil: 50 }, [
+      { id: "lane", name: "道", cells: new Set([1]), inbound: "north" },
+    ]);
+    expect(rejection(run(start(late), Command.Open()), outbound)).toBe("path-blocked");
+  });
+});
+
+describe("flow-control: 入場の制限が見る向き", () => {
+  /* 0 S . E . v */
+  const road = (inboundUntil: number) =>
+    stageOf(["S.E.v"], {
+      audience: 0,
+      arrivals: { everyTicks: 1, total: 5 },
+      inboundUntil,
+      rules: { ...rules, meter: { reach: 2, density: 1 } },
+    });
+  /** crowded のマスに 2 人いるときに、1 刻で入る人数 */
+  const enteredWith = (inboundUntil: number, crowded: number): number => {
+    const opened = run(start(road(inboundUntil)), meter, Command.Open()) as Extract<Session, { _tag: "Running" }>;
+    const people = [8, 9].map((id) => ({
+      id,
+      at: 2,
+      toward: crowded,
+      progress: 0,
+      pace: 30,
+      came: null,
+      bound: false,
+    }));
+    return sim(ok(Session.Running({ ...opened, sim: { ...opened.sim, people } }), Command.Tick())).entered;
+  };
+
+  it("flow-control-metering: 丘を目指す人が来る間は、丘の側の混雑で待たせる", () => {
+    expect(enteredWith(100, 3)).toBe(0);
+    expect(enteredWith(100, 1)).toBe(1);
+  });
+
+  it("flow-control-metering: 来た人がすぐ帰る刻になったら、出口の側の混雑で待たせる", () => {
+    expect(enteredWith(0, 1)).toBe(0);
+    expect(enteredWith(0, 3)).toBe(1);
+  });
 });

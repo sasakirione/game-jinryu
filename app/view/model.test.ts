@@ -231,6 +231,33 @@ describe("view model: 一方通行の矢印", () => {
     ]);
   });
 
+  it("南向きも縦に並べる", () => {
+    const lane = [{ id: "a", name: "道", cells: new Set([1, 2, 3, 4, 5]), inbound: "north" as const }];
+    const tall = stageOf(["E", ".", ".", ".", ".", ".", "S"], {}, lane).venue;
+    expect(oneWayArrows(tall, new Map([["a", "outbound"]]))).toEqual([
+      { x: 0.5, y: 2, heading: "south" },
+      { x: 0.5, y: 5, heading: "south" },
+    ]);
+  });
+
+  it("矢じりの羽と先の位置", () => {
+    expect(chevron({ x: 10, y: 20, heading: "east" }, 4)).toEqual([
+      { x: 8, y: 24 },
+      { x: 12, y: 20 },
+      { x: 8, y: 16 },
+    ]);
+    expect(chevron({ x: 10, y: 20, heading: "south" }, 4)).toEqual([
+      { x: 6, y: 18 },
+      { x: 10, y: 22 },
+      { x: 14, y: 18 },
+    ]);
+  });
+
+  it("flow-control-no-release: すでに出している指定は理由を伝える", () => {
+    expect(rejectionMessage("already-one-way", look.wording)).toBe("その通路はもう一方通行です");
+    expect(rejectionMessage("already-metered", look.wording)).toBe("入場はもう制限しています");
+  });
+
   it("指定が無ければ矢印は無い", () => {
     expect(oneWayArrows(venue, new Map())).toEqual([]);
   });
