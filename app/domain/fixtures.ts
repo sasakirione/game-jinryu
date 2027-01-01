@@ -1,5 +1,6 @@
 import type { Rules, Stage } from "./stage";
 import { type Passage, parseMap } from "./venue";
+import { fairWeather } from "./weather";
 
 /** テスト用の小さな舞台 */
 export const rules: Rules = {
@@ -21,6 +22,7 @@ export const rules: Rules = {
   orderlyCapacity: 4,
   parTicks: 100,
   meter: { reach: 4, density: 2 },
+  illness: { ratePerTick: 0.001, recoveryTicks: 3 },
 };
 
 export const stageOf = (
@@ -39,6 +41,7 @@ export const stageOf = (
   interventions: 3,
   limits: { fences: 4, guards: 2 },
   rules,
+  weather: fairWeather,
   ...overrides,
 });
 

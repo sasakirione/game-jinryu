@@ -1,9 +1,11 @@
+import type { Illness } from "./ailment";
 import type { Fences } from "./fence";
 import type { OneWays } from "./flow";
 import type { Cell } from "./grid";
 import type { Hazard } from "./hazard";
 import type { Meter } from "./metering";
 import type { Venue } from "./venue";
+import type { Weather } from "./weather";
 
 /** 数値はどれも仮値。specs/ の open_questions が決まったら見直す */
 export interface Rules {
@@ -24,6 +26,8 @@ export interface Rules {
   readonly parTicks: number;
   /** 入場を制限したときに、待たせる基準 */
   readonly meter: Meter;
+  /** 暑さで具合が悪くなる起きやすさ */
+  readonly illness: Illness;
 }
 
 export interface Stage {
@@ -43,6 +47,8 @@ export interface Stage {
   readonly interventions: number;
   readonly limits: { readonly fences: number; readonly guards: number };
   readonly rules: Rules;
+  /** 舞台ごとに固定の天気。開場前に予報として分かる */
+  readonly weather: Weather;
 }
 
 export interface Layout {
