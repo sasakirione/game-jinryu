@@ -31,7 +31,8 @@ jobs:
   mutation:
     name: 変異テスト
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # 引き継ぐ結果がないと全件実行になり、数時間かかる
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
