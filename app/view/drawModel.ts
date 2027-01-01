@@ -1,7 +1,8 @@
 /* 斜め上から見たミニチュア模型 */
 import { xOf, yOf } from "../domain/grid";
 import type { Rect } from "../domain/venue";
-import { box, circle, fill, type G, INK, label, RED, reach, rect } from "./canvas";
+import { box, circle, fill, type G, INK, label, RED, reach, rect, stroke } from "./canvas";
+import { steps } from "./drawPlan";
 import { fenceStrips, hotspots, personPosition } from "./model";
 import { type Camera, depthOf, type Point, project } from "./projection";
 import { housesOf, Spectacle } from "./scenery";
@@ -11,7 +12,6 @@ const PIECES = ["#f4e7cb", "#e2574a", "#5d9fce", "#f2b84b", "#dfa1ad", "#8fbf9a"
 const WALLS = ["#c9b79a", "#b7a48c", "#d3c4a8", "#a8977f"];
 const ROOFS = ["#4a5a78", "#5b4c4c", "#3f5563", "#6e4a42"];
 const BURSTS = ["#ffd98a", "#ff8f7a", "#9fd4ff"];
-const GROUND = "#77726c";
 
 const corners = ({ x, y, width, height }: Rect) => rect(x, y, x + width, y + height);
 
@@ -53,12 +53,29 @@ const drawFireworks = (g: G, camera: Camera, bursts: ReadonlyArray<Point>, time:
   });
 };
 
+/** 皆既に向かって空が暗くなり、太陽が月に隠れる。progress は 0〜1 */
+const drawEclipse = (g: G, camera: Camera, sun: Point, progress: number) => {
+  g.fillStyle = `rgba(12,18,48,${0.45 * progress * progress})`;
+  g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+  const p = project(camera, sun.x, sun.y, 7);
+  const radius = camera.scale * 2;
+  const disc = (x: number, r: number, color: string) => {
+    g.beginPath();
+    g.arc(x, p.y, r, 0, Math.PI * 2);
+    g.fillStyle = color;
+    g.fill();
+  };
+  disc(p.x, radius * 1.5, `rgba(255,236,180,${0.15 + 0.35 * progress})`);
+  disc(p.x, radius, "#ffe9a8");
+  disc(p.x + radius * 2 * (1 - progress), radius * 0.97, "#121a30");
+};
+
 export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen, time: number) => {
   if (session._tag === "Planning") return;
   const { sim, stage } = session;
   const { venue, rules } = stage;
   const { grid } = venue;
-  const { waters, gatherings, towns, gates, spectacle } = look.scenery;
+  const { palette, waters, floors, stairs, stalls, gatherings, towns, gates, spectacle } = look.scenery;
   fill(
     g,
     camera,
@@ -81,12 +98,14 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
     ],
     "#5a4030",
   );
-  fill(g, camera, rect(0, 0, grid.width, grid.height), GROUND);
+  fill(g, camera, rect(0, 0, grid.width, grid.height), palette.ground);
   waters.forEach((area) => fill(g, camera, corners(area.rect), "#28506b"));
-  gatherings.forEach((area) => fill(g, camera, corners(area.rect), "#56705a"));
+  floors.forEach((floor) => fill(g, camera, corners(floor), palette.ground));
+  stairs.flatMap(steps).forEach((step) => stroke(g, camera, step, "rgba(0,0,0,.45)", 2, false));
+  gatherings.forEach((area) => fill(g, camera, corners(area.rect), palette.gathering));
   towns.forEach(({ rect: town, roads }) => {
     fill(g, camera, corners(town), "#58606a");
-    roads.forEach((road) => fill(g, camera, corners({ ...town, x: road.x, width: road.width }), GROUND));
+    roads.forEach((road) => fill(g, camera, corners({ ...town, x: road.x, width: road.width }), palette.ground));
   });
   venue.passages
     .filter((p) => sim.restricted.has(p.id))
@@ -113,6 +132,9 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
           box(g, camera, h.x0, h.y0, h.x1, h.y1, h.height, WALLS[h.tone] as string, ROOFS[h.tone] as string),
         ),
       ),
+    ...stalls.map(({ x, y, width, height }) =>
+      at(x + width / 2, y + height / 2, () => box(g, camera, x, y, x + width, y + height, 1.2, "#d9c39a", "#b0473c")),
+    ),
     ...fenceStrips(venue.grid, sim.layout.fences, 0.24).map(({ x, y, width, height }) =>
       at(x + width / 2, y + height / 2, () => box(g, camera, x, y, x + width, y + height, 0.7, "#dc4438", "#fff3e0")),
     ),
@@ -146,6 +168,7 @@ export const drawModel = (g: G, camera: Camera, { session, tool, look }: Screen,
     Spectacle.$match(spectacle, {
       None: () => {},
       Fireworks: ({ bursts }) => drawFireworks(g, camera, bursts, time),
+      Eclipse: ({ sun }) => drawEclipse(g, camera, sun, sim.tick / stage.dismissalTick),
     });
   }
 

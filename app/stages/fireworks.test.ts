@@ -4,8 +4,9 @@ import { describe, expect, it } from "@effect/vitest";
 import { isUnlocked, newCampaign } from "../domain/campaign";
 import { start } from "../domain/session";
 import { fireworks } from "./fireworks";
-import { guarded, playOut } from "./fireworks.playout";
+import { guarded } from "./fireworks.playout";
 import { catalog } from "./index";
+import { playOut } from "./playout";
 
 describe("花火大会", () => {
   it("stage-campaign-first-is-fireworks: 最初から遊べるのは花火大会", () => {

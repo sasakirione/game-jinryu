@@ -11,12 +11,23 @@ const PAPER = "#f6f1e4";
 
 const corners = ({ x, y, width, height }: Rect) => rect(x, y, x + width, y + height);
 
+/** 階段の段を表す横線 */
+export const steps = ({ x, y, width, height }: Rect) =>
+  Array.from(
+    { length: height },
+    (_, i) =>
+      [
+        [x, y + i + 0.5, 0],
+        [x + width, y + i + 0.5, 0],
+      ] as const,
+  );
+
 const name = (g: G, camera: Camera, { rect: area, label: text }: Labeled, size: number) =>
   label(g, camera, text, area.x + area.width / 2, area.y + area.height / 2, size, INK, PAPER);
 
 export const drawPlan = (g: G, camera: Camera, { session, tool, look }: Screen) => {
   const { grid } = session.stage.venue;
-  const { waters, gatherings, towns, gates } = look.scenery;
+  const { waters, floors, crossings, stairs, stalls, gatherings, towns, gates } = look.scenery;
   fill(g, camera, rect(0, 0, grid.width, grid.height), PAPER);
   for (let x = 0; x <= grid.width; x++)
     stroke(
@@ -58,6 +69,14 @@ export const drawPlan = (g: G, camera: Camera, { session, tool, look }: Screen) 
         false,
       ),
     );
+  });
+  floors.forEach((floor) => stroke(g, camera, corners(floor), INK, 2.5));
+  // 輪郭の後に塗って、床どうしのつなぎ目の線を消す
+  floors.forEach((floor) => fill(g, camera, corners(floor), PAPER));
+  stairs.flatMap(steps).forEach((step) => stroke(g, camera, step, INK, 1, false));
+  stalls.forEach((stall) => {
+    fill(g, camera, corners(stall), "rgba(197,53,44,.25)");
+    stroke(g, camera, corners(stall), INK, 1.2);
   });
   gatherings.forEach((area) => stroke(g, camera, corners(area.rect), "rgba(38,54,79,.35)", 1));
   towns.flatMap(housesOf).forEach((h) => {
@@ -118,6 +137,24 @@ export const drawPlan = (g: G, camera: Camera, { session, tool, look }: Screen) 
       label(g, camera, road.name, x, town.y + town.height / 2, 0.8, INK, PAPER);
     }),
   );
+  crossings.forEach(({ name: text, rect: area, heading }) => {
+    const y = area.y + area.height / 2;
+    const x = area.x + area.width / 2;
+    const sign = heading === "west" ? -1 : 1;
+    stroke(
+      g,
+      camera,
+      [
+        [x + sign * 3, y - 0.7, 0],
+        [x + sign * 4, y, 0],
+        [x + sign * 3, y + 0.7, 0],
+      ],
+      "#3b6f96",
+      3,
+      false,
+    );
+    label(g, camera, text, x, y, 1.1, INK, PAPER);
+  });
   if (session._tag === "Planning") {
     fenceStrips(grid, session.layout.fences, 0.3).forEach((strip) => fill(g, camera, corners(strip), RED));
     session.layout.guards.forEach((cell) => {

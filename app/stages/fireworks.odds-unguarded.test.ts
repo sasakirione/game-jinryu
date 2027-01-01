@@ -3,7 +3,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { start } from "../domain/session";
 import { fireworks } from "./fireworks";
-import { clears } from "./fireworks.playout";
+import { clears } from "./playout";
 
 describe("花火大会のクリア率", () => {
   it("stage-result-accident: 何も置かないと、まずクリアできない", { timeout: 120_000 }, () => {

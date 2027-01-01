@@ -80,6 +80,11 @@ export const fireworksScenario: Scenario = {
       pathBlocked: "駅への道が完全に塞がってしまいます",
     },
     scenery: {
+      palette: { ground: "#77726c", gathering: "#56705a" },
+      floors: [],
+      crossings: [],
+      stairs: [],
+      stalls: [],
       waters: [{ rect: river, label: "川 (打ち上げ場所)", ripples: [1.2, 2.6, 4.4] }],
       gatherings: [{ rect: viewingArea, label: "観覧エリア" }],
       // 帰り道は駅 (南) へ向かう

@@ -37,6 +37,19 @@ export interface Road {
   readonly heading: "north" | "south";
 }
 
+/** 水や谷を渡る通路の名札と、帰り道の向き。床は floors が描く */
+export interface Crossing {
+  readonly name: string;
+  readonly rect: Rect;
+  readonly heading: "west" | "east";
+}
+
+/** 地面と、観客が集まる場所の色。季節を表す */
+export interface Palette {
+  readonly ground: string;
+  readonly gathering: string;
+}
+
 /** 南北に通る道と、その間に並ぶ家 */
 export interface Town {
   readonly rect: Rect;
@@ -46,11 +59,20 @@ export interface Town {
 export type Spectacle = Data.TaggedEnum<{
   None: {};
   Fireworks: { readonly bursts: ReadonlyArray<Point> };
+  Eclipse: { readonly sun: Point };
 }>;
 export const Spectacle = Data.taggedEnum<Spectacle>();
 
 export interface Scenery {
+  readonly palette: Palette;
   readonly waters: ReadonlyArray<Water>;
+  /** 水の上の通れる床 */
+  readonly floors: ReadonlyArray<Rect>;
+  readonly crossings: ReadonlyArray<Crossing>;
+  /** 段を描く場所。段は南北に並ぶ */
+  readonly stairs: ReadonlyArray<Rect>;
+  /** 通れない屋台 */
+  readonly stalls: ReadonlyArray<Rect>;
   /** 観客が集まる場所 */
   readonly gatherings: ReadonlyArray<Labeled>;
   readonly towns: ReadonlyArray<Town>;

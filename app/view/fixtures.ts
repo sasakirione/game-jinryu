@@ -11,7 +11,18 @@ export const look: Look = {
     arrived: "港に着いた",
     pathBlocked: "港への道が完全に塞がってしまいます",
   },
-  scenery: { waters: [], gatherings: [], towns: [], gates: [], spectacle: Spectacle.None() },
+  scenery: {
+    palette: { ground: "#000", gathering: "#000" },
+    waters: [],
+    floors: [],
+    crossings: [],
+    stairs: [],
+    stalls: [],
+    gatherings: [],
+    towns: [],
+    gates: [],
+    spectacle: Spectacle.None(),
+  },
 };
 
 export const scenarioOf = (stage: Stage): Scenario => ({ stage, look });

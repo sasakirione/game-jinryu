@@ -1,6 +1,6 @@
 # game-jinryu
 
-React Router + Effect + Cloudflare Workers で作るゲーム。催しの群衆をさばく。今ある舞台は花火大会。
+React Router + Effect + Cloudflare Workers で作るゲーム。催しの群衆をさばく。舞台は花火大会と日食観測会。
 
 ## 仕様
 
